@@ -313,6 +313,8 @@ ErrorOr<void> RAMFSInode::add_child(Inode& child, StringView name, mode_t)
         return ENOMEM;
 
     m_children.append(*child_entry);
+    TRY(child_entry->inode->increment_link_count());
+
     did_add_child(child.identifier(), name);
     return {};
 }
@@ -330,7 +332,7 @@ ErrorOr<void> RAMFSInode::remove_child(StringView name)
         return ENOENT;
 
     auto child_id = child->inode->identifier();
-    child->inode->did_delete_self();
+    TRY(child->inode->decrement_link_count());
     m_children.remove(*child);
     did_remove_child(child_id, name);
     // Balanced by `new` in add_child()
@@ -372,6 +374,37 @@ ErrorOr<void> RAMFSInode::update_timestamps(Optional<UnixDateTime> atime, Option
     if (mtime.has_value())
         m_metadata.mtime = mtime.value();
     did_modify_metadata();
+    return {};
+}
+
+ErrorOr<void> RAMFSInode::increment_link_count()
+{
+    MutexLocker locker(m_inode_lock);
+
+    if (fs().is_readonly())
+        return EROFS;
+
+    if ((Checked { m_metadata.link_count } += 1).has_overflow())
+        return EMLINK;
+
+    m_metadata.link_count++;
+
+    did_modify_metadata();
+    return {};
+}
+
+ErrorOr<void> RAMFSInode::decrement_link_count()
+{
+    MutexLocker locker(m_inode_lock);
+    if (fs().is_readonly())
+        return EROFS;
+    VERIFY(m_metadata.link_count);
+
+    --m_metadata.link_count;
+    did_modify_metadata();
+    if (m_metadata.link_count == 0)
+        did_delete_self();
+
     return {};
 }
 
