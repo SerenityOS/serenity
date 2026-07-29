@@ -225,6 +225,12 @@ void Inode::set_metadata_dirty(bool metadata_dirty)
 
 void Inode::did_add_child(InodeIdentifier, StringView name)
 {
+    // From mkdir's POSIX spec: "Also, the last data modification and last file status change timestamps of the
+    // directory that contains the new entry shall be marked for update."
+    // Other file-creating syscalls have a similar wording to say that we should update ctime and mtime here.
+    auto now = kgettimeofday();
+    (void)update_timestamps({}, now, now);
+
     m_watchers.for_each([&](auto& watcher) {
         watcher->notify_inode_event({}, identifier(), InodeWatcherEvent::Type::ChildCreated, name);
     });
@@ -236,6 +242,11 @@ void Inode::did_remove_child(InodeIdentifier, StringView name)
         // These are just aliases and are not interesting to userspace.
         return;
     }
+
+    // "Upon successful completion, unlink() shall mark for update the last data
+    // modification and last file status change timestamps of the parent directory."
+    auto now = kgettimeofday();
+    (void)update_timestamps({}, now, now);
 
     m_watchers.for_each([&](auto& watcher) {
         watcher->notify_inode_event({}, identifier(), InodeWatcherEvent::Type::ChildDeleted, name);
