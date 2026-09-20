@@ -323,6 +323,24 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
     return nprinted;
 }
 
+static void print_permissions(mode_t permissions, mode_t read_permission, mode_t write_permission, mode_t execute_permission, mode_t special_permission)
+{
+    out("{}", permissions & read_permission ? 'r' : '-');
+    out("{}", permissions & write_permission ? 'w' : '-');
+
+    switch (permissions & special_permission) {
+    case S_ISUID:
+    case S_ISGID:
+        out("{}", permissions & execute_permission ? 's' : 'S');
+        return;
+    case S_ISVTX:
+        out("{}", permissions & execute_permission ? 't' : 'T');
+        return;
+    }
+
+    out("{}", permissions & execute_permission ? 'x' : '-');
+}
+
 static bool print_filesystem_object(ByteString const& path, ByteString const& name, const struct stat& st, Optional<ino_t> raw_inode_number)
 {
     if (flag_show_inode) {
@@ -351,24 +369,9 @@ static bool print_filesystem_object(ByteString const& path, ByteString const& na
     else
         printf("?");
 
-    printf("%c%c%c%c%c%c%c%c",
-        st.st_mode & S_IRUSR ? 'r' : '-',
-        st.st_mode & S_IWUSR ? 'w' : '-',
-        st.st_mode & S_ISUID
-            ? (st.st_mode & S_IXUSR ? 's' : 'S')
-            : (st.st_mode & S_IXUSR ? 'x' : '-'),
-        st.st_mode & S_IRGRP ? 'r' : '-',
-        st.st_mode & S_IWGRP ? 'w' : '-',
-        st.st_mode & S_ISGID
-            ? (st.st_mode & S_IXGRP ? 's' : 'S')
-            : (st.st_mode & S_IXGRP ? 'x' : '-'),
-        st.st_mode & S_IROTH ? 'r' : '-',
-        st.st_mode & S_IWOTH ? 'w' : '-');
-
-    if (st.st_mode & S_ISVTX)
-        printf("%c", st.st_mode & S_IXOTH ? 't' : 'T');
-    else
-        printf("%c", st.st_mode & S_IXOTH ? 'x' : '-');
+    print_permissions(st.st_mode, S_IRUSR, S_IWUSR, S_IXUSR, S_ISUID);
+    print_permissions(st.st_mode, S_IRGRP, S_IWGRP, S_IXGRP, S_ISGID);
+    print_permissions(st.st_mode, S_IROTH, S_IWOTH, S_IXOTH, S_ISVTX);
 
     printf(" %3lu", st.st_nlink);
 
