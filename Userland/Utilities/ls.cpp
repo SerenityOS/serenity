@@ -332,19 +332,25 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
 
 static void print_permissions(mode_t permissions, mode_t read_permission, mode_t write_permission, mode_t execute_permission, mode_t special_permission)
 {
+    out("{}", permissions & read_permission ? ANSIStyle::FgYellow : ANSIStyle::FgDefault);
     out("{}", permissions & read_permission ? 'r' : '-');
+
+    out("{}", permissions & write_permission ? ANSIStyle::FgRed : ANSIStyle::FgDefault);
     out("{}", permissions & write_permission ? 'w' : '-');
 
     switch (permissions & special_permission) {
     case S_ISUID:
     case S_ISGID:
+        out("{}", ANSIStyle::FgMagenta);
         out("{}", permissions & execute_permission ? 's' : 'S');
         return;
     case S_ISVTX:
+        out("{}", ANSIStyle::FgMagenta);
         out("{}", permissions & execute_permission ? 't' : 'T');
         return;
     }
 
+    out("{}", permissions & execute_permission ? ANSIStyle::FgGreen : ANSIStyle::FgDefault);
     out("{}", permissions & execute_permission ? 'x' : '-');
 }
 
@@ -359,26 +365,29 @@ static bool print_filesystem_object(ByteString const& path, ByteString const& na
             printf("n/a ");
     }
 
-    if (S_ISDIR(st.st_mode))
-        printf("d");
-    else if (S_ISLNK(st.st_mode))
-        printf("l");
-    else if (S_ISBLK(st.st_mode))
-        printf("b");
-    else if (S_ISCHR(st.st_mode))
-        printf("c");
-    else if (S_ISFIFO(st.st_mode))
-        printf("f");
-    else if (S_ISSOCK(st.st_mode))
-        printf("s");
-    else if (S_ISREG(st.st_mode))
-        printf("-");
-    else
-        printf("?");
+    if (S_ISDIR(st.st_mode)) {
+        out("{}d", ANSIStyle::FgBlue);
+    } else if (S_ISLNK(st.st_mode)) {
+        out("{}l", ANSIStyle::FgCyan);
+    } else if (S_ISBLK(st.st_mode)) {
+        out("{}b", ANSIStyle::FgYellow);
+    } else if (S_ISCHR(st.st_mode)) {
+        out("{}c", ANSIStyle::FgYellow);
+    } else if (S_ISFIFO(st.st_mode)) {
+        out("{}f", ANSIStyle::FgYellow);
+    } else if (S_ISSOCK(st.st_mode)) {
+        out("{}s", ANSIStyle::FgMagenta);
+    } else if (S_ISREG(st.st_mode)) {
+        out("-");
+    } else {
+        out("?");
+    }
 
     print_permissions(st.st_mode, S_IRUSR, S_IWUSR, S_IXUSR, S_ISUID);
     print_permissions(st.st_mode, S_IRGRP, S_IWGRP, S_IXGRP, S_ISGID);
     print_permissions(st.st_mode, S_IROTH, S_IWOTH, S_IXOTH, S_ISVTX);
+
+    out("{}", ANSIStyle::Reset);
 
     printf(" %3lu", st.st_nlink);
 
