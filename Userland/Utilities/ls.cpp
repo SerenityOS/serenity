@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/ANSIStyle.h>
 #include <AK/Assertions.h>
 #include <AK/ByteString.h>
 #include <AK/HashMap.h>
@@ -223,24 +224,31 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     return status;
 }
 
-static int print_escaped(StringView name)
+static int print_escaped(StringView name, ANSIStyle name_style)
 {
     int printed = 0;
-
     Utf8View utf8_name(name);
+
+    out("{}", name_style);
+
     if (utf8_name.validate()) {
         out("{}", name);
-        return utf8_name.length();
-    }
-
-    for (auto c : name) {
-        if (is_ascii_printable(c)) {
-            putchar(c);
-            printed++;
-        } else {
-            printed += printf("\\%03d", c);
+        printed = utf8_name.length();
+    } else {
+        for (auto c : name) {
+            if (is_ascii_printable(c)) {
+                putchar(c);
+                printed++;
+            } else {
+                out("{}", ANSIStyle::FgRed);
+                printed += printf("\\%03d", c);
+                out("{}", ANSIStyle::Reset | name_style);
+            }
         }
     }
+
+    if (name_style != ANSIStyle::None)
+        out("{}", ANSIStyle::Reset);
 
     return printed;
 }
@@ -294,7 +302,7 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
         else if (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode))
             begin_color = "\033[33;1m";
         printf("%s", begin_color);
-        nprinted = print_escaped(name);
+        nprinted = print_escaped(name, ANSIStyle::None);
         printf("%s", end_color);
     }
 
@@ -304,7 +312,7 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
             if (link_destination_or_error.is_error()) {
                 warnln("readlink of {} failed: {}", path_for_link_resolution.value(), link_destination_or_error.error());
             } else {
-                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value());
+                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value(), ANSIStyle::None);
             }
         } else {
             if (has_flag(flag_indicator_style, IndicatorStyle::SymbolicLink))
