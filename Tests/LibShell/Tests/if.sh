@@ -1,4 +1,4 @@
-#!/bin/shell
+#!/bin/Shell
 
 source $(dirname "$0")/test-commons.inc
 
