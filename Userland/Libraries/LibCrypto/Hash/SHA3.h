@@ -73,7 +73,11 @@ constexpr size_t hash_size_from_variation(Variation variation)
 static constexpr u32 KECCAK_B = 1600;
 static constexpr u32 KECCAK_Nr = 24;
 static constexpr u32 KECCAK_STATE_SIZE = KECCAK_B / 8;
-using State = Array<u8, KECCAK_STATE_SIZE>;
+// While the spec wants State as an array of bits, all permutations
+// are also easy to write when operating on whole lanes. It also makes
+// a lot of sense to use lanes performance wise.
+// This is a matrix of 5 x 5 x 64 bits.
+using State = Array<u64, KECCAK_STATE_SIZE / 8>;
 
 constexpr size_t rate_from_variation(Variation variation)
 {
