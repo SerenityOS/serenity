@@ -136,21 +136,23 @@ constexpr State chi(State const& A)
 }
 
 // 3.2.5 Specification of ι
-constexpr bool rc(u32 t)
+consteval bool rc(u32 t)
 {
     // 1. If t mod 255 = 0, return 1.
     if (t % 255 == 0)
         return 1;
 
     // 2. Let R = 10000000.
-    Vector<bool, 9> R {};
-    R.resize(9);
+    Array<bool, 9> R {};
     R[0] = 1;
 
     // 3. For i from 1 to t mod 255, let:
     for (u32 i = 1; i <= t % 255; ++i) {
         // a. R = 0 || R;
-        R.prepend(0);
+        for (i8 j = 7; j >= 0; --j)
+            R[j + 1] = R[j];
+        R[0] = 0;
+
         // b. R[0] = R[0] ⊕ R[8];
         R[0] ^= R[8];
         // c. R[4] = R[4] ⊕ R[8];
@@ -160,12 +162,27 @@ constexpr bool rc(u32 t)
         // e. R[6] = R[6] ⊕ R[8];
         R[6] ^= R[8];
         // f. R =Trunc8[R].
-        R.resize(8);
+        R[8] = 0;
     }
 
     // 4. Return R[0].
     return R[0];
 }
+
+consteval Array<u64, KECCAK_Nr> initialize_rc_lut()
+{
+    Array<u64, KECCAK_Nr> lut {};
+
+    for (u32 ir = 0; ir < KECCAK_Nr; ++ir) {
+        // 3. For j from 0 to l, let RC[2^j – 1] = rc(j + 7ir).
+        for (u8 j = 0; j <= KECCAK_L; ++j)
+            lut[ir] |= static_cast<u64>(rc(j + 7 * ir)) << ((1u << j) - 1);
+    }
+
+    return lut;
+}
+
+const constinit Array<u64, KECCAK_Nr> rc_lut = initialize_rc_lut();
 
 // 3.2.5 Specification of ι
 constexpr State iota(State const& A, u32 ir)
@@ -177,8 +194,7 @@ constexpr State iota(State const& A, u32 ir)
     u64 RC {};
 
     // 3. For j from 0 to l, let RC[2^j – 1] = rc(j + 7ir).
-    for (u8 j = 0; j <= KECCAK_L; ++j)
-        RC |= static_cast<u64>(rc(j + 7 * ir)) << ((1u << j) - 1);
+    RC = rc_lut[ir];
 
     // 4. For all z such that 0 ≤ z < w, let A′ [0, 0, z] = A′ [0, 0, z] ⊕ RC[z].
     A_prime[0] ^= RC;
