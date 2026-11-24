@@ -306,8 +306,9 @@ UNMAP_AFTER_INIT Vector<HardwareTimerBase*> TimeManagement::scan_for_non_periodi
 #if ARCH(X86_64)
 UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
 {
-    if (!HPET::test_and_initialize())
+    if (HPET::initialize().is_error())
         return false;
+
     if (!HPET::the().comparators().size()) {
         dbgln("HPET initialization aborted.");
         return false;
