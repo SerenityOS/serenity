@@ -16,4 +16,3 @@ Add serenity alias to linker version script
 
 This adds a serenity alias to the linker version script and forwards it
 to the solaris configuration.
-
