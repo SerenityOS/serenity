@@ -6,23 +6,21 @@ Subject: [PATCH] Add build configuration info for serenity
 Co-Authored-By: Luke Wilde <lukew@serenityos.org>
 Co-Authored-By: Rodrigo Tobar <rtobarc@gmail.com>
 ---
- Configurations/shared-info.pl | 7 +++++++
- 1 file changed, 7 insertions(+)
+ Configurations/shared-info.pl | 5 +++++
+ 1 file changed, 5 insertions(+)
 
 diff --git a/Configurations/shared-info.pl b/Configurations/shared-info.pl
 index caf6f901261f74d217984366a98df9d8128cc9c6..144038bad47eb3544bb848074bc513263a113c27 100644
 --- a/Configurations/shared-info.pl
 +++ b/Configurations/shared-info.pl
-@@ -39,6 +39,13 @@ my %shared_info;
+@@ -39,6 +39,11 @@ my %shared_info;
                  : '-Wl,-z,defs',
          };
      },
 +    'serenity-shared' => {
 +        shared_ldflag         => '-shared',
 +        shared_sonameflag     => '-Wl,-soname=',
-+        # -Map is not really what should be used here, but we need a flag that
-+        # accepts a filename and that it's '-version-map'
-+        shared_defflag        => "-Wl,-Map=",
++        shared_defflag        => '-Wl,--version-script=',
 +    },
      'bsd-gcc-shared' => sub { return $shared_info{'linux-shared'}; },
      'bsd-gcc-nodef-shared' => sub { 
