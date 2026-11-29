@@ -81,8 +81,12 @@ bool SemVer::is_greater_than(SemVer const& other) const
     // Priortize the normal version string.
     // Precedence is determined by the first difference when comparing them from left to right.
     // Major > Minor > Patch
-    if (m_major > other.m_major || m_minor > other.m_minor || m_patch > other.m_patch)
-        return true;
+    if (m_major != other.m_major)
+        return m_major > other.m_major;
+    if (m_minor != other.m_minor)
+        return m_minor > other.m_minor;
+    if (m_patch != other.m_patch)
+        return m_patch > other.m_patch;
 
     // When major, minor, and patch are equal, a pre-release version has lower precedence than a normal version.
     // Example: 1.0.0-alpha < 1.0.0

@@ -182,6 +182,12 @@ TEST_CASE(is_greater_than) // NOLINT(readability-function-cognitive-complexity)
     EXPECT(IS_GREATER_THAN_SCENARIO("1.2.2"sv, "1.1.2"sv));
     EXPECT(!IS_GREATER_THAN_SCENARIO("1.1.2"sv, "1.1.2"sv));
 
+    // A higher minor/patch must not outweigh a lower major/minor
+    EXPECT(!IS_GREATER_THAN_SCENARIO("1.2.0"sv, "2.1.0"sv));
+    EXPECT(!IS_GREATER_THAN_SCENARIO("1.0.9"sv, "1.1.0"sv));
+    EXPECT(!IS_GREATER_THAN_SCENARIO("1.0.5"sv, "2.0.0-alpha"sv));
+    EXPECT(IS_GREATER_THAN_SCENARIO("2.0.0-alpha"sv, "1.9.9"sv));
+
     // Basic, imbalanced prereleased testing
     EXPECT(!IS_GREATER_THAN_SCENARIO("1.0.0-alpha"sv, "1.0.0-alpha"sv));
     EXPECT(!IS_GREATER_THAN_SCENARIO("1.0.0-alpha"sv, "1.0.0"sv));
@@ -215,6 +221,8 @@ TEST_CASE(is_lesser_than) // NOLINT(readability-function-cognitive-complexity)
     EXPECT(IS_LESSER_THAN_SCENARIO("1.1.2"sv, "1.2.3"sv));
     EXPECT(IS_LESSER_THAN_SCENARIO("1.1.2"sv, "1.2.2"sv));
     EXPECT(!IS_LESSER_THAN_SCENARIO("1.1.2"sv, "1.1.2"sv));
+    EXPECT(IS_LESSER_THAN_SCENARIO("1.2.0"sv, "2.1.0"sv));
+    EXPECT(IS_LESSER_THAN_SCENARIO("1.0.9"sv, "1.1.0"sv));
 }
 
 TEST_CASE(satisfies) // NOLINT(readability-function-cognitive-complexity)
