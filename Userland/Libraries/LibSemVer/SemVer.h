@@ -66,8 +66,8 @@ public:
     [[nodiscard]] bool is_lesser_than(SemVer const& other) const { return !is_same(other) && !is_greater_than(other); }
     [[nodiscard]] bool operator==(SemVer const& other) const { return is_same(other); }
     [[nodiscard]] bool operator!=(SemVer const& other) const { return !is_same(other); }
-    [[nodiscard]] bool operator>(SemVer const& other) const { return is_lesser_than(other); }
-    [[nodiscard]] bool operator<(SemVer const& other) const { return is_greater_than(other); }
+    [[nodiscard]] bool operator>(SemVer const& other) const { return is_greater_than(other); }
+    [[nodiscard]] bool operator<(SemVer const& other) const { return is_lesser_than(other); }
     [[nodiscard]] bool operator>=(SemVer const& other) const { return *this == other || *this > other; }
     [[nodiscard]] bool operator<=(SemVer const& other) const { return *this == other || *this < other; }
 
