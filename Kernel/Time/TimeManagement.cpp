@@ -186,17 +186,6 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
 
         if (!s_the->probe_and_set_x86_hardware_timers())
             PANIC("TimeManagement: No supported timer was found");
-
-        if (APIC::initialized()) {
-            // Initialize the APIC timers after the other timers as the
-            // initialization needs to briefly enable interrupts, which then
-            // would trigger a deadlock trying to get the s_the instance while
-            // creating it.
-            if (auto* apic_timer = APIC::the().initialize_timers(*s_the->m_time_source)) {
-                dmesgln("Duration: Using APIC timer as system timer");
-                s_the->set_system_timer(*apic_timer);
-            }
-        }
 #elif ARCH(AARCH64)
         auto rtc = PL031::the();
         if (rtc)
@@ -360,6 +349,13 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
     if (m_profile_timer) {
         m_profile_timer->set_callback(PerformanceManager::timer_tick);
         MUST(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+    }
+
+    if (APIC::initialized()) {
+        if (auto* apic_timer = APIC::the().initialize_timers(*m_time_source)) {
+            dmesgln("Duration: Using APIC timer as system timer");
+            set_system_timer(*apic_timer);
+        }
     }
 
     return true;
