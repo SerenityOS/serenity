@@ -10,8 +10,6 @@ namespace Kernel {
 
 enum class HardwareTimerType {
     // x86
-    i8253,                   // PIT
-    RTC,                     // Real Time Clock
     HighPrecisionEventTimer, // also known as IA-PC HPET
     LocalAPICTimer,          // Local APIC
     TSC,                     // Time Stamp Counter
