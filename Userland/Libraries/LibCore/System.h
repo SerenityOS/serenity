@@ -128,6 +128,7 @@ ErrorOr<void> munmap(void* address, size_t);
 ErrorOr<int> anon_create(size_t size, int options);
 ErrorOr<int> open(StringView path, int options, mode_t mode = 0);
 ErrorOr<int> openat(int fd, StringView path, int options, mode_t mode = 0);
+ErrorOr<DIR*> fdopendir(int fd);
 ErrorOr<void> close(int fd);
 ErrorOr<void> truncate(StringView path, off_t length);
 ErrorOr<void> ftruncate(int fd, off_t length);
