@@ -84,7 +84,7 @@ ErrorOr<Attributes> Attributes::from_stream(FixedMemoryStream& stream)
     return attributes;
 }
 
-ErrorOr<void> Attributes::encode(AllocatingMemoryStream& stream)
+ErrorOr<void> Attributes::encode(AllocatingMemoryStream& stream) const
 {
     AttributesFlags flags {};
     if (size.has_value())
