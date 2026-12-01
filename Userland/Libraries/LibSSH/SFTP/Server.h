@@ -34,9 +34,25 @@ private:
         Initialized,
     };
 
-    struct File {
-        NonnullOwnPtr<Core::File> file;
-        Crypto::Hash::Digest<128> handle;
+    class File {
+        AK_MAKE_NONCOPYABLE(File);
+        AK_MAKE_DEFAULT_MOVABLE(File);
+
+    public:
+        using Digest = Crypto::Hash::Digest<128>;
+
+        File(NonnullOwnPtr<Core::File> file, Digest const& digest)
+            : m_file(move(file))
+            , m_handle(digest)
+        {
+        }
+
+        NonnullOwnPtr<Core::File> const& file() const { return m_file; }
+        Digest const& handle() const { return m_handle; }
+
+    private:
+        NonnullOwnPtr<Core::File> m_file;
+        Digest m_handle;
     };
 
     ErrorOr<void> handle_init_message(FixedMemoryStream& stream);
