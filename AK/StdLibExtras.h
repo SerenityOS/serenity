@@ -95,6 +95,8 @@ constexpr T mix(T const& v1, T const& v2, U const& interpolation) // aka lerp
 template<typename T>
 constexpr T mod(T const& a, IdentityType<T> const& b)
 {
+    if (a >= 0 && b > 0)
+        return a % b;
     VERIFY(b != 0);
     return (a % b + b) % b;
 }
