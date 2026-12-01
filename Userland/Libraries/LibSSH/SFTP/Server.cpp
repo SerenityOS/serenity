@@ -122,7 +122,7 @@ ErrorOr<void> Server::handle_stat(FixedMemoryStream& stream, StatType type)
         case StatType::LStat:
             return Core::System::lstat(path_or_handle);
         case StatType::FStat: {
-            auto fd = TRY(find_file(path_or_handle))->file->fd();
+            auto fd = TRY(find_file(path_or_handle))->file()->fd();
             return Core::System::fstat(fd);
         }
         case StatType::Normal:
@@ -174,7 +174,7 @@ ErrorOr<void> Server::handle_setstat(FixedMemoryStream& stream, StatType type)
 
     Optional<int> maybe_fd {};
     if (type == StatType::FStat)
-        maybe_fd = TRY(find_file(path_or_handle))->file->fd();
+        maybe_fd = TRY(find_file(path_or_handle))->file()->fd();
 
     auto maybe_error = [&] -> ErrorOr<void> {
         if (attr.size.has_value()) {
@@ -308,7 +308,7 @@ ErrorOr<void> Server::send_file_handle(u32 id, File const& file)
     AllocatingMemoryStream stream;
     TRY(stream.write_value(FXPMessageID::HANDLE));
     TRY(stream.write_value<NetworkOrdered<u32>>(id));
-    TRY(encode_string(stream, file.handle.bytes()));
+    TRY(encode_string(stream, file.handle().bytes()));
 
     auto packet = TRY(stream.read_until_eof());
     TRY(write_packet(packet));
@@ -320,7 +320,7 @@ ErrorOr<void> Server::handle_close(FixedMemoryStream& stream)
     u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
     auto handle = TRY(decode_string(stream));
 
-    if (m_open_files.remove_first_matching([&](auto const& file) { return file.handle.bytes() == handle; }))
+    if (m_open_files.remove_first_matching([&](auto const& file) { return file.handle().bytes() == handle; }))
         return send_status_message(id, FXStatus::OK);
 
     return send_status_message(id, FXStatus::FAILURE);
@@ -329,7 +329,7 @@ ErrorOr<void> Server::handle_close(FixedMemoryStream& stream)
 ErrorOr<Server::File*> Server::find_file(ReadonlyBytes handle)
 {
     auto maybe_file = m_open_files.first_matching([&](auto const& file) {
-        return file.handle.bytes() == handle;
+        return file.handle().bytes() == handle;
     });
 
     if (maybe_file.has_value())
@@ -363,7 +363,7 @@ ErrorOr<void> Server::handle_read(FixedMemoryStream& stream)
         while (!last_read.has_value() || last_read.value() != 0) {
             if (read == buffer.size())
                 break;
-            last_read = TRY(Core::System::pread(file.file->fd(), buffer.bytes().slice(read), offset + read));
+            last_read = TRY(Core::System::pread(file.file()->fd(), buffer.bytes().slice(read), offset + read));
             read += *last_read;
         }
 
@@ -402,7 +402,7 @@ ErrorOr<void> Server::handle_write(FixedMemoryStream& stream)
 
     u64 written = 0;
     while (written < data.size()) {
-        written += TRY(Core::System::pwrite(file.file->fd(), data.bytes().slice(written), offset + written));
+        written += TRY(Core::System::pwrite(file.file()->fd(), data.bytes().slice(written), offset + written));
     }
 
     TRY(send_status_message(id, FXStatus::OK));
