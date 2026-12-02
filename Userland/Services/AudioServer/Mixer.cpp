@@ -93,10 +93,17 @@ void Mixer::mix()
             }
         }
 
+        if (!m_device) {
+            // FIXME: The mixer currently expects writing to the device to block until the hardware is ready to receive new samples.
+            //        If no device is present, this sleep here waits for the amount of time the hardware would approximately block for
+            //        and therefore prevents the mixer thread from taking up all available CPU time.
+            usleep(HARDWARE_BUFFER_SIZE * 1'000'000uz / audiodevice_get_sample_rate());
+            continue;
+        }
+
         // Even though it's not realistic, the user expects no sound at 0%.
         if (m_muted || m_main_volume < 0.01) {
-            if (m_device)
-                m_device->write_until_depleted(m_zero_filled_buffer).release_value_but_fixme_should_propagate_errors();
+            m_device->write_until_depleted(m_zero_filled_buffer).release_value_but_fixme_should_propagate_errors();
         } else {
             FixedMemoryStream stream { m_stream_buffer.span() };
 
@@ -114,9 +121,8 @@ void Mixer::mix()
 
             auto buffered_bytes = MUST(stream.tell());
             VERIFY(buffered_bytes == m_stream_buffer.size());
-            if (m_device)
-                m_device->write_until_depleted({ m_stream_buffer.data(), buffered_bytes })
-                    .release_value_but_fixme_should_propagate_errors();
+            m_device->write_until_depleted({ m_stream_buffer.data(), buffered_bytes })
+                .release_value_but_fixme_should_propagate_errors();
         }
     }
 }
