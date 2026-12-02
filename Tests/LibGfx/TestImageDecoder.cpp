@@ -397,6 +397,7 @@ TEST_CASE(test_jbig2_decode)
         TEST_INPUT("jbig2/bitmap-refine-page.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-refine-page-subrect.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-refine-customat.jbig2"sv),
+        TEST_INPUT("jbig2/bitmap-refine-customat-tpgron.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-refine-lossless.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-refine-refine.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-refine-tpgron.jbig2"sv),
