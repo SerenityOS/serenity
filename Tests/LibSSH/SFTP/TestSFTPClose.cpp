@@ -20,12 +20,7 @@ inline ErrorOr<ByteBuffer> make_close_packet(StringView handle, u32 request_id)
     TRY(SSH::encode_string(inner, handle));
 
     auto payload = TRY(inner.read_until_eof());
-
-    AllocatingMemoryStream packet;
-    TRY(packet.write_value<NetworkOrdered<u32>>(payload.size()));
-    TRY(packet.write_until_depleted(payload));
-
-    return TRY(packet.read_until_eof());
+    return make_packet_from_payload(payload);
 }
 
 TEST_CASE(basic)

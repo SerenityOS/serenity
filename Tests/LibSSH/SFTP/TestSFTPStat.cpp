@@ -40,11 +40,7 @@ ErrorOr<ByteBuffer> make_stat_packet(StringView path, StatType stat_type)
     TRY(inner.write_value<NetworkOrdered<u32>>(42));
     TRY(SSH::encode_string(inner, path));
     auto payload = TRY(inner.read_until_eof());
-
-    AllocatingMemoryStream packet;
-    TRY(packet.write_value<NetworkOrdered<u32>>(payload.size()));
-    TRY(packet.write_until_depleted(payload));
-    return TRY(packet.read_until_eof());
+    return make_packet_from_payload(payload);
 }
 
 ErrorOr<void> run_server_with_callback(auto callback, StringView path, StatType stat_type, Optional<ByteBuffer&> handle = {})
