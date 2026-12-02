@@ -33,11 +33,11 @@ void DeviceNode::detach(OpenFileDescription& description)
 {
     auto& context = context_for_description(description);
 
-    while (!context.buffers.is_empty()) {
-        auto const& buffer = context.buffers.first();
+    while (!context.region_tree.regions().is_empty()) {
+        auto region_gpu_vaddr = context.region_tree.regions().begin()->vaddr();
 
-        // Use MUST() because the gpu_vaddr should always be valid.
-        MUST(free_buffer(context, buffer.gpu_vaddr));
+        // Use MUST() because the region_gpu_vaddr should always be valid.
+        MUST(free_buffer(context, region_gpu_vaddr));
     }
 
     m_context_list.with([&context](auto& context_list) {
@@ -88,18 +88,18 @@ ErrorOr<File::VMObjectAndMemoryType> DeviceNode::vmobject_and_memory_type_for_mm
     auto& context = context_for_description(description);
     MutexLocker locker { context.mutex };
 
-    for (auto const& buffer : context.buffers) {
-        if (buffer.gpu_vaddr.get() == offset) {
-            offset = 0;
+    auto gpu_vaddr = GPUVirtualAddress { static_cast<u32>(offset) };
 
-            return VMObjectAndMemoryType {
-                .vmobject = buffer.vmobject,
-                .memory_type = Memory::MemoryType::NonCacheable,
-            };
-        }
-    }
+    auto* region = context.region_tree.find_region_containing(gpu_vaddr);
+    if (region == nullptr || region->vaddr() != gpu_vaddr)
+        return EFAULT;
 
-    return EFAULT;
+    offset = 0;
+
+    return VMObjectAndMemoryType {
+        .vmobject = region->vmobject(),
+        .memory_type = Memory::MemoryType::NonCacheable,
+    };
 }
 
 DeviceNode::DeviceNode(V3D& v3d)
@@ -117,26 +117,18 @@ ErrorOr<GPUVirtualAddress> DeviceNode::allocate_buffer(Context& context, size_t 
     // Page faults don't seem to be recoverable on the V3D.
     auto vmobject = TRY(Memory::AnonymousVMObject::try_create_with_size(size, AllocationStrategy::AllocateNow));
 
-    auto region = TRY(GPUMemoryRegion::create_unplaced());
-
-    // Do the fallible operation of growing the vector capacity before placing the Region to make error recovery a bit simpler.
-    // Otherwise we would need to remove the Region again if appending to the Vector fails.
-    TRY(context.buffers.try_grow_capacity(context.buffers.size() + 1));
+    auto region = TRY(GPUMemoryRegion::create_unplaced(vmobject));
 
     TRY(context.region_tree.place_anywhere(*region, Memory::RandomizeVirtualAddress::Yes, size, V3D_PAGE_SIZE));
 
     auto gpu_vaddr = region->vaddr();
 
-    context.buffers.unchecked_append({
-        .vmobject = move(vmobject),
-        .gpu_vaddr = gpu_vaddr,
-        .region = move(region),
-    });
-
     // Only map the buffer after we are sure that this function can't fail anymore
     // so that we don't need to revert all previous changes.
-    auto const& buffer = context.buffers.last();
-    m_v3d->map_buffer(context.page_table, gpu_vaddr, buffer.vmobject);
+    m_v3d->map_buffer(context.page_table, gpu_vaddr, vmobject);
+
+    // Region deallocation will be done manually in free_buffer().
+    (void)region.leak_ptr();
 
     return gpu_vaddr;
 }
@@ -147,19 +139,16 @@ ErrorOr<void> DeviceNode::free_buffer(Context& context, GPUVirtualAddress buffer
     //       This means if userspace frees a buffer but still has it mmap'ed, the VMObject will stay alive
     //       because the mmap Region will keep a reference to VMObject.
 
-    auto buffer_index = context.buffers.find_first_index_if([buffer_gpu_vaddr](Context::Buffer const& buffer) {
-        return buffer.gpu_vaddr == buffer_gpu_vaddr;
-    });
-
-    if (!buffer_index.has_value())
+    auto* region = context.region_tree.find_region_containing(buffer_gpu_vaddr);
+    if (region == nullptr || region->vaddr() != buffer_gpu_vaddr)
         return EINVAL;
 
-    auto const& buffer = context.buffers[*buffer_index];
+    m_v3d->unmap_buffer(context.page_table, region->vaddr(), region->vmobject());
 
-    m_v3d->unmap_buffer(context.page_table, buffer.gpu_vaddr, *buffer.vmobject);
+    bool did_remove = context.region_tree.remove(*region);
+    VERIFY(did_remove);
 
-    context.region_tree.remove(*buffer.region);
-    context.buffers.remove(*buffer_index);
+    delete region;
 
     return {};
 }
