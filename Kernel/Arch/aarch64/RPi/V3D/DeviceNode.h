@@ -49,16 +49,8 @@ private:
         {
         }
 
-        struct Buffer {
-            NonnullLockRefPtr<Memory::AnonymousVMObject> vmobject;
-            GPUVirtualAddress gpu_vaddr;
-            NonnullOwnPtr<GPUMemoryRegion> region;
-        };
-
         // Protects the entire Context state.
         Mutex mutex;
-
-        Vector<Buffer> buffers;
 
         PageTable page_table;
 

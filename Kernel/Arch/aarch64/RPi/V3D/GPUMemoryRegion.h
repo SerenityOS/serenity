@@ -18,9 +18,9 @@ class GPUMemoryRegion {
     friend class Memory::RegionTree;
 
 public:
-    static ErrorOr<NonnullOwnPtr<GPUMemoryRegion>> create_unplaced()
+    static ErrorOr<NonnullOwnPtr<GPUMemoryRegion>> create_unplaced(Memory::AnonymousVMObject& vmobject)
     {
-        return adopt_nonnull_own_or_enomem(new (nothrow) GPUMemoryRegion({ GPUVirtualAddress { 0u }, 0 }));
+        return adopt_nonnull_own_or_enomem(new (nothrow) GPUMemoryRegion({ GPUVirtualAddress { 0u }, 0 }, vmobject));
     }
 
     GPUVirtualAddress vaddr() const { return m_range.base(); }
@@ -36,13 +36,18 @@ public:
         return m_range.contains(range);
     }
 
+    Memory::AnonymousVMObject& vmobject() { return m_vmobject; }
+
 private:
-    GPUMemoryRegion(GPUVirtualRange range)
+    GPUMemoryRegion(GPUVirtualRange range, Memory::AnonymousVMObject& vmobject)
         : m_range(range)
+        , m_vmobject(vmobject)
     {
     }
 
     GPUVirtualRange m_range;
+    NonnullRefPtr<Memory::AnonymousVMObject> m_vmobject;
+
     IntrusiveRedBlackTreeNode<GPUVirtualAddress::UnderlyingType, GPUMemoryRegion, RawPtr<GPUMemoryRegion>> m_tree_node;
 };
 
