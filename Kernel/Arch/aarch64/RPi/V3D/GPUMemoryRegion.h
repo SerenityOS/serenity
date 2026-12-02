@@ -26,6 +26,16 @@ public:
     GPUVirtualAddress vaddr() const { return m_range.base(); }
     GPUVirtualRange range() const { return m_range; }
 
+    [[nodiscard]] bool contains(GPUVirtualAddress vaddr) const
+    {
+        return m_range.contains(vaddr);
+    }
+
+    [[nodiscard]] bool contains(GPUVirtualRange const& range) const
+    {
+        return m_range.contains(range);
+    }
+
 private:
     GPUMemoryRegion(GPUVirtualRange range)
         : m_range(range)
