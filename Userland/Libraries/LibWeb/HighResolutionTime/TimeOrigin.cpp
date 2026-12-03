@@ -23,20 +23,24 @@ DOMHighResTimeStamp get_time_origin_timestamp(JS::Object const& global)
     // Each group of environment settings objects that could possibly communicate in any way
     // has an estimated monotonic time of the Unix epoch, a moment on the monotonic clock,
     // whose value is initialized by the following steps:
+    // NOTE: This is initialized once. Sampling the wall and monotonic clocks again on every call made performance.now()
+    //       jitter, and step backwards, whenever the wall clock is coarser than the monotonic clock (as in a VM),
+    //       which trips the "monotonically increasing" VERIFY in DocumentTimeline::set_current_time().
+    static DOMHighResTimeStamp const estimated_monotonic_time = [] {
+        // !. Let wall time be the wall clock's unsafe current time.
+        struct timeval tv;
+        gettimeofday(&tv, nullptr);
+        auto wall_time = tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
 
-    // !. Let wall time be the wall clock's unsafe current time.
-    struct timeval tv;
-    gettimeofday(&tv, nullptr);
-    auto wall_time = tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
+        // 2. Let monotonic time be the monotonic clock's unsafe current time.
+        auto monotonic_time = unsafe_shared_current_time();
 
-    // 2. Let monotonic time be the monotonic clock's unsafe current time.
-    auto monotonic_time = unsafe_shared_current_time();
+        // 3. Let epoch time be monotonic time - (wall time - Unix epoch)
+        auto epoch_time = monotonic_time - (wall_time - 0);
 
-    // 3. Let epoch time be monotonic time - (wall time - Unix epoch)
-    auto epoch_time = monotonic_time - (wall_time - 0);
-
-    // 4. Initialize the estimated monotonic time of the Unix epoch to the result of calling coarsen time with epoch time
-    auto estimated_monotonic_time = coarsen_time(epoch_time);
+        // 4. Initialize the estimated monotonic time of the Unix epoch to the result of calling coarsen time with epoch time
+        return coarsen_time(epoch_time);
+    }();
 
     // 2. Return the duration from the estimated monotonic time of the Unix epoch to timeOrigin.
     return estimated_monotonic_time - time_origin;
