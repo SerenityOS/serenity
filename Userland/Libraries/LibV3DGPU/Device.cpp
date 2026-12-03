@@ -131,24 +131,6 @@ ErrorOr<Device::ShaderStateRecord> Device::generate_shader_state_record(Vector<V
     u8* vertex_data_buffer_data = vertex_data_buffer.data().data();
     memcpy(vertex_data_buffer_data, vertex_array.data(), vertex_data_size_in_bytes);
 
-    // Shaders
-    static constexpr size_t FRAGMENT_SHADER_SIZE = FRAGMENT_SHADER.size() * sizeof(FRAGMENT_SHADER[0]);
-    static constexpr size_t VERTEX_SHADER_SIZE = VERTEX_SHADER.size() * sizeof(VERTEX_SHADER[0]);
-    static constexpr size_t COORDINATE_SHADER_SIZE = COORDINATE_SHADER.size() * sizeof(COORDINATE_SHADER[0]);
-
-    size_t const shaders_buffer_size = FRAGMENT_SHADER_SIZE + VERTEX_SHADER_SIZE + COORDINATE_SHADER_SIZE;
-
-    size_t const shaders_buffer_fragment_shader_offset = 0;
-    size_t const shaders_buffer_vertex_shader_offset = FRAGMENT_SHADER_SIZE;
-    size_t const shaders_buffer_coordinate_shader_offset = FRAGMENT_SHADER_SIZE + VERTEX_SHADER_SIZE;
-
-    auto shaders_buffer = TRY(Buffer::create(align_up_to(shaders_buffer_size, V3D_PAGE_SIZE), "LibV3DGPU: Shaders Buffer"sv));
-
-    u8* shaders_buffer_data = shaders_buffer.data().data();
-    memcpy(shaders_buffer_data + shaders_buffer_fragment_shader_offset, FRAGMENT_SHADER.data(), FRAGMENT_SHADER_SIZE);
-    memcpy(shaders_buffer_data + shaders_buffer_vertex_shader_offset, VERTEX_SHADER.data(), VERTEX_SHADER_SIZE);
-    memcpy(shaders_buffer_data + shaders_buffer_coordinate_shader_offset, COORDINATE_SHADER.data(), COORDINATE_SHADER_SIZE);
-
     // Shader State Record
     ControlRecord::GLShaderStateRecord gl_shader_state_record = {
         .point_size_in_shaded_vertex_data = false,
@@ -184,17 +166,17 @@ ErrorOr<Device::ShaderStateRecord> Device::generate_shader_state_record(Vector<V
         .fragment_shader_4_way_threadable = true,
         .fragment_shader_start_in_final_thread_section = false,
         .fragment_shader_propagate_nans = false,
-        .fragment_shader_code_address = static_cast<ControlRecord::Address>((shaders_buffer.gpu_virtual_address() + shaders_buffer_fragment_shader_offset) >> 3u),
+        .fragment_shader_code_address = m_shaders->fragment_shader_address >> 3u,
         .fragment_shader_uniforms_address = uniforms.fragment_shader_uniforms_address,
         .vertex_shader_4_way_threadable = true,
         .vertex_shader_start_in_final_thread_section = true,
         .vertex_shader_propagate_nans = false,
-        .vertex_shader_code_address = static_cast<ControlRecord::Address>((shaders_buffer.gpu_virtual_address() + shaders_buffer_vertex_shader_offset) >> 3u),
+        .vertex_shader_code_address = m_shaders->vertex_shader_address >> 3u,
         .vertex_shader_uniforms_address = uniforms.vertex_shader_uniforms_address,
         .coordinate_shader_4_way_threadable = true,
         .coordinate_shader_start_in_final_thread_section = true,
         .coordinate_shader_propagate_nans = false,
-        .coordinate_shader_code_address = static_cast<ControlRecord::Address>((shaders_buffer.gpu_virtual_address() + shaders_buffer_coordinate_shader_offset) >> 3u),
+        .coordinate_shader_code_address = m_shaders->coordinate_shader_address >> 3u,
         .coordinate_shader_uniforms_address = uniforms.coordinate_shader_uniforms_address,
     };
     control_list.append(gl_shader_state_record);
@@ -260,7 +242,6 @@ ErrorOr<Device::ShaderStateRecord> Device::generate_shader_state_record(Vector<V
         .uniforms_list = move(uniforms.list),
         .texture_list = move(uniforms.texture_list),
         .vertex_data_buffer = move(vertex_data_buffer),
-        .shaders_buffer = move(shaders_buffer),
     };
 }
 
@@ -499,6 +480,8 @@ ErrorOr<void> Device::initialize_context(Gfx::IntSize min_size)
     auto tile_state_data_array_memory_size = align_up_to(tile_count * TILE_STATE_DATA_ARRAY_ELEMENT_SIZE, V3D_PAGE_SIZE);
     m_tile_state_data_array_buffer = TRY(Buffer::create(tile_state_data_array_memory_size, "LibV3DGPU: Tile State Data Array"sv));
 
+    m_shaders = TRY(initialize_shaders());
+
     m_placeholder_sampler_configuration.bound_image = create_image(GPU::PixelFormat::RGBA, 1, 1, 1, 1);
 
     GPU::ImageDataLayout placeholder_layout = {
@@ -527,6 +510,37 @@ ErrorOr<void> Device::initialize_context(Gfx::IntSize min_size)
     m_placeholder_sampler_configuration.bound_image->write_texels(0, { 0, 0, 0 }, &placeholder_texture, placeholder_layout);
 
     return {};
+}
+
+ErrorOr<Device::Shaders> Device::initialize_shaders()
+{
+    static constexpr size_t COORDINATE_SHADER_SIZE = COORDINATE_SHADER.size() * sizeof(COORDINATE_SHADER[0]);
+    static constexpr size_t VERTEX_SHADER_SIZE = VERTEX_SHADER.size() * sizeof(VERTEX_SHADER[0]);
+    static constexpr size_t FRAGMENT_SHADER_SIZE = FRAGMENT_SHADER.size() * sizeof(FRAGMENT_SHADER[0]);
+
+    size_t const buffer_size = COORDINATE_SHADER_SIZE + VERTEX_SHADER_SIZE + FRAGMENT_SHADER_SIZE;
+
+    size_t const coordinate_shader_offset = 0;
+    size_t const vertex_shader_offset = coordinate_shader_offset + COORDINATE_SHADER_SIZE;
+    size_t const fragment_shader_offset = vertex_shader_offset + VERTEX_SHADER_SIZE;
+
+    auto buffer = TRY(Buffer::create(align_up_to(buffer_size, V3D_PAGE_SIZE), "LibV3DGPU: Shaders Buffer"sv));
+
+    u8* buffer_data = buffer.data().data();
+    memcpy(buffer_data + coordinate_shader_offset, COORDINATE_SHADER.data(), COORDINATE_SHADER_SIZE);
+    memcpy(buffer_data + vertex_shader_offset, VERTEX_SHADER.data(), VERTEX_SHADER_SIZE);
+    memcpy(buffer_data + fragment_shader_offset, FRAGMENT_SHADER.data(), FRAGMENT_SHADER_SIZE);
+
+    u32 const coordinate_shader_address = buffer.gpu_virtual_address() + coordinate_shader_offset;
+    u32 const vertex_shader_address = buffer.gpu_virtual_address() + vertex_shader_offset;
+    u32 const fragment_shader_address = buffer.gpu_virtual_address() + fragment_shader_offset;
+
+    return Shaders {
+        .buffer = move(buffer),
+        .coordinate_shader_address = coordinate_shader_address,
+        .vertex_shader_address = vertex_shader_address,
+        .fragment_shader_address = fragment_shader_address,
+    };
 }
 
 GPU::DeviceInfo Device::info() const
