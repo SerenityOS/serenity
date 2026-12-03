@@ -110,6 +110,17 @@ ErrorOr<size_t> UDPSocket::protocol_send(UserOrKernelBuffer const& data, size_t 
 
 ErrorOr<void> UDPSocket::protocol_connect(OpenFileDescription&)
 {
+    // Like TCP, pick the source address now, so that getsockname() on a connected socket
+    // reports the address of the interface the peer is routed through. Programs use this
+    // to find their own address without sending anything.
+    // If there is no route yet, keep the old behavior and let protocol_send() report it.
+    if (!has_specific_local_address()) {
+        auto adapter = bound_interface().with([](auto& bound_device) -> RefPtr<NetworkAdapter> { return bound_device; });
+        auto allow_broadcast = m_broadcast_allowed ? AllowBroadcast::Yes : AllowBroadcast::No;
+        auto routing_decision = route_to(peer_address(), local_address(), adapter, allow_broadcast);
+        if (!routing_decision.is_zero())
+            set_local_address(routing_decision.adapter->ipv4_address());
+    }
     TRY(ensure_bound());
     set_role(Role::Connected);
     set_connected(true);
