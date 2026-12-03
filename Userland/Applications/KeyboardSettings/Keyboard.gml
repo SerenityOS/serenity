@@ -138,4 +138,56 @@
             name: "caps_lock_remapped_to_ctrl_checkbox"
         }
     }
+
+    @GUI::GroupBox {
+        title: "Key Repeat"
+        layout: @GUI::VerticalBoxLayout {
+            margins: [10, 8, 8]
+        }
+
+        @GUI::CheckBox {
+            text: "Enable Key Repeat"
+            name: "key_repeat_checkbox"
+        }
+
+        @GUI::Widget {
+            layout: @GUI::HorizontalBoxLayout {
+                spacing: 10
+            }
+
+            @GUI::Label {
+                text: "Initial Delay:"
+                text_alignment: "CenterLeft"
+            }
+
+            @GUI::SpinBox {
+                name: "key_repeat_initial_delay_spinbox"
+            }
+
+            @GUI::Label {
+                text: "(ms)"
+                text_alignment: "CenterLeft"
+            }
+        }
+
+        @GUI::Widget {
+            layout: @GUI::HorizontalBoxLayout {
+                spacing: 10
+            }
+
+            @GUI::Label {
+                text: "Subsequent Delays:"
+                text_alignment: "CenterLeft"
+            }
+
+            @GUI::SpinBox {
+                name: "key_repeat_delay_spinbox"
+            }
+
+            @GUI::Label {
+                text: "(ms)"
+                text_alignment: "CenterLeft"
+            }
+        }
+    }
 }
