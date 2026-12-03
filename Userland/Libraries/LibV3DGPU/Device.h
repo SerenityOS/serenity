@@ -66,6 +66,14 @@ public:
 private:
     ErrorOr<void> initialize_context(Gfx::IntSize min_size);
 
+    struct Shaders {
+        Buffer buffer;
+        u32 coordinate_shader_address;
+        u32 vertex_shader_address;
+        u32 fragment_shader_address;
+    };
+    static ErrorOr<Shaders> initialize_shaders();
+
     ErrorOr<void> generate_initial_binner_control_list(ControlList&);
 
     struct ShaderStateRecord {
@@ -73,7 +81,6 @@ private:
         ControlList uniforms_list;
         ControlList texture_list;
         Buffer vertex_data_buffer;
-        Buffer shaders_buffer;
     };
     ErrorOr<ShaderStateRecord> generate_shader_state_record(Vector<VertexData> const& vertex_array, FloatMatrix4x4 const& model_view_projection_matrix);
 
@@ -92,6 +99,8 @@ private:
     Gfx::IntSize m_framebuffer_size { 0, 0 };
     Bytes m_framebuffer_data;
     Optional<Buffer> m_framebuffer;
+
+    Optional<Shaders> m_shaders;
 
     ControlList m_binner_control_list;
     RenderControlList m_render_control_list;
