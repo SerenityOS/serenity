@@ -56,6 +56,7 @@ set(LIBTEST_BASED_SOURCES
     TestKernelUnveil.cpp
     TestLoopDevice.cpp
     TestMunMap.cpp
+    TestNonblockingFlag.cpp
     TestProcFS.cpp
     TestProcFSWrite.cpp
     TestRAMFS.cpp

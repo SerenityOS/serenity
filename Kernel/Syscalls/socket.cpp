@@ -30,7 +30,7 @@ static void setup_socket_fd(Process::OpenFileDescriptions& fds, int fd, NonnullR
     if (type & SOCK_CLOEXEC)
         flags |= FD_CLOEXEC;
     if (type & SOCK_NONBLOCK)
-        description->set_blocking(false);
+        description->set_nonblocking(true);
     fds[fd].set(*description, flags);
 }
 
@@ -138,7 +138,7 @@ ErrorOr<FlatPtr> Process::sys$accept4(Userspace<Syscall::SC_accept4_params const
     accepted_socket_description->set_readable(true);
     accepted_socket_description->set_writable(true);
     if (flags & SOCK_NONBLOCK)
-        accepted_socket_description->set_blocking(false);
+        accepted_socket_description->set_nonblocking(true);
     int fd_flags = 0;
     if (flags & SOCK_CLOEXEC)
         fd_flags |= FD_CLOEXEC;
