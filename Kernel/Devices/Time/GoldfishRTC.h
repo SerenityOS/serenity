@@ -7,18 +7,17 @@
 #pragma once
 
 #include <Kernel/Memory/TypedMapping.h>
+#include <Kernel/Time/RealTimeClock.h>
 
 namespace Kernel {
 
-class GoldfishRTC {
+class GoldfishRTC : public RealTimeClock {
 public:
     struct Registers;
 
     GoldfishRTC(Memory::TypedMapping<Registers volatile>);
 
-    static GoldfishRTC* the();
-
-    UnixDateTime boot_time() const { return m_boot_time; }
+    virtual UnixDateTime boot_time() const override { return m_boot_time; }
     UnixDateTime current_time() const;
 
 private:

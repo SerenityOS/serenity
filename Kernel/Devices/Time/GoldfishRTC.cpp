@@ -22,20 +22,10 @@ struct GoldfishRTC::Registers {
 };
 static_assert(AssertSize<GoldfishRTC::Registers, 0x14>());
 
-static NeverDestroyed<Optional<GoldfishRTC>> s_goldfish_rtc;
-
 GoldfishRTC::GoldfishRTC(Memory::TypedMapping<Registers volatile> rtc_registers)
     : m_registers(move(rtc_registers))
 {
     m_boot_time = current_time();
-}
-
-GoldfishRTC* GoldfishRTC::the()
-{
-    if (!s_goldfish_rtc->has_value())
-        return nullptr;
-
-    return &s_goldfish_rtc->value();
 }
 
 UnixDateTime GoldfishRTC::current_time() const
@@ -58,15 +48,13 @@ EARLY_DEVICETREE_DRIVER(GoldfishRTCDriver, compatibles_array);
 // https://www.kernel.org/doc/Documentation/devicetree/bindings/rtc/trivial-rtc.yaml
 ErrorOr<void> GoldfishRTCDriver::probe(DeviceTree::Device const& device, StringView) const
 {
-    if (s_goldfish_rtc->has_value())
-        return {};
-
     auto registers_resource = TRY(device.get_resource(0));
     if (registers_resource.size < sizeof(GoldfishRTC::Registers))
         return EINVAL;
 
     auto rtc_registers = TRY(Memory::map_typed_writable<GoldfishRTC::Registers volatile>(registers_resource.paddr));
-    *s_goldfish_rtc = GoldfishRTC(move(rtc_registers));
+    auto rtc = TRY(adopt_nonnull_own_or_enomem(new (nothrow) GoldfishRTC(move(rtc_registers))));
+    TRY(TimeManagement::the().register_rtc(move(rtc)));
 
     return {};
 }
