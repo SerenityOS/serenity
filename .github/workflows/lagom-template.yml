@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Set Up Environment
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           os: ${{ inputs.os_name }}
           arch: 'Lagom'
@@ -55,7 +55,7 @@ jobs:
       # === PREPARE FOR BUILDING ===
 
       - name: Restore Caches
-        uses: ./.github/actions/cache-restore
+        uses: $/.github/actions/cache-restore
         id: 'cache-restore'
         with:
           os: ${{ inputs.os_name }}
@@ -153,7 +153,7 @@ jobs:
         run: cmake --build .
 
       - name: Save Caches
-        uses: ./.github/actions/cache-save
+        uses: $/.github/actions/cache-save
         with:
           arch: 'Lagom'
           serenity_ccache_path: ${{ env.CCACHE_DIR }}
@@ -175,7 +175,7 @@ jobs:
 
       - name: Upload LibWeb Test Artifacts
         if: ${{ always() && inputs.fuzzer == 'NO_FUZZ' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: libweb-test-artifacts-${{ inputs.os_name }}
           path: ${{ github.workspace }}/Meta/Lagom/Build/Ladybird/test-dumps

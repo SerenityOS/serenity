@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
 
       - name: Label pull request
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const script = require('./Meta/label-pull-requests.js')

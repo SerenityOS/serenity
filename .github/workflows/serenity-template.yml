@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: Set Up Environment
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           os: 'Serenity'
           arch: ${{ inputs.arch }}
@@ -68,7 +68,7 @@ jobs:
         run: ${{ github.workspace }}/Meta/lint-ci.sh
 
       - name: Restore Caches
-        uses: ./.github/actions/cache-restore
+        uses: $/.github/actions/cache-restore
         id: 'cache-restore'
         with:
           os: 'Serenity'
@@ -148,7 +148,7 @@ jobs:
 
       - name: Save Caches
         if: ${{ inputs.coverage == 'OFF' }}
-        uses: ./.github/actions/cache-save
+        uses: $/.github/actions/cache-save
         with:
           arch: ${{ inputs.arch }}
           serenity_ccache_path: ${{ env.SERENITY_CCACHE_DIR }}
@@ -217,7 +217,7 @@ jobs:
       #       all of the instrumented binaries and the profdata file.
       - name: Upload Coverage Results
         if: ${{ inputs.coverage == 'ON' && github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: serenity-coverage
           path: ${{ steps.build-parameters.outputs.build_directory }}/reports
