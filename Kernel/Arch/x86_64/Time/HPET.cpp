@@ -81,17 +81,14 @@ HPET& HPET::the()
     return *s_hpet;
 }
 
-UNMAP_AFTER_INIT ErrorOr<void> HPET::initialize()
+UNMAP_AFTER_INIT ErrorOr<void> HPET::initialize(PhysicalAddress hpet_table_paddr)
 {
     VERIFY(!HPET::initialized());
     s_hpet_initialized = true;
 
-    auto hpet_table = ACPI::Parser::the()->find_table("HPET"sv);
-    if (!hpet_table.has_value())
-        return ENODEV;
-    dmesgln("HPET @ {}", hpet_table.value());
+    dmesgln("HPET @ {}", hpet_table_paddr);
 
-    auto sdt = TRY(Memory::map_typed<::ACPI::Structures::HPET>(hpet_table.value()));
+    auto sdt = TRY(Memory::map_typed<::ACPI::Structures::HPET>(hpet_table_paddr));
     if (sdt->event_timer_block.address_space != ::ACPI::GenericAddressStructure::AddressSpace::SystemMemory)
         return EINVAL;
 
