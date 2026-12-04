@@ -11,7 +11,7 @@
 
 namespace AK {
 
-class DeprecatedFlyString {
+class [[gnu::warn_unused]] DeprecatedFlyString {
 public:
     DeprecatedFlyString()
         : m_impl(StringImpl::the_empty_stringimpl())
