@@ -491,7 +491,7 @@ bool Shell::has_function(StringView name)
     return m_functions.contains(name);
 }
 
-bool Shell::invoke_function(const AST::Command& command, int& retval)
+bool Shell::invoke_function(AST::Command const& command, int& retval)
 {
     if (command.argv.is_empty())
         return false;
@@ -683,7 +683,7 @@ int Shell::run_command(StringView cmd, Optional<SourcePosition> source_position_
     return last_return_code.value_or(0);
 }
 
-ErrorOr<RefPtr<Job>> Shell::run_command(const AST::Command& command)
+ErrorOr<RefPtr<Job>> Shell::run_command(AST::Command const& command)
 {
     FileDescriptionCollector fds;
 
@@ -1032,7 +1032,7 @@ void Shell::execute_process(Vector<char const*>&& argv)
     VERIFY_NOT_REACHED();
 }
 
-void Shell::run_tail(const AST::Command& invoking_command, const AST::NodeWithAction& next_in_chain, int head_exit_code)
+void Shell::run_tail(AST::Command const& invoking_command, AST::NodeWithAction const& next_in_chain, int head_exit_code)
 {
     if (m_error != ShellError::None) {
         possibly_print_error();
@@ -1094,13 +1094,13 @@ Vector<NonnullRefPtr<Job>> Shell::run_commands(Vector<AST::Command>& commands)
                 dbgln("argv: {}", arg);
             for (auto const& redir : command.redirections) {
                 if (redir->is_path_redirection()) {
-                    auto path_redir = (const AST::PathRedirection*)redir.ptr();
+                    auto path_redir = (AST::PathRedirection const*)redir.ptr();
                     dbgln("redir path '{}' <-({})-> {}", path_redir->path, (int)path_redir->direction, path_redir->fd);
                 } else if (redir->is_fd_redirection()) {
-                    auto* fdredir = (const AST::FdRedirection*)redir.ptr();
+                    auto* fdredir = (AST::FdRedirection const*)redir.ptr();
                     dbgln("redir fd {} -> {}", fdredir->old_fd, fdredir->new_fd);
                 } else if (redir->is_close_redirection()) {
-                    auto close_redir = (const AST::CloseRedirection*)redir.ptr();
+                    auto close_redir = (AST::CloseRedirection const*)redir.ptr();
                     dbgln("close fd {}", close_redir->fd);
                 } else {
                     VERIFY_NOT_REACHED();
@@ -1165,7 +1165,7 @@ bool Shell::run_file(ByteString const& filename, bool explicitly_invoked)
     return run_command(data_or_error.value()) == 0;
 }
 
-bool Shell::is_allowed_to_modify_termios(const AST::Command& command) const
+bool Shell::is_allowed_to_modify_termios(AST::Command const& command) const
 {
     if (command.argv.is_empty())
         return false;
@@ -2136,7 +2136,7 @@ void Shell::bring_cursor_to_beginning_of_a_line() const
 bool Shell::has_history_event(StringView source)
 {
     struct : public AST::NodeVisitor {
-        virtual void visit(const AST::HistoryEvent* node) override
+        virtual void visit(AST::HistoryEvent const* node) override
         {
             has_history_event = true;
             AST::NodeVisitor::visit(node);
@@ -2557,13 +2557,6 @@ void Shell::possibly_print_error() const
             }
         };
         int line = -1;
-        // FIXME: Support arbitrarily long lines?
-        auto line_buf_or_error = ByteBuffer::create_uninitialized(4 * KiB);
-        if (line_buf_or_error.is_error()) {
-            warnln("Shell: Internal error while trying to display source information: {} (while allocating line buffer for {})", line_buf_or_error.error(), source_position.source_file);
-            return;
-        }
-        auto line_buf = line_buf_or_error.release_value();
         StringView current_line;
         i64 line_to_skip_to = max(source_position.position->start_line.line_number, 2ul) - 2;
 

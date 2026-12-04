@@ -95,7 +95,7 @@ TEST_CASE(consecutive_packets)
 
     input.append(additional_data.bytes());
 
-    TRY_OR_FAIL(peer.read_packet(input));
+    (void)TRY_OR_FAIL(peer.read_packet(input));
     EXPECT_EQ(input.bytes(), additional_data.bytes());
 }
 
@@ -192,7 +192,7 @@ TEST_CASE(is_buffer_containing_a_full_packet_encrypted)
     // m_incoming_packet_sequence_number to 3. This is required to decrypt the packet below.
     for (u32 i = 0; i < 2; ++i) {
         auto message = TRY_OR_FAIL(make_message());
-        TRY_OR_FAIL(peer.read_packet(message));
+        (void)TRY_OR_FAIL(peer.read_packet(message));
     }
 
     auto message = TRY_OR_FAIL(make_message());
