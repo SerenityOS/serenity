@@ -136,9 +136,8 @@ MonotonicTime TimeManagement::monotonic_time(TimePrecision precision)
             m_time_source->update_time(seconds, ticks, true);
     } while (update_iteration != m_update2.load(AK::MemoryOrder::memory_order_acquire));
 
-    VERIFY(m_time_ticks_per_second > 0);
-    VERIFY(ticks < m_time_ticks_per_second);
-    u64 ns = ((u64)ticks * 1000000000ull) / m_time_ticks_per_second;
+    VERIFY(ticks < m_time_source->frequency());
+    u64 ns = ((u64)ticks * 1000000000ull) / m_time_source->frequency();
     VERIFY(ns < 1000000000ull);
     return MonotonicTime::from_hardware_time({}, seconds, ns);
 }
@@ -326,7 +325,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
     // a much higher frequency than the interrupt itself and allows us to
     // keep a more accurate time
     m_time_source = HPET::the();
-    m_time_ticks_per_second = HPET::the().frequency();
 
     MUST(m_system_timer->try_to_set_frequency(m_system_timer->calculate_nearest_possible_frequency(OPTIMAL_TICKS_PER_SECOND_RATE)));
 
@@ -335,7 +333,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
         register_time_source(tsc).release_value_but_fixme_should_propagate_errors();
 
         m_time_source = tsc;
-        m_time_ticks_per_second = tsc->frequency();
     }
 
     if (periodic_timers.size() > taken_periodic_timers_count) {
@@ -384,8 +381,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_aarch64_hardware_timers()
     m_system_timer = m_hardware_timers.last();
     m_time_source = m_time_sources.last();
 
-    m_time_ticks_per_second = m_time_source->frequency();
-
     m_system_timer->set_callback([this]() { system_timer_callback(); });
     return true;
 }
@@ -398,7 +393,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_riscv64_hardware_timers()
 
     m_system_timer = m_hardware_timers[0];
     m_time_source = m_time_sources[0];
-    m_time_ticks_per_second = m_time_source->frequency();
 
     m_system_timer->set_callback([this]() { system_timer_callback(); });
     return true;

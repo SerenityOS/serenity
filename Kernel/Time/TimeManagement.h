@@ -105,8 +105,6 @@ private:
     Duration m_remaining_epoch_time_adjustment {};
     Atomic<u32> m_update2 { 0 };
 
-    u32 m_time_ticks_per_second { 0 }; // may be different from interrupts/second (e.g. hpet)
-
     Vector<NonnullLockRefPtr<HardwareTimerBase>> m_hardware_timers;
     Vector<NonnullLockRefPtr<TimeSource>> m_time_sources;
 
