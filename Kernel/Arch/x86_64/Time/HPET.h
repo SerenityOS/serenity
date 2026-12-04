@@ -22,7 +22,7 @@ class HPETComparator;
 class HPET : public TimeSource {
 public:
     static bool initialized();
-    static ErrorOr<void> initialize();
+    static ErrorOr<void> initialize(PhysicalAddress hpet_table_paddr);
     static HPET& the();
 
     virtual HardwareTimerType timer_type() const override { return HardwareTimerType::HighPrecisionEventTimer; }
