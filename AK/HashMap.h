@@ -18,7 +18,7 @@ namespace AK {
 // HashMap can optionally provide ordered iteration based on the order of keys when IsOrdered = true.
 // HashMap is based on HashTable, which should be used instead if just a set datastructure is required.
 template<typename K, typename V, typename KeyTraits, typename ValueTraits, bool IsOrdered>
-class HashMap {
+class [[gnu::warn_unused]] HashMap {
 private:
     struct Entry {
         K key;

@@ -118,7 +118,7 @@ private:
 // HashTable can optionally provide ordered iteration when IsOrdered = true.
 // For a (more commonly required) map datastructure with key-value entries, see HashMap.
 template<typename T, typename TraitsForT, bool IsOrdered>
-class HashTable {
+class [[gnu::warn_unused]] HashTable {
     static constexpr size_t grow_capacity_at_least = 8;
     static constexpr size_t grow_at_load_factor_percent = 80;
     static constexpr size_t grow_capacity_increase_percent = 60;
