@@ -42,11 +42,14 @@ jobs:
       # checking this branch out, we gain a stabler `master` at the cost of reproducibility.
       - uses: actions/checkout@v7.0.1
         if: ${{ github.event_name != 'pull_request' }}
+        with:
+          persist-credentials: false
 
       - uses: actions/checkout@v7.0.1
         if: ${{ github.event_name == 'pull_request' }}
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          persist-credentials: false
 
       - name: Set Up Environment
         uses: ./.github/actions/setup

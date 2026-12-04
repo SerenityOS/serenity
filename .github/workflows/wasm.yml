@@ -29,6 +29,7 @@ jobs:
           path: libjs-data
           ref: libjs-wasm
           repository: SerenityOS/libjs-data
+          persist-credentials: false
 
       - name: "Set up environment"
         uses: ./.github/actions/setup
