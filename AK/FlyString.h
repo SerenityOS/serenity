@@ -15,7 +15,7 @@
 
 namespace AK {
 
-class FlyString {
+class [[gnu::warn_unused]] FlyString {
     AK_MAKE_DEFAULT_MOVABLE(FlyString);
     AK_MAKE_DEFAULT_COPYABLE(FlyString);
 
