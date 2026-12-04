@@ -26,6 +26,7 @@ set(SOURCES
     ../../Userland/Libraries/LibELF/Validation.cpp
 
     ../../AK/Format.cpp
+    ../../AK/MemSet.cpp
     ../../AK/StringBuilder.cpp
     ../../AK/StringUtils.cpp
     ../../AK/StringView.cpp
@@ -56,7 +57,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_link_libraries(EFIPrekernel PRIVATE gcc)
 
     # Prevent naively implemented string functions (like strlen) from being "optimized" into a call to themselves.
-    set_source_files_properties(../Library/MiniStdLib.cpp
+    set_source_files_properties(../Library/MiniStdLib.cpp ../../AK/MemSet.cpp
         PROPERTIES COMPILE_FLAGS "-fno-tree-loop-distribution -fno-tree-loop-distribute-patterns")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang$")
     target_link_libraries(EFIPrekernel PRIVATE clang_rt.builtins)
