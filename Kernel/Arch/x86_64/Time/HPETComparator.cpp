@@ -17,6 +17,8 @@ UNMAP_AFTER_INIT NonnullLockRefPtr<HPETComparator> HPETComparator::create(Badge<
 {
     auto timer = adopt_lock_ref(*new HPETComparator(number, irq, periodic_capable, is_64bit_capable));
     timer->register_interrupt_handler();
+
+    TimeManagement::the().register_hardware_timer(timer).release_value_but_fixme_should_propagate_errors();
     return timer;
 }
 

@@ -300,9 +300,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
     }
     dbgln("HPET: Setting appropriate functions to timers.");
 
-    for (auto& hpet_comparator : HPET::the().comparators())
-        m_hardware_timers.try_append(hpet_comparator).release_value_but_fixme_should_propagate_errors();
-
     auto periodic_timers = scan_and_initialize_periodic_timers();
     auto non_periodic_timers = scan_for_non_periodic_timers();
 
