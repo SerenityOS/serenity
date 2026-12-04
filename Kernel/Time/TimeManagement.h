@@ -56,7 +56,7 @@ public:
     UnixDateTime epoch_time(TimePrecision = TimePrecision::Precise) const;
     void set_epoch_time(UnixDateTime);
     time_t ticks_per_second() const;
-    static UnixDateTime boot_time();
+    UnixDateTime boot_time();
     Duration clock_resolution() const;
 
     bool is_system_timer(HardwareTimerBase const&) const;
