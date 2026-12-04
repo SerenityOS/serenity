@@ -29,7 +29,7 @@ UNMAP_AFTER_INIT ErrorOr<NonnullRefPtr<NVMeController>> NVMeController::try_init
     return controller;
 }
 
-UNMAP_AFTER_INIT NVMeController::NVMeController(const PCI::DeviceIdentifier& device_identifier, u32 hardware_relative_controller_id)
+UNMAP_AFTER_INIT NVMeController::NVMeController(PCI::DeviceIdentifier const& device_identifier, u32 hardware_relative_controller_id)
     : PCI::Device(const_cast<PCI::DeviceIdentifier&>(device_identifier))
     , StorageController(hardware_relative_controller_id)
 {
@@ -158,7 +158,6 @@ UNMAP_AFTER_INIT ErrorOr<void> NVMeController::identify_and_init_namespaces()
 
     RefPtr<Memory::PhysicalRAMPage> prp_dma_buffer;
     OwnPtr<Memory::Region> prp_dma_region;
-    auto namespace_data_struct = TRY(ByteBuffer::create_zeroed(NVMe_IDENTIFY_SIZE));
     u32 active_namespace_list[NVMe_IDENTIFY_SIZE / sizeof(u32)];
 
     {
