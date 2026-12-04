@@ -5,23 +5,50 @@
  */
 
 #include <AK/Format.h>
+#include <AK/NonnullOwnPtr.h>
 #include <AK/Time.h>
 #include <Kernel/Arch/Delay.h>
 #include <Kernel/Arch/x86_64/CMOS.h>
 #include <Kernel/Arch/x86_64/RTC.h>
+#include <Kernel/Library/LockRefPtr.h>
+#include <Kernel/Time/TimeManagement.h>
 
-namespace Kernel::RTC {
+namespace Kernel {
 
-static time_t s_boot_time;
-
-void initialize()
+ErrorOr<void> RTC::initialize()
 {
-    s_boot_time = now();
+    auto check_registers_against_preloaded_values = [](RTCRegisters const& other) -> ErrorOr<bool> {
+        auto registers = TRY(RTC::read_registers());
+        return registers == other;
+    };
+
+    RTCRegisters registers {};
+    for (size_t attempt = 0; attempt < 5; attempt++) {
+        registers = TRY(RTC::read_registers());
+
+        if (TRY(check_registers_against_preloaded_values(registers)))
+            break;
+
+        if (attempt == 4) {
+            dmesgln("RTC: Failed to read consistent registers after 5 attempts");
+            return EIO;
+        }
+    }
+
+    dmesgln("RTC: Year: {}, month: {}, day: {}, hour: {}, minute: {}, second: {}", registers.year, registers.month, registers.day, registers.hour, registers.minute, registers.second);
+
+    auto days = days_since_epoch(registers.year, registers.month, registers.day);
+    auto boot_time = ((days * 24 + registers.hour) * 60 + registers.minute) * 60 + registers.second;
+
+    auto rtc = TRY(adopt_nonnull_own_or_enomem(new (nothrow) RTC(UnixDateTime::from_seconds_since_epoch(boot_time))));
+    TRY(TimeManagement::the().register_rtc(move(rtc)));
+
+    return {};
 }
 
-UnixDateTime boot_time()
+UnixDateTime RTC::boot_time() const
 {
-    return UnixDateTime::from_seconds_since_epoch(s_boot_time);
+    return m_boot_time;
 }
 
 static bool update_in_progress()
@@ -34,38 +61,29 @@ static u8 bcd_to_binary(u8 bcd)
     return (bcd & 0x0F) + ((bcd >> 4) * 10);
 }
 
-static bool try_to_read_registers(unsigned& year, unsigned& month, unsigned& day, unsigned& hour, unsigned& minute, unsigned& second)
+ErrorOr<RTC::RTCRegisters> RTC::read_registers()
 {
-    // Note: Let's wait 0.1 seconds until we stop trying to query the RTC CMOS
+    // NOTE: Let's wait 0.1 seconds until we stop trying to query the RTC CMOS
     size_t time_passed_in_milliseconds = 0;
-    bool update_in_progress_ended_successfully = false;
     while (time_passed_in_milliseconds < 100) {
-        if (!update_in_progress()) {
-            update_in_progress_ended_successfully = true;
+        if (!update_in_progress())
             break;
-        }
-        microseconds_delay(1000);
+
         time_passed_in_milliseconds++;
+        if (time_passed_in_milliseconds == 100)
+            return EIO;
+
+        microseconds_delay(1000);
     }
 
-    if (!update_in_progress_ended_successfully) {
-        year = 1970;
-        month = 1;
-        day = 1;
-        hour = 0;
-        minute = 0;
-        second = 0;
-        return false;
-    }
+    u8 status_b = CMOS::read(0x0B);
 
-    u8 status_b = CMOS::read(0x0b);
-
-    second = CMOS::read(0x00);
-    minute = CMOS::read(0x02);
-    hour = CMOS::read(0x04);
-    day = CMOS::read(0x07);
-    month = CMOS::read(0x08);
-    year = CMOS::read(0x09);
+    u32 second = CMOS::read(0x00);
+    u32 minute = CMOS::read(0x02);
+    u32 hour = CMOS::read(0x04);
+    u32 day = CMOS::read(0x07);
+    u32 month = CMOS::read(0x08);
+    u32 year = CMOS::read(0x09);
 
     bool is_pm = hour & 0x80;
 
@@ -86,34 +104,6 @@ static bool try_to_read_registers(unsigned& year, unsigned& month, unsigned& day
     }
 
     year += 2000;
-    return true;
+    return RTCRegisters { second, minute, hour, day, month, year };
 }
-
-time_t now()
-{
-
-    auto check_registers_against_preloaded_values = [](unsigned year, unsigned month, unsigned day, unsigned hour, unsigned minute, unsigned second) {
-        unsigned checked_year, checked_month, checked_day, checked_hour, checked_minute, checked_second;
-        if (!try_to_read_registers(checked_year, checked_month, checked_day, checked_hour, checked_minute, checked_second))
-            return false;
-        return checked_year == year && checked_month == month && checked_day == day && checked_hour == hour && checked_minute == minute && checked_second == second;
-    };
-
-    unsigned year, month, day, hour, minute, second;
-    bool did_read_rtc_successfully = false;
-    for (size_t attempt = 0; attempt < 5; attempt++) {
-        if (!try_to_read_registers(year, month, day, hour, minute, second))
-            break;
-        if (check_registers_against_preloaded_values(year, month, day, hour, minute, second)) {
-            did_read_rtc_successfully = true;
-            break;
-        }
-    }
-
-    dmesgln("RTC: {} Year: {}, month: {}, day: {}, hour: {}, minute: {}, second: {}", (did_read_rtc_successfully ? "" : "(failed to read)"), year, month, day, hour, minute, second);
-
-    time_t days = days_since_epoch(year, month, day);
-    return ((days * 24 + hour) * 60 + minute) * 60 + second;
-}
-
 }
