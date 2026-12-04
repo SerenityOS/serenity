@@ -187,7 +187,7 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
 #if ARCH(X86_64)
         if (!ACPI::Parser::the()->x86_specific_flags().cmos_rtc_not_present) {
             RTC::initialize();
-            s_the->m_epoch_time += boot_time().offset_to_epoch();
+            s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         } else {
             dmesgln("ACPI: RTC CMOS Not present");
         }
@@ -197,12 +197,12 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
 #elif ARCH(AARCH64)
         auto rtc = PL031::the();
         if (rtc)
-            s_the->m_epoch_time += boot_time().offset_to_epoch();
+            s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         s_the->probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
         auto rtc = GoldfishRTC::the();
         if (rtc)
-            s_the->m_epoch_time += boot_time().offset_to_epoch();
+            s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         s_the->probe_and_set_riscv64_hardware_timers();
 #else
 #    error Unknown architecture

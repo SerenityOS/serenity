@@ -31,7 +31,7 @@ ErrorOr<void> DevPtsFS::initialize()
     m_root_inode->m_metadata.uid = 0;
     m_root_inode->m_metadata.gid = 0;
     m_root_inode->m_metadata.size = 0;
-    m_root_inode->m_metadata.mtime = TimeManagement::boot_time();
+    m_root_inode->m_metadata.mtime = TimeManagement::the().boot_time();
     return {};
 }
 
@@ -87,7 +87,7 @@ ErrorOr<NonnullRefPtr<Inode>> DevPtsFS::get_inode(InodeIdentifier inode_id) cons
     inode->m_metadata.mode = 0020600;
     inode->m_metadata.major_device = to_underlying(MajorAllocation::CharacterDeviceFamily::SlavePTY);
     inode->m_metadata.minor_device = pty_index;
-    inode->m_metadata.mtime = TimeManagement::boot_time();
+    inode->m_metadata.mtime = TimeManagement::the().boot_time();
     return inode;
 }
 

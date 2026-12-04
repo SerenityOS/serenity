@@ -61,7 +61,7 @@ InodeMetadata SysFSInode::metadata() const
     metadata.uid = 0;
     metadata.gid = 0;
     metadata.size = m_associated_component->size();
-    metadata.mtime = TimeManagement::boot_time();
+    metadata.mtime = TimeManagement::the().boot_time();
     return metadata;
 }
 

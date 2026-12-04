@@ -38,7 +38,7 @@ ErrorOr<void> DevLoopFS::initialize()
     m_root_inode->m_metadata.uid = 0;
     m_root_inode->m_metadata.gid = 0;
     m_root_inode->m_metadata.size = 0;
-    m_root_inode->m_metadata.mtime = TimeManagement::boot_time();
+    m_root_inode->m_metadata.mtime = TimeManagement::the().boot_time();
     return {};
 }
 
@@ -81,7 +81,7 @@ ErrorOr<NonnullRefPtr<Inode>> DevLoopFS::get_inode(InodeIdentifier inode_id) con
     inode->m_metadata.mode = S_IFBLK | S_IRUSR | S_IWUSR;
     inode->m_metadata.major_device = to_underlying(MajorAllocation::BlockDeviceFamily::Loop);
     inode->m_metadata.minor_device = loop_index;
-    inode->m_metadata.mtime = TimeManagement::boot_time();
+    inode->m_metadata.mtime = TimeManagement::the().boot_time();
     return inode;
 }
 

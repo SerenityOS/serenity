@@ -372,7 +372,7 @@ InodeMetadata ProcFSInode::metadata() const
         metadata.uid = 0;
         metadata.gid = 0;
         metadata.size = 0;
-        metadata.mtime = TimeManagement::boot_time();
+        metadata.mtime = TimeManagement::the().boot_time();
         break;
     }
     case Type::RootDirectory: {
@@ -381,7 +381,7 @@ InodeMetadata ProcFSInode::metadata() const
         metadata.uid = 0;
         metadata.gid = 0;
         metadata.size = 0;
-        metadata.mtime = TimeManagement::boot_time();
+        metadata.mtime = TimeManagement::the().boot_time();
         break;
     }
     case Type::ProcessProperty: {

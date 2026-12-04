@@ -61,7 +61,7 @@ ErrorOr<void> FUSE::initialize()
     m_root_inode->m_metadata.uid = m_gid;
     m_root_inode->m_metadata.gid = m_uid;
     m_root_inode->m_metadata.size = 0;
-    m_root_inode->m_metadata.mtime = TimeManagement::boot_time();
+    m_root_inode->m_metadata.mtime = TimeManagement::the().boot_time();
     return {};
 }
 
