@@ -109,9 +109,9 @@ set_source_files_properties(stdio.cpp PROPERTIES COMPILE_FLAGS "-fno-builtin-fpu
 
 # Prevent naively implemented string functions (like strlen) from being "optimized" into a call to themselves.
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    set_source_files_properties(string.cpp wchar.cpp ../../../AK/MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-tree-loop-distribution -fno-tree-loop-distribute-patterns")
+    set_source_files_properties(string.cpp wchar.cpp ../../../AK/MemCpy.cpp ../../../AK/MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-tree-loop-distribution -fno-tree-loop-distribute-patterns")
 else()
-    set_source_files_properties(string.cpp wchar.cpp ../../../AK/MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-builtin")
+    set_source_files_properties(string.cpp wchar.cpp ../../../AK/MemCpy.cpp ../../../AK/MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-builtin")
 endif()
 
 serenity_libc(LibC c)

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include <AK/Format.h>
+#include <AK/MemCpy.h>
 #include <AK/MemMem.h>
 #include <AK/MemSet.h>
 #include <AK/Memory.h>
@@ -146,11 +147,7 @@ void* memcpy(void* dest_ptr, void const* src_ptr, size_t n)
         : "+D"(dest_ptr), "+S"(src_ptr), "+c"(n)::"memory");
     return original_dest;
 #else
-    u8* pd = (u8*)dest_ptr;
-    u8 const* ps = (u8 const*)src_ptr;
-    for (; n--;)
-        *pd++ = *ps++;
-    return dest_ptr;
+    return AK::memcpy(dest_ptr, src_ptr, n);
 #endif
 }
 
