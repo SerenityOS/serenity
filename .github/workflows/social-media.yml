@@ -6,10 +6,14 @@ jobs:
   notify_mastodon:
     runs-on: ubuntu-24.04
     if: always() && github.repository == 'SerenityOS/serenity' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '14'
       - run: npm i mastodon
