@@ -2014,7 +2014,7 @@ WebIDL::ExceptionOr<JS::NonnullGCPtr<JS::ArrayBuffer>> AesGcm::encrypt(Algorithm
         return WebIDL::OperationError::create(m_realm, "Invalid tag length"_string);
 
     // 5. Let additionalData be the contents of the additionalData member of normalizedAlgorithm if present or the empty octet string otherwise.
-    auto additional_data = normalized_algorithm.additional_data.value_or(ByteBuffer {});
+    [[maybe_unused]] auto additional_data = normalized_algorithm.additional_data.value_or(ByteBuffer {});
 
     // 6. Let C and T be the outputs that result from performing the Authenticated Encryption Function described in Section 7.1 of [NIST-SP800-38D] using
     //    AES as the block cipher,
@@ -2075,7 +2075,7 @@ WebIDL::ExceptionOr<JS::NonnullGCPtr<JS::ArrayBuffer>> AesGcm::decrypt(Algorithm
     auto actual_ciphertext = TRY_OR_THROW_OOM(m_realm->vm(), ciphertext.slice(0, ciphertext.size() - tag_bits));
 
     // 7. Let additionalData be the contents of the additionalData member of normalizedAlgorithm if present or the empty octet string otherwise.
-    auto additional_data = normalized_algorithm.additional_data.value_or(ByteBuffer {});
+    [[maybe_unused]] auto additional_data = normalized_algorithm.additional_data.value_or(ByteBuffer {});
 
     // 8. Perform the Authenticated Decryption Function described in Section 7.2 of [NIST-SP800-38D] using
     //    AES as the block cipher,

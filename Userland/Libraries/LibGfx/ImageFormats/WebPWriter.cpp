@@ -383,7 +383,6 @@ ErrorOr<NonnullOwnPtr<AnimationWriter>> WebPWriter::start_encoding_animation(See
     TRY(write_VP8X_chunk(stream, vp8x_header));
     VERIFY(TRY(stream.tell()) % 2 == 0);
 
-    ByteBuffer iccp_chunk_bytes;
     if (options.icc_data.has_value()) {
         TRY(write_chunk_header(stream, "ICCP"sv, options.icc_data.value().size()));
         TRY(stream.write_until_depleted(options.icc_data.value()));

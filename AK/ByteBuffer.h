@@ -23,7 +23,7 @@ namespace AK {
 namespace Detail {
 
 template<size_t inline_capacity>
-class ByteBuffer {
+class [[gnu::warn_unused]] ByteBuffer {
 public:
     ByteBuffer() = default;
 
