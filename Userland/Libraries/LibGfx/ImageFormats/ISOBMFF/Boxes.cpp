@@ -68,7 +68,7 @@ void UnknownBox::dump(String const& prepend) const
     Box::dump(prepend);
 
     auto indented_prepend = add_indent(prepend);
-    outln("{}[ {} bytes ]", prepend, m_contents_size);
+    outln("{}[ {} bytes ]", indented_prepend, m_contents_size);
 }
 
 ErrorOr<void> FileTypeBox::read_from_stream(ConstrainedStream& stream)
@@ -94,15 +94,15 @@ void FileTypeBox::dump(String const& prepend) const
 
     auto indented_prepend = add_indent(prepend);
 
-    outln("{}- major_brand = {}", prepend, major_brand);
-    outln("{}- minor_version = {}", prepend, minor_version);
+    outln("{}- major_brand = {}", indented_prepend, major_brand);
+    outln("{}- minor_version = {}", indented_prepend, minor_version);
 
     StringBuilder compatible_brands_string;
     compatible_brands_string.append("- compatible_brands = { "sv);
     for (size_t i = 0; i < compatible_brands.size() - 1; i++)
         compatible_brands_string.appendff("{}, ", compatible_brands[i]);
     compatible_brands_string.appendff("{} }}", compatible_brands[compatible_brands.size() - 1]);
-    outln("{}{}", prepend, compatible_brands_string.string_view());
+    outln("{}{}", indented_prepend, compatible_brands_string.string_view());
 }
 
 ErrorOr<void> SuperBox::read_from_stream(ConstrainedStream& stream, BoxCallback box_factory)
@@ -136,12 +136,12 @@ void UserExtensionBox::dump(String const& prepend) const
 
     auto indented_prepend = add_indent(prepend);
 
-    out("{}- uuid = ", prepend);
+    out("{}- uuid = ", indented_prepend);
     for (auto byte : uuid)
         out("{:02x}"sv, byte);
     outln();
 
-    outln("{}- data = [ {} bytes ]", prepend, data.size());
+    outln("{}- data = [ {} bytes ]", indented_prepend, data.size());
 }
 
 }
