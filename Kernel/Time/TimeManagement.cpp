@@ -187,8 +187,7 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
         s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
 
 #if ARCH(X86_64)
-        if (!s_the->probe_and_set_x86_hardware_timers())
-            PANIC("TimeManagement: No supported timer was found");
+        s_the->probe_and_set_x86_hardware_timers();
 #elif ARCH(AARCH64)
         s_the->probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
@@ -277,7 +276,7 @@ UNMAP_AFTER_INIT Vector<HardwareTimerBase*> TimeManagement::scan_for_non_periodi
 }
 
 #if ARCH(X86_64)
-UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
+UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
 {
     auto periodic_timers = scan_and_initialize_periodic_timers();
     auto non_periodic_timers = scan_for_non_periodic_timers();
@@ -330,11 +329,9 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_x86_hardware_timers()
             set_system_timer(*apic_timer);
         }
     }
-
-    return true;
 }
 #elif ARCH(AARCH64)
-UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_aarch64_hardware_timers()
+UNMAP_AFTER_INIT void TimeManagement::probe_and_set_aarch64_hardware_timers()
 {
     if (m_hardware_timers.is_empty() || m_time_sources.is_empty())
         PANIC("TimeManagement: No supported timer was found");
@@ -344,10 +341,9 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_aarch64_hardware_timers()
     m_time_source = m_time_sources.last();
 
     m_system_timer->set_callback([this]() { system_timer_callback(); });
-    return true;
 }
 #elif ARCH(RISCV64)
-UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_riscv64_hardware_timers()
+UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
 {
     auto timer = RISCV64::Timer::initialize();
     m_hardware_timers.try_append(timer).release_value_but_fixme_should_propagate_errors();
@@ -357,7 +353,6 @@ UNMAP_AFTER_INIT bool TimeManagement::probe_and_set_riscv64_hardware_timers()
     m_time_source = m_time_sources[0];
 
     m_system_timer->set_callback([this]() { system_timer_callback(); });
-    return true;
 }
 #else
 #    error Unknown architecture
