@@ -1615,7 +1615,7 @@ PDFErrorOr<Renderer::LoadedImage> Renderer::load_image(NonnullRefPtr<StreamObjec
         color_space = verify_cast<ColorSpaceWithFloatArgs>(*TRY(get_color_space_from_document(color_space_object)));
     }
 
-    auto color_rendering_intent = state().color_rendering_intent;
+    [[maybe_unused]] auto color_rendering_intent = state().color_rendering_intent;
     if (image_dict->contains(CommonNames::Intent))
         color_rendering_intent = TRY(image_dict->get_name(m_document, CommonNames::Intent))->name();
     // FIXME: Do something with color_rendering_intent.

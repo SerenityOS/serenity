@@ -371,7 +371,7 @@ bool HackStudioWidget::open_file(ByteString const& full_filename, size_t line, s
 
     m_project_tree_view->update();
 
-    current_editor_wrapper().set_filename(filename);
+    current_editor_wrapper().set_filename(relative_file_path);
     update_current_editor_title();
     current_editor().set_focus(true);
 
