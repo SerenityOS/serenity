@@ -322,8 +322,6 @@ FileResult TestRunner::run_test_file(ByteString const& test_path)
 ErrorOr<int> serenity_main(Main::Arguments arguments)
 {
 
-    auto program_name = LexicalPath::basename(arguments.strings[0]);
-
 #ifdef SIGINFO
     TRY(Core::System::signal(SIGINFO, [](int) {
         static char buffer[4096];

@@ -1661,7 +1661,7 @@ Vector<Line::CompletionSuggestion> Shell::complete_path(StringView base, StringV
 
 Vector<Line::CompletionSuggestion> Shell::complete_program_name(StringView name, size_t offset, EscapeMode escape_mode)
 {
-    auto match = binary_search(
+    auto* match = binary_search(
         cached_path.span(),
         name,
         nullptr,
@@ -1675,7 +1675,6 @@ Vector<Line::CompletionSuggestion> Shell::complete_program_name(StringView name,
     if (!match)
         return complete_path(""sv, name, offset, ExecutableOnly::Yes, nullptr, nullptr, escape_mode);
 
-    ByteString completion = match->path;
     auto token_length = escape_token(name, escape_mode).length();
     auto invariant_offset = token_length;
     size_t static_offset = 0;

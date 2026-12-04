@@ -36,7 +36,7 @@ Optional<Line::Style> highlight_runnable(Shell& shell, Shell::RunnablePath& runn
 ErrorOr<void> highlight_filesystem_path(StringView path, Line::Editor& editor, Shell& shell, size_t start_offset, size_t end_offset)
 {
     auto realpath = shell.resolve_path(path);
-    return highlight_filesystem_path_without_resolving(path, editor, shell, start_offset, end_offset);
+    return highlight_filesystem_path_without_resolving(realpath, editor, shell, start_offset, end_offset);
 }
 
 ErrorOr<void> highlight_filesystem_path_without_resolving(StringView realpath, Line::Editor& editor, Shell& shell, size_t start_offset, size_t end_offset)

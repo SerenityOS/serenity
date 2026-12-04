@@ -32,7 +32,6 @@ void FunctionDeclaration::dump(FILE* output, size_t indent) const
 {
     ASTNode::dump(output, indent);
 
-    ByteString qualifiers_string;
     if (!m_qualifiers.is_empty()) {
         print_indent(output, indent + 1);
         outln(output, "[{}]", ByteString::join(' ', m_qualifiers));
