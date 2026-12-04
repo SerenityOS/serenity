@@ -13,6 +13,10 @@ jobs:
   label_pull_request:
     runs-on: ubuntu-24.04
     if: always() && github.repository == 'SerenityOS/serenity'
+    permissions:
+      contents: read
+      issues: write # the labels endpoint is an issues endpoint
+      pull-requests: write
 
     steps:
       - uses: actions/checkout@v7.0.1
