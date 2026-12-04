@@ -203,7 +203,6 @@ void FileProvider::build_filesystem_cache()
 
     (void)Threading::BackgroundAction<int>::construct(
         [this, strong_ref = NonnullRefPtr(*this)](auto&) {
-            ByteString slash = "/";
             auto timer = Core::ElapsedTimer::start_new();
             while (!m_work_queue.is_empty()) {
                 auto base_directory = m_work_queue.dequeue();

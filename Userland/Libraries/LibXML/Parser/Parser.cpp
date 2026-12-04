@@ -1657,7 +1657,7 @@ ErrorOr<ByteString, ParseError> Parser::parse_entity_value()
         if (m_lexer.next_is('%')) {
             auto start = m_lexer.tell();
             // FIXME: Resolve this PEReference.
-            TRY(parse_parameter_entity_reference());
+            (void)TRY(parse_parameter_entity_reference());
             builder.append(m_source.substring_view(start, m_lexer.tell() - start));
             continue;
         }
