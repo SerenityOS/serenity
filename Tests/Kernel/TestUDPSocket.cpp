@@ -82,3 +82,28 @@ TEST_CASE(udp_packets_with_invalid_length_are_dropped)
     EXPECT_EQ(close(raw_fd), 0);
     EXPECT_EQ(close(server_fd), 0);
 }
+
+// connect() on a UDP socket must pick the local address it will send from,
+// so that getsockname() reports it before anything is sent. Programs use
+// this to learn which of their addresses reaches a given host.
+TEST_CASE(udp_connect_picks_local_address)
+{
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    EXPECT(fd >= 0);
+
+    sockaddr_in peer {};
+    peer.sin_family = AF_INET;
+    peer.sin_port = htons(port + 1);
+    peer.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    EXPECT_EQ(connect(fd, reinterpret_cast<sockaddr*>(&peer), sizeof(peer)), 0);
+
+    sockaddr_in local {};
+    socklen_t local_length = sizeof(local);
+    EXPECT_EQ(getsockname(fd, reinterpret_cast<sockaddr*>(&local), &local_length), 0);
+    EXPECT_EQ(local_length, static_cast<socklen_t>(sizeof(local)));
+    EXPECT_EQ(local.sin_family, AF_INET);
+    EXPECT_EQ(ntohl(local.sin_addr.s_addr), static_cast<u32>(INADDR_LOOPBACK));
+    EXPECT_NE(local.sin_port, 0);
+
+    EXPECT_EQ(close(fd), 0);
+}
