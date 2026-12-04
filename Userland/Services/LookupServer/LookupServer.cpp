@@ -92,7 +92,8 @@ ErrorOr<HashMap<Name, Vector<Answer>, Name::Traits>> LookupServer::try_load_etc_
     auto add_answer = [&map](Name const& name, RecordType record_type, ByteString data) -> ErrorOr<void> {
         // FIXME: Since try_ensure does not return a reference to the contained value, we have to
         // retrieve it separately. This is a try_ensure bug that should be fixed.
-        TRY(map.try_ensure(name, []() { return Vector<Answer> {}; }));
+        // Note: This is an issue with statement-expressions only allowing value returns
+        (void)TRY(map.try_ensure(name, []() { return Vector<Answer> {}; }));
         auto& entry = map.find(name)->value;
         return entry.try_empend(name, record_type, RecordClass::IN, s_static_ttl, move(data), false);
     };

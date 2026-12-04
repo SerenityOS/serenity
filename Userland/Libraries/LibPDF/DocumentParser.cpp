@@ -327,6 +327,7 @@ PDFErrorOr<void> DocumentParser::initialize_hint_tables()
     auto hint_table_entries = TRY(parse_all_page_offset_hint_table_entries(hint_table, hint_stream_bytes));
 
     // FIXME: Do something with the hint tables
+    (void)hint_table_entries;
     return {};
 }
 

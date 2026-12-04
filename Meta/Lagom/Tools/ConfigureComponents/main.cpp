@@ -69,7 +69,7 @@ static Vector<ComponentData> read_component_data(Core::ConfigFile const& config_
         if (recommended)
             category = ComponentCategory::Recommended;
         else if (required)
-            category = ComponentCategory ::Required;
+            category = ComponentCategory::Required;
 
         components.append(ComponentData { component_name, move(description), category, user_selected, move(depends), false });
     }
@@ -281,8 +281,6 @@ int main()
     StringView build_type = customize ? type.substring_view(7) : type.view();
 
     // Step 4: Customize the configuration if the user requested to. In any case, set the components component.is_selected value correctly.
-    Vector<ByteString> activated_components;
-
     if (customize) {
         Vector<WhiptailOption> options;
         for (auto& component : components) {

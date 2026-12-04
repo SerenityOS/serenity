@@ -78,7 +78,6 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     StringView command_line {};
     StringView executable_path {};
     StringView mach_server_name {};
-    Vector<ByteString> certificates;
     int request_server_socket { -1 };
     bool is_layout_test_mode = false;
     bool expose_internals_object = false;
