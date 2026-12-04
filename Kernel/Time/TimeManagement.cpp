@@ -71,6 +71,15 @@ ErrorOr<void> TimeManagement::register_time_source(NonnullLockRefPtr<TimeSource>
     return m_time_sources.try_append(move(time_source));
 }
 
+ErrorOr<void> TimeManagement::register_rtc(NonnullOwnPtr<RealTimeClock> rtc)
+{
+    // This function has to be called before TimeManagement is initialized,
+    // as we do not support dynamic registration of RTC devices.
+    VERIFY(!is_initialized());
+
+    return m_rtc_devices.try_append(move(rtc));
+}
+
 // The s_scheduler_specific_current_time function provides a current time for scheduling purposes,
 // which may not necessarily relate to wall time
 static u64 (*s_scheduler_current_time)();

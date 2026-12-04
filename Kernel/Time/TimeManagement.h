@@ -16,6 +16,7 @@
 #include <Kernel/API/TimePage.h>
 #include <Kernel/Forward.h>
 #include <Kernel/Library/LockRefPtr.h>
+#include <Kernel/Time/RealTimeClock.h>
 #include <Kernel/Time/TimeSource.h>
 #include <Kernel/UnixTypes.h>
 
@@ -40,6 +41,7 @@ public:
 
     ErrorOr<void> register_hardware_timer(NonnullLockRefPtr<HardwareTimerBase>);
     ErrorOr<void> register_time_source(NonnullLockRefPtr<TimeSource>);
+    ErrorOr<void> register_rtc(NonnullOwnPtr<RealTimeClock>);
 
     static u64 scheduler_current_time();
 
@@ -107,6 +109,7 @@ private:
 
     Vector<NonnullLockRefPtr<HardwareTimerBase>> m_hardware_timers;
     Vector<NonnullLockRefPtr<TimeSource>> m_time_sources;
+    Vector<NonnullOwnPtr<RealTimeClock>> m_rtc_devices;
 
     LockRefPtr<HardwareTimerBase> m_system_timer;
     LockRefPtr<TimeSource> m_time_source;
