@@ -3694,8 +3694,6 @@ NonnullRefPtr<SwitchStatement const> Parser::parse_switch_statement()
 
     consume(TokenType::CurlyOpen);
 
-    Vector<NonnullRefPtr<SwitchCase>> cases;
-
     auto switch_statement = create_ast_node<SwitchStatement>({ m_source_code, rule_start.position(), position() }, move(determinant));
 
     ScopePusher switch_scope = ScopePusher::block_scope(*this, switch_statement);
@@ -3743,7 +3741,6 @@ NonnullRefPtr<SwitchCase const> Parser::parse_switch_case()
 
     consume(TokenType::Colon);
 
-    Vector<NonnullRefPtr<Statement>> consequent;
     TemporaryChange break_change(m_state.in_break_context, true);
     auto switch_case = create_ast_node<SwitchCase>({ m_source_code, rule_start.position(), position() }, move(test));
     parse_statement_list(switch_case);
