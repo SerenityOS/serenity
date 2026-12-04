@@ -27,6 +27,10 @@ jobs:
   CI:
     runs-on: ${{ inputs.os }}
 
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions
+
     steps:
       # Pull requests can trail behind `master` and can cause breakage if merging before running the CI checks on an updated branch.
       # Luckily, GitHub creates and maintains a merge branch that is updated whenever the target or source branch is modified. By

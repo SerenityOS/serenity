@@ -6,6 +6,8 @@ jobs:
   notify_mastodon:
     runs-on: ubuntu-24.04
     if: always() && github.repository == 'SerenityOS/serenity' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v7.0.1

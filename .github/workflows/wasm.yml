@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     if: github.repository == 'SerenityOS/serenity'
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions, the deploy step uses its own token
     strategy:
       fail-fast: false
 

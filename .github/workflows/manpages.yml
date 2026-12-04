@@ -10,6 +10,8 @@ jobs:
   convert_using_pandoc:
     runs-on: ubuntu-24.04
     if: github.repository == 'SerenityOS/serenity' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read # the deploy step uses its own token
     steps:
       - uses: actions/checkout@v7.0.1
         with:
