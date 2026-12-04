@@ -27,15 +27,16 @@ endif()
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -static")
 
-add_library(KernelObject OBJECT IMPORTED)
-
-set_property(TARGET KernelObject PROPERTY
-    IMPORTED_OBJECTS ${CMAKE_CURRENT_BINARY_DIR}/../Kernel.o
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/Kernel.o
+    COMMAND ${CMAKE_OBJCOPY} -I binary -O ${KERNEL_ELF_OBJCOPY_TARGET} --rename-section .data=.Kernel_image --set-section-alignment .Kernel_image=4096 ${CMAKE_CURRENT_BINARY_DIR}/../Kernel Kernel.o
+    VERBATIM
+    DEPENDS Kernel
 )
 
 add_compile_definitions(PREKERNEL)
 
-add_executable(Prekernel ${SOURCES} $<TARGET_OBJECTS:KernelObject>)
+add_executable(Prekernel ${SOURCES} Kernel.o)
 add_dependencies(Prekernel Kernel)
 target_compile_options(Prekernel PRIVATE -no-pie -fno-pic -fno-threadsafe-statics)
 
