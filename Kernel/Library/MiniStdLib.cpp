@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/MemCpy.h>
 #include <AK/MemSet.h>
 #include <Kernel/Library/StdLib.h>
 
@@ -27,13 +28,10 @@ void* memcpy(void* dest_ptr, void const* src_ptr, size_t n)
     asm volatile(
         "rep movsb\n"
         : "+S"(src), "+D"(dest), "+c"(n)::"memory");
-#else
-    u8* pd = (u8*)dest_ptr;
-    u8 const* ps = (u8 const*)src_ptr;
-    for (; n--;)
-        *pd++ = *ps++;
-#endif
     return dest_ptr;
+#else
+    return AK::memcpy(dest_ptr, src_ptr, n);
+#endif
 }
 
 void* memmove(void* dest, void const* src, size_t n)
