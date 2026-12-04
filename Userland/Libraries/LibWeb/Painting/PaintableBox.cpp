@@ -692,8 +692,6 @@ void paint_text_fragment(PaintContext& context, TextPaintable const& paintable, 
         if (paintable.document().inspected_layout_node() == &paintable.layout_node())
             context.display_list_recorder().draw_rect(fragment_absolute_device_rect.to_type<int>(), Color::Magenta);
 
-        auto text = paintable.text_for_rendering();
-
         auto glyph_run = fragment.glyph_run();
         if (!glyph_run)
             return;
