@@ -184,21 +184,14 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
         s_the.ensure_instance();
 
         s_the->m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
-#if ARCH(X86_64)
-        if (!ACPI::Parser::the()->x86_specific_flags().cmos_rtc_not_present) {
-            RTC::initialize().release_value_but_fixme_should_propagate_errors();
-            s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
-        } else {
-            dmesgln("ACPI: RTC CMOS Not present");
-        }
+        s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
 
+#if ARCH(X86_64)
         if (!s_the->probe_and_set_x86_hardware_timers())
             PANIC("TimeManagement: No supported timer was found");
 #elif ARCH(AARCH64)
-        s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         s_the->probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
-        s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         s_the->probe_and_set_riscv64_hardware_timers();
 #else
 #    error Unknown architecture

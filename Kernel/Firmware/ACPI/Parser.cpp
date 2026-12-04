@@ -24,6 +24,7 @@
 #include <LibACPI/Table.h>
 
 #if ARCH(X86_64)
+#    include <Kernel/Arch/x86_64/RTC.h>
 #    include <Kernel/Arch/x86_64/Time/HPET.h>
 #elif ARCH(AARCH64)
 #    include <Kernel/Arch/aarch64/Time/ARMv8Timer.h>
@@ -157,6 +158,11 @@ UNMAP_AFTER_INIT ErrorOr<void> Parser::process_fadt_data()
 UNMAP_AFTER_INIT ErrorOr<void> Parser::process_timer_data()
 {
 #if ARCH(X86_64)
+    if (!m_x86_specific_flags.cmos_rtc_not_present)
+        TRY(RTC::initialize());
+    else
+        dmesgln("ACPI: RTC CMOS Not present");
+
     if (auto hpet_table_paddr = find_table("HPET"sv); hpet_table_paddr.has_value())
         TRY(HPET::initialize(hpet_table_paddr.value()));
 #elif ARCH(AARCH64)
