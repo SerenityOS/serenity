@@ -84,6 +84,7 @@ private:
     ErrorOr<void> initialize_main_system_description_table();
     ErrorOr<size_t> get_table_size(PhysicalAddress);
     ErrorOr<void> process_fadt_data();
+    ErrorOr<void> process_timer_data();
     ErrorOr<void> process_dsdt();
 
     bool validate_reset_register(Memory::TypedMapping<::ACPI::Structures::FADT> const&);
