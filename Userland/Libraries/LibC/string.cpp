@@ -10,6 +10,7 @@
 
 #include <AK/Format.h>
 #include <AK/MemMem.h>
+#include <AK/MemSet.h>
 #include <AK/Memory.h>
 #include <AK/Platform.h>
 #include <AK/StdLibExtras.h>
@@ -172,10 +173,7 @@ void* memccpy(void* dest_ptr, void const* src_ptr, int c, size_t n)
 #else
 void* memset(void* dest_ptr, int c, size_t n)
 {
-    u8* pd = (u8*)dest_ptr;
-    for (; n--;)
-        *pd++ = c;
-    return dest_ptr;
+    return AK::memset(dest_ptr, c, n);
 }
 #endif
 
