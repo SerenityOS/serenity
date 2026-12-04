@@ -9,12 +9,13 @@
 #include <AK/StdLibExtras.h>
 #include <AK/Time.h>
 #include <Kernel/Memory/TypedMapping.h>
+#include <Kernel/Time/RealTimeClock.h>
 
 // https://developer.arm.com/documentation/ddi0224/c/?lang=en
 
 namespace Kernel {
 
-class PL031 {
+class PL031 : public RealTimeClock {
 public:
     struct RTCRegisters {
         u32 data;                        // RTCDR
@@ -39,13 +40,11 @@ public:
 
     PL031(Memory::TypedMapping<RTCRegisters volatile>);
 
-    static RawPtr<PL031> the();
-
-    UnixDateTime boot_time() { return UnixDateTime::from_seconds_since_epoch(m_boot_time); }
+    virtual UnixDateTime boot_time() const override { return m_boot_time; }
 
 private:
     Memory::TypedMapping<RTCRegisters volatile> m_rtc_registers;
-    time_t m_boot_time;
+    UnixDateTime m_boot_time;
 };
 
 }

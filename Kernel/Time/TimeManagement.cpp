@@ -195,9 +195,7 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
         if (!s_the->probe_and_set_x86_hardware_timers())
             PANIC("TimeManagement: No supported timer was found");
 #elif ARCH(AARCH64)
-        auto rtc = PL031::the();
-        if (rtc)
-            s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
+        s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
         s_the->probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
         auto rtc = GoldfishRTC::the();
@@ -250,10 +248,9 @@ UnixDateTime TimeManagement::boot_time()
         return UnixDateTime::epoch();
     return m_rtc_devices.first()->boot_time();
 #elif ARCH(AARCH64)
-    auto rtc = PL031::the();
-    if (!rtc)
+    if (m_rtc_devices.is_empty())
         return UnixDateTime::epoch();
-    return rtc->boot_time();
+    return m_rtc_devices.first()->boot_time();
 #elif ARCH(RISCV64)
     auto rtc = GoldfishRTC::the();
     if (!rtc)
