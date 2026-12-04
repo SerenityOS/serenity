@@ -25,11 +25,7 @@ if ("${SERENITY_ARCH}" STREQUAL "x86_64")
         ../Arch/x86_64/DebugOutput.cpp)
 endif()
 
-if ("${SERENITY_ARCH}" STREQUAL "x86_64")
-    set(PREKERNEL_TARGET kernel_x86-64)
-elseif("${SERENITY_ARCH}" STREQUAL "aarch64")
-    message(SEND_ERROR "Prekernel is not needed on aarch64 and should not be compiled!")
-endif()
+set(PREKERNEL_TARGET kernel_x86-64)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -static")
 
