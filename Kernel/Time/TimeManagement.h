@@ -43,7 +43,7 @@ public:
     ErrorOr<void> register_time_source(NonnullLockRefPtr<TimeSource>);
     ErrorOr<void> register_rtc(NonnullOwnPtr<RealTimeClock>);
 
-    static u64 scheduler_current_time();
+    u64 scheduler_current_time();
 
     // This API cannot distinguish returned time types; prefer the clock-specific functions instead.
     Duration current_time(clockid_t);
