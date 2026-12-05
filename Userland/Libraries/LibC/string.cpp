@@ -130,9 +130,24 @@ int memcmp(void const* v1, void const* v2, size_t n)
 
 // Not in POSIX, originated in BSD
 // https://man.openbsd.org/timingsafe_memcmp.3
+// Like memcmp(), this returns a negative, zero or positive value depending on the
+// first differing byte, but it always reads all len bytes in constant time.
 int timingsafe_memcmp(void const* b1, void const* b2, size_t len)
 {
-    return AK::timing_safe_compare(b1, b2, len) ? 1 : 0;
+    auto const* p1 = static_cast<unsigned char const*>(b1);
+    auto const* p2 = static_cast<unsigned char const*>(b2);
+    int result = 0;
+    int done = 0;
+    for (size_t i = 0; i < len; ++i) {
+        // -1 if p1[i] < p2[i], 0 otherwise.
+        int less = (static_cast<int>(p1[i]) - static_cast<int>(p2[i])) >> 8;
+        // -1 if p1[i] > p2[i], 0 otherwise.
+        int greater = (static_cast<int>(p2[i]) - static_cast<int>(p1[i])) >> 8;
+        // Keep the result of the first differing byte only.
+        result |= (less - greater) & ~done;
+        done |= less | greater;
+    }
+    return result;
 }
 
 // https://pubs.opengroup.org/onlinepubs/9699919799/functions/memcpy.html
