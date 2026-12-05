@@ -35,7 +35,7 @@ enum class TimePrecision {
 class TimeManagement {
 
 public:
-    static void initialize(u32 cpu);
+    static void initialize();
     static bool is_initialized();
     static TimeManagement& the();
 
