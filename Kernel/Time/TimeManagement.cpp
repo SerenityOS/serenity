@@ -164,31 +164,30 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
     //       the TimeManagement class is completely initialized.
     InterruptDisabler disabler;
 
-    VERIFY(!s_the->m_initialized);
-    s_the.ensure_instance();
+    VERIFY(!m_initialized);
 
-    s_the->m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
-    s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
+    m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
+    m_epoch_time += boot_time().offset_to_epoch();
 
 #if ARCH(X86_64)
-    s_the->probe_and_set_x86_hardware_timers();
+    probe_and_set_x86_hardware_timers();
 #elif ARCH(AARCH64)
-    s_the->probe_and_set_aarch64_hardware_timers();
+    probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
-    s_the->probe_and_set_riscv64_hardware_timers();
+    probe_and_set_riscv64_hardware_timers();
 #else
 #    error Unknown architecture
 #endif
 
-    dbgln("TimeManagement: System timer: {}", s_the->m_system_timer->model());
-    dbgln("TimeManagement: Time source: {}", s_the->m_time_source->model());
+    dbgln("TimeManagement: System timer: {}", m_system_timer->model());
+    dbgln("TimeManagement: Time source: {}", m_time_source->model());
 
-    for (auto& timer : s_the->m_hardware_timers) {
-        if (timer != s_the->m_system_timer.ptr() && timer != s_the->m_profile_timer.ptr())
+    for (auto& timer : m_hardware_timers) {
+        if (timer != m_system_timer.ptr() && timer != m_profile_timer.ptr())
             timer->disable();
     }
 
-    s_the->m_initialized = true;
+    m_initialized = true;
 }
 
 time_t TimeManagement::ticks_per_second() const
