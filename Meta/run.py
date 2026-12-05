@@ -748,7 +748,7 @@ def set_up_kernel(config: Configuration):
     if config.architecture in [Arch.Aarch64, Arch.RISCV64]:
         config.kernel_and_initrd_arguments = ["-kernel", "Kernel/Kernel.bin"]
     elif config.architecture == Arch.x86_64:
-        config.kernel_and_initrd_arguments = ["-kernel", "Kernel/Kernel"]
+        config.kernel_and_initrd_arguments = ["-kernel", "Kernel/Kernel.multiboot"]
 
 
 def set_up_machine_devices(config: Configuration):

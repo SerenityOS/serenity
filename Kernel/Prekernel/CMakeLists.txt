@@ -51,10 +51,10 @@ endif()
 
 add_custom_command(
     TARGET Prekernel POST_BUILD
-    COMMAND ${CMAKE_OBJCOPY} -O elf32-i386 ${CMAKE_CURRENT_BINARY_DIR}/Prekernel ${CMAKE_CURRENT_BINARY_DIR}/../Kernel
+    COMMAND ${CMAKE_OBJCOPY} -O elf32-i386 ${CMAKE_CURRENT_BINARY_DIR}/Prekernel ${CMAKE_CURRENT_BINARY_DIR}/../Kernel.multiboot
 )
 
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/../Kernel" DESTINATION boot)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/../Kernel.multiboot" DESTINATION boot)
 
 # Remove options which the Prekernel environment doesn't support.
 get_target_property(PREKERNEL_TARGET_OPTIONS Prekernel COMPILE_OPTIONS)
