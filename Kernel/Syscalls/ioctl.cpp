@@ -16,7 +16,7 @@ ErrorOr<FlatPtr> Process::sys$ioctl(int fd, unsigned request, FlatPtr arg)
     VERIFY_NO_PROCESS_BIG_LOCK(this);
     auto description = TRY(open_file_description(fd));
     if (request == FIONBIO) {
-        description->set_blocking(TRY(copy_typed_from_user(Userspace<int const*>(arg))) == 0);
+        description->set_nonblocking(TRY(copy_typed_from_user(Userspace<int const*>(arg))) != 0);
         return 0;
     }
     if (request == FIOCLEX) {
