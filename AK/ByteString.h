@@ -40,7 +40,7 @@ namespace AK {
 //     builder.append("123");
 //     s = builder.to_byte_string();
 
-class ByteString {
+class [[gnu::warn_unused]] ByteString {
 public:
     ~ByteString() = default;
 

@@ -348,8 +348,7 @@ ErrorOr<ByteBuffer> decode_ccitt_rle(ReadonlyBytes bytes, u32 image_width, u32 i
     auto decoded_bits = make<BigEndianOutputBitStream>(MaybeOwned<Stream>(*output_stream));
 
     while (!bit_stream->is_eof()) {
-        TRY(decode_single_ccitt3_1d_line(*bit_stream, *decoded_bits, image_width, ShouldAcceptEOL::No));
-
+        (void)TRY(decode_single_ccitt3_1d_line(*bit_stream, *decoded_bits, image_width, ShouldAcceptEOL::No));
         bit_stream->align_to_byte_boundary();
     }
 
@@ -379,7 +378,7 @@ ErrorOr<ByteBuffer> decode_ccitt_group3(ReadonlyBytes bytes, u32 image_width, u3
         for (u32 i = 0; i < image_height; ++i) {
             if (require_end_of_line)
                 TRY(read_eol(*bit_stream, options.use_fill_bits));
-            TRY(decode_single_ccitt3_1d_line(*bit_stream, *decoded_bits, image_width, require_end_of_line ? ShouldAcceptEOL::No : ShouldAcceptEOL::Yes));
+            (void)TRY(decode_single_ccitt3_1d_line(*bit_stream, *decoded_bits, image_width, require_end_of_line ? ShouldAcceptEOL::No : ShouldAcceptEOL::Yes));
             if (options.encoded_byte_aligned == EncodedByteAligned::Yes)
                 bit_stream->align_to_byte_boundary();
         }

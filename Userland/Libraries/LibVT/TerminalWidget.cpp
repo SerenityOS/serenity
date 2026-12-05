@@ -1214,7 +1214,6 @@ void TerminalWidget::drop_event(GUI::DropEvent& event)
 {
     if (event.mime_data().has_urls()) {
         event.accept();
-        auto urls = event.mime_data().urls();
         bool first = true;
         for (auto& url : event.mime_data().urls()) {
             if (!first)

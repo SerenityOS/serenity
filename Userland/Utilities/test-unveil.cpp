@@ -12,7 +12,6 @@
 
 ErrorOr<int> serenity_main(Main::Arguments arguments)
 {
-    Vector<StringView> paths_to_test;
     StringView permissions = "r"sv;
     bool should_sleep = false;
 

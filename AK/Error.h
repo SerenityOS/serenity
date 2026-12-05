@@ -136,7 +136,7 @@ private:
 };
 
 template<typename T, typename E>
-class [[nodiscard]] ErrorOr {
+class [[gnu::warn_unused, nodiscard]] ErrorOr {
     template<typename U, typename F>
     friend class ErrorOr;
 
@@ -277,7 +277,7 @@ private:
 };
 
 template<typename ErrorType>
-class [[nodiscard]] ErrorOr<void, ErrorType> : public ErrorOr<Empty, ErrorType> {
+class [[gnu::warn_unused, nodiscard]] ErrorOr<void, ErrorType> : public ErrorOr<Empty, ErrorType> {
 public:
     using ResultType = void;
     using ErrorOr<Empty, ErrorType>::ErrorOr;

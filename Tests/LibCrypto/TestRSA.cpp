@@ -124,7 +124,7 @@ c8yGzl89pYST
 )"sv;
     auto decoded = Crypto::decode_pem(keypem.bytes());
     auto keypair = Crypto::PK::RSA::parse_rsa_key(decoded);
-    auto priv_der = MUST(keypair.private_key.export_as_der());
+    [[maybe_unused]] auto priv_der = MUST(keypair.private_key.export_as_der());
     auto rsa_encryption_oid = Array<int, 7> { 1, 2, 840, 113549, 1, 1, 1 };
     auto wrapped_priv_der = MUST(Crypto::PK::wrap_in_private_key_info(keypair.private_key, rsa_encryption_oid));
     auto priv_pem = MUST(Crypto::encode_pem(wrapped_priv_der, Crypto::PEMType::PrivateKey));

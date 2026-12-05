@@ -376,8 +376,6 @@ Origin URL::origin() const
     // The origin of a URL url is the origin returned by running these steps, switching on url’s scheme:
     // -> "blob"
     if (scheme() == "blob"sv) {
-        auto url_string = to_string().release_value_but_fixme_should_propagate_errors();
-
         // 1. If url’s blob URL entry is non-null, then return url’s blob URL entry’s environment’s origin.
         if (blob_url_entry().has_value())
             return blob_url_entry()->environment_origin;

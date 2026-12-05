@@ -277,28 +277,25 @@ Vector<Endpoint> parse(ByteBuffer const& file_contents)
     return endpoints;
 }
 
-HashMap<ByteString, int> build_message_ids_for_endpoint(SourceGenerator generator, Endpoint const& endpoint)
+void build_message_ids_for_endpoint(SourceGenerator generator, Endpoint const& endpoint)
 {
-    HashMap<ByteString, int> message_ids;
-
+    i32 n_messages = 0;
     generator.appendln("\nenum class MessageID : i32 {");
     for (auto const& message : endpoint.messages) {
-
-        message_ids.set(message.name, message_ids.size() + 1);
+        ++n_messages;
         generator.set("message.pascal_name", pascal_case(message.name));
-        generator.set("message.id", ByteString::number(message_ids.size()));
+        generator.set("message.id", ByteString::number(n_messages));
 
         generator.appendln("    @message.pascal_name@ = @message.id@,");
         if (message.is_synchronous) {
-            message_ids.set(message.response_name(), message_ids.size() + 1);
+            ++n_messages;
             generator.set("message.pascal_name", pascal_case(message.response_name()));
-            generator.set("message.id", ByteString::number(message_ids.size()));
+            generator.set("message.id", ByteString::number(n_messages));
 
             generator.appendln("    @message.pascal_name@ = @message.id@,");
         }
     }
     generator.appendln("};");
-    return message_ids;
 }
 
 ByteString constructor_for_message(ByteString const& name, Vector<Parameter> const& parameters)
@@ -576,7 +573,7 @@ void build_endpoint(SourceGenerator generator, Endpoint const& endpoint)
 
     generator.appendln("\nnamespace Messages::@endpoint.name@ {");
 
-    HashMap<ByteString, int> message_ids = build_message_ids_for_endpoint(generator.fork(), endpoint);
+    build_message_ids_for_endpoint(generator.fork(), endpoint);
 
     for (auto const& message : endpoint.messages) {
         ByteString response_name;

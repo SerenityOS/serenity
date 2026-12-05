@@ -33,7 +33,7 @@ namespace AK {
 // String is a strongly owned sequence of Unicode code points encoded as UTF-8.
 // The data may or may not be heap-allocated, and may or may not be reference counted.
 // There is no guarantee that the underlying bytes are null-terminated.
-class String : public Detail::StringBase {
+class [[gnu::warn_unused]] String : public Detail::StringBase {
     AK_MAKE_DEFAULT_COPYABLE(String);
     AK_MAKE_DEFAULT_MOVABLE(String);
 
