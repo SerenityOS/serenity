@@ -35,9 +35,10 @@ enum class TimePrecision {
 class TimeManagement {
 
 public:
-    static void initialize();
     static bool is_initialized();
     static TimeManagement& the();
+
+    void initialize();
 
     ErrorOr<void> register_hardware_timer(NonnullLockRefPtr<HardwareTimerBase>);
     ErrorOr<void> register_time_source(NonnullLockRefPtr<TimeSource>);

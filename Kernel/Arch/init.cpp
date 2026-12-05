@@ -253,7 +253,7 @@ extern "C" [[noreturn]] UNMAP_AFTER_INIT NO_SANITIZE_COVERAGE void init(BootInfo
 #endif
 
     // Initialize TimeManagement before using randomness!
-    TimeManagement::initialize();
+    TimeManagement::the().initialize();
 
     SysFSComponentRegistry::initialize();
 
