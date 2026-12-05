@@ -21,6 +21,8 @@ set(AK_SOURCES
     JsonPath.cpp
     JsonValue.cpp
     LexicalPath.cpp
+    MemCpy.cpp
+    MemSet.cpp
     MemoryStream.cpp
     NumberFormat.cpp
     OptionParser.cpp
@@ -45,6 +47,13 @@ set(AK_SOURCES
 )
 # AK sources are included from many different places, such as the Kernel, LibC, and Loader
 list(TRANSFORM AK_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+
+# Prevent naively implemented string functions (like memset) from being "optimized" into a call to themselves.
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set_source_files_properties(MemCpy.cpp MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-tree-loop-distribution -fno-tree-loop-distribute-patterns")
+else()
+    set_source_files_properties(MemCpy.cpp MemSet.cpp PROPERTIES COMPILE_FLAGS "-fno-builtin")
+endif()
 
 set(AK_SOURCES ${AK_SOURCES} PARENT_SCOPE)
 

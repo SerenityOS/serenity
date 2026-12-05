@@ -627,6 +627,8 @@ set(AK_SOURCES
     ../AK/GenericLexer.cpp
     ../AK/Hex.cpp
     ../AK/InternetChecksum.cpp
+    ../AK/MemCpy.cpp
+    ../AK/MemSet.cpp
     ../AK/MemoryStream.cpp
     ../AK/SipHash.cpp
     ../AK/Stream.cpp
@@ -741,7 +743,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(TARGET_STRING "")
 
     # Prevent naively implemented string functions (like strlen) from being "optimized" into a call to themselves.
-    set_source_files_properties(Library/MiniStdLib.cpp
+    set_source_files_properties(Library/MiniStdLib.cpp ../AK/MemCpy.cpp ../AK/MemSet.cpp
         PROPERTIES COMPILE_FLAGS "-fno-tree-loop-distribution -fno-tree-loop-distribute-patterns")
 
     # Prevent volatile bitfield accesses from being optimized into smaller load/stores

@@ -7,7 +7,9 @@
 #include <LibTest/TestCase.h>
 
 #include <AK/ByteString.h>
+#include <AK/MemCpy.h>
 #include <AK/MemMem.h>
+#include <AK/MemSet.h>
 #include <AK/Memory.h>
 
 TEST_CASE(bitap)
@@ -142,4 +144,79 @@ TEST_CASE(timing_safe_compare)
 
     ByteString reversed = data_set.reverse();
     EXPECT_EQ(false, AK::timing_safe_compare(data_set.characters(), reversed.characters(), reversed.length()));
+}
+
+template<size_t Size>
+static void basic_memset_test(int value)
+{
+    Array<u8, Size + 2> array;
+
+    array[0] = 42;
+    array.last() = 43;
+
+    AK::taint_for_optimizer(array);
+
+    AK::memset(&array[1], value, Size);
+
+    AK::taint_for_optimizer(array);
+
+    EXPECT_EQ(array[0], 42);
+    EXPECT_EQ(array.last(), 43);
+
+    for (size_t i = 0; i < Size; i++)
+        EXPECT_EQ(array[i + 1], value);
+}
+
+TEST_CASE(memset)
+{
+    basic_memset_test<0>(1);
+
+    basic_memset_test<3>(1);
+    basic_memset_test<7>(2);
+    basic_memset_test<8>(3);
+    basic_memset_test<9>(4);
+    basic_memset_test<9>(5);
+
+    basic_memset_test<278>(6);
+    basic_memset_test<278>(0);
+}
+
+template<size_t Size>
+static void basic_memcpy_test(u8 fill_value)
+{
+    Array<u8, Size> src_array;
+    Array<u8, Size + 2> dst_array;
+
+    src_array.fill(fill_value);
+
+    dst_array[0] = 42;
+    dst_array.last() = 43;
+
+    AK::taint_for_optimizer(src_array);
+    AK::taint_for_optimizer(dst_array);
+
+    AK::memcpy(&dst_array[1], src_array.data(), Size);
+
+    AK::taint_for_optimizer(src_array);
+    AK::taint_for_optimizer(dst_array);
+
+    EXPECT_EQ(dst_array[0], 42);
+    EXPECT_EQ(dst_array.last(), 43);
+
+    for (size_t i = 0; i < Size; i++)
+        EXPECT_EQ(dst_array[i + 1], fill_value);
+}
+
+TEST_CASE(memcpy)
+{
+    basic_memcpy_test<0>(1);
+
+    basic_memcpy_test<3>(1);
+    basic_memcpy_test<7>(2);
+    basic_memcpy_test<8>(3);
+    basic_memcpy_test<9>(4);
+    basic_memcpy_test<9>(5);
+
+    basic_memcpy_test<278>(6);
+    basic_memcpy_test<278>(0);
 }

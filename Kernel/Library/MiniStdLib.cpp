@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/MemCpy.h>
+#include <AK/MemSet.h>
 #include <Kernel/Library/StdLib.h>
 
 extern "C" {
@@ -26,13 +28,10 @@ void* memcpy(void* dest_ptr, void const* src_ptr, size_t n)
     asm volatile(
         "rep movsb\n"
         : "+S"(src), "+D"(dest), "+c"(n)::"memory");
-#else
-    u8* pd = (u8*)dest_ptr;
-    u8 const* ps = (u8 const*)src_ptr;
-    for (; n--;)
-        *pd++ = *ps++;
-#endif
     return dest_ptr;
+#else
+    return AK::memcpy(dest_ptr, src_ptr, n);
+#endif
 }
 
 void* memmove(void* dest, void const* src, size_t n)
@@ -69,39 +68,11 @@ void* memset(void* dest_ptr, int c, size_t n)
         : "+D"(dest), "+c"(n)
         : "a"(c)
         : "memory");
-#else
-    auto* dest = static_cast<u8*>(dest_ptr);
-
-    auto is_word_aligned = [](auto ptr) {
-        return reinterpret_cast<FlatPtr>(ptr) % sizeof(FlatPtr) == 0;
-    };
-
-    // Set bytes until destination is word-aligned.
-    while (n > 0 && !is_word_aligned(dest)) {
-        *dest++ = static_cast<u8>(c);
-        n--;
-    }
-
-    // Set in word-sized chunks.
-    FlatPtr exploded = explode_byte(c);
-
-    auto* dest_word = reinterpret_cast<FlatPtr*>(dest);
-
-#    pragma GCC unroll 8
-    while (n >= sizeof(FlatPtr)) {
-        *dest_word++ = exploded;
-        n -= sizeof(FlatPtr);
-    }
-    dest = reinterpret_cast<u8*>(dest_word);
-
-    // Set remaining tail bytes.
-    while (n > 0) {
-        *dest++ = static_cast<u8>(c);
-        n--;
-    }
-#endif
 
     return dest_ptr;
+#else
+    return AK::memset(dest_ptr, c, n);
+#endif
 }
 
 size_t strlen(char const* str)
