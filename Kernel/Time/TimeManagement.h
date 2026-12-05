@@ -90,7 +90,6 @@ private:
 
     void set_system_timer(HardwareTimerBase&);
     void system_timer_callback();
-    static void system_timer_tick();
     void update_time();
 
     bool m_initialized { false };
