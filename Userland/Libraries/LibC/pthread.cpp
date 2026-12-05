@@ -126,10 +126,14 @@ int pthread_create(pthread_t* thread, pthread_attr_t const* attributes, void* (*
     if (!thread)
         return -EINVAL;
 
-    PthreadAttrImpl default_attributes {};
     PthreadAttrImpl* const* arg_attributes = reinterpret_cast<PthreadAttrImpl* const*>(attributes);
 
-    PthreadAttrImpl* used_attributes = arg_attributes ? *arg_attributes : &default_attributes;
+    // Work on a copy: the code below fills in the new thread's stack, entry point and TLS pointer,
+    // and those must not leak into the caller's attributes object. Programs commonly reuse one
+    // pthread_attr_t for many threads, which would otherwise make every later thread share the
+    // first thread's stack.
+    PthreadAttrImpl thread_attributes = arg_attributes ? **arg_attributes : PthreadAttrImpl {};
+    PthreadAttrImpl* used_attributes = &thread_attributes;
 
     if (!used_attributes->stack_location) {
         // adjust stack size, user might have called setstacksize, which has no restrictions on size/alignment
