@@ -27,7 +27,6 @@
 #    error Unknown architecture
 #endif
 
-#include <Kernel/Arch/CurrentTime.h>
 #include <Kernel/Boot/CommandLine.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
 #include <Kernel/Interrupts/InterruptDisabler.h>
@@ -80,20 +79,10 @@ ErrorOr<void> TimeManagement::register_rtc(NonnullOwnPtr<RealTimeClock> rtc)
     return m_rtc_devices.try_append(move(rtc));
 }
 
-// The s_scheduler_specific_current_time function provides a current time for scheduling purposes,
-// which may not necessarily relate to wall time
-static u64 (*s_scheduler_current_time)();
-
-static u64 current_time_monotonic()
-{
-    // We always need a precise timestamp here, we cannot rely on a coarse timestamp
-    return (u64)TimeManagement::the().monotonic_time(TimePrecision::Precise).nanoseconds();
-}
-
 u64 TimeManagement::scheduler_current_time()
 {
-    VERIFY(s_scheduler_current_time);
-    return s_scheduler_current_time();
+    // FIXME: Take a closer look at this
+    return m_time_source->read_counter();
 }
 
 Duration TimeManagement::current_time(clockid_t clock_id)
@@ -104,7 +93,8 @@ Duration TimeManagement::current_time(clockid_t clock_id)
     case CLOCK_MONOTONIC_COARSE:
         return monotonic_time(TimePrecision::Coarse).time_since_start({});
     case CLOCK_MONOTONIC_RAW:
-        return monotonic_time_raw().time_since_start({});
+        // FIXME: Implement raw monotonic time that is not subject to adjustments.
+        return monotonic_time(TimePrecision::Precise).time_since_start({});
     case CLOCK_REALTIME:
         return epoch_time(TimePrecision::Precise).offset_to_epoch();
     case CLOCK_REALTIME_COARSE:
@@ -113,11 +103,6 @@ Duration TimeManagement::current_time(clockid_t clock_id)
         // Syscall entrypoint is missing a is_valid_clock_id(..) check?
         VERIFY_NOT_REACHED();
     }
-}
-
-bool TimeManagement::is_system_timer(HardwareTimerBase const& timer) const
-{
-    return &timer == m_system_timer.ptr();
 }
 
 void TimeManagement::set_epoch_time(UnixDateTime ts)
@@ -173,57 +158,38 @@ u64 TimeManagement::uptime_ms()
     return ms;
 }
 
-UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
+UNMAP_AFTER_INIT void TimeManagement::initialize()
 {
     // Note: We must disable interrupts, because the timers interrupt might fire before
     //       the TimeManagement class is completely initialized.
     InterruptDisabler disabler;
 
-    if (cpu == 0) {
-        VERIFY(!s_the->m_initialized);
-        s_the.ensure_instance();
+    VERIFY(!m_initialized);
 
-        s_the->m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
-        s_the->m_epoch_time += s_the->boot_time().offset_to_epoch();
+    m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
+    m_epoch_time += boot_time().offset_to_epoch();
 
 #if ARCH(X86_64)
-        s_the->probe_and_set_x86_hardware_timers();
+    probe_and_set_x86_hardware_timers();
 #elif ARCH(AARCH64)
-        s_the->probe_and_set_aarch64_hardware_timers();
+    probe_and_set_aarch64_hardware_timers();
 #elif ARCH(RISCV64)
-        s_the->probe_and_set_riscv64_hardware_timers();
+    probe_and_set_riscv64_hardware_timers();
 #else
 #    error Unknown architecture
 #endif
-        auto* possible_arch_specific_current_time_function = optional_current_time();
-        if (possible_arch_specific_current_time_function)
-            s_scheduler_current_time = possible_arch_specific_current_time_function;
-        else
-            s_scheduler_current_time = current_time_monotonic;
 
-        dbgln("TimeManagement: System timer: {}", s_the->m_system_timer->model());
-        dbgln("TimeManagement: Time source: {}", s_the->m_time_source->model());
+    m_system_timer->set_callback([this]() { system_timer_callback(); });
 
-        s_the->m_initialized = true;
-    } else {
-        VERIFY(s_the->m_initialized);
+    dbgln("TimeManagement: System timer: {}", m_system_timer->model());
+    dbgln("TimeManagement: Time source: {}", m_time_source->model());
 
-#if ARCH(X86_64)
-        if (auto* apic_timer = APIC::the().get_timer()) {
-            dmesgln("Duration: Enable APIC timer on CPU #{}", cpu);
-            apic_timer->enable_local_timer();
-        }
-#endif
+    for (auto& timer : m_hardware_timers) {
+        if (timer != m_system_timer.ptr() && timer != m_profile_timer.ptr())
+            timer->disable();
     }
-}
 
-void TimeManagement::set_system_timer(HardwareTimerBase& timer)
-{
-    VERIFY(Processor::is_bootstrap_processor()); // This should only be called on the BSP!
-    auto original_callback = m_system_timer->set_callback(nullptr);
-    m_system_timer->disable();
-    timer.set_callback(move(original_callback));
-    m_system_timer = timer;
+    m_initialized = true;
 }
 
 time_t TimeManagement::ticks_per_second() const
@@ -294,8 +260,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
         taken_non_periodic_timers_count += 1;
     }
 
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
-
     // Use the HPET main counter frequency for time purposes. This is likely
     // a much higher frequency than the interrupt itself and allows us to
     // keep a more accurate time
@@ -326,7 +290,7 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
     if (APIC::initialized()) {
         if (auto* apic_timer = APIC::the().initialize_timers(*m_time_source)) {
             dmesgln("Duration: Using APIC timer as system timer");
-            set_system_timer(*apic_timer);
+            m_system_timer = apic_timer;
         }
     }
 }
@@ -339,8 +303,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_aarch64_hardware_timers()
     // TODO: Use some kind of heuristic to decide which timer to use.
     m_system_timer = m_hardware_timers.last();
     m_time_source = m_time_sources.last();
-
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
 }
 #elif ARCH(RISCV64)
 UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
@@ -351,8 +313,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
 
     m_system_timer = m_hardware_timers[0];
     m_time_source = m_time_sources[0];
-
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
 }
 #else
 #    error Unknown architecture
@@ -367,7 +327,11 @@ void TimeManagement::update_time()
     m_epoch_time += Duration::from_nanoseconds(delta_ns);
     m_update1.store(update_iteration + 1, AK::MemoryOrder::memory_order_release);
 
-    update_time_page();
+    auto& page = *reinterpret_cast<TimePage*>(m_time_page_region->vaddr().as_ptr());
+    update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
+    page.clocks[CLOCK_REALTIME_COARSE] = m_epoch_time.to_timespec();
+    page.clocks[CLOCK_MONOTONIC_COARSE] = monotonic_time(TimePrecision::Coarse).time_since_start({}).to_timespec();
+    AK::atomic_store(&page.update1, update_iteration + 1u, AK::MemoryOrder::memory_order_release);
 }
 
 void TimeManagement::system_timer_callback()
@@ -378,45 +342,31 @@ void TimeManagement::system_timer_callback()
         // function, only the bootstrap processor is doing the time keping.
         update_time();
     }
-    system_timer_tick();
-}
 
-void TimeManagement::system_timer_tick()
-{
     TimerQueue::the().fire();
     Scheduler::timer_tick();
 }
 
-bool TimeManagement::enable_profile_timer()
+ErrorOr<void> TimeManagement::enable_profile_timer()
 {
     if (!m_profile_timer)
-        return false;
+        return Error::from_errno(ENOTSUP);
+
     if (m_profile_enable_count.fetch_add(1) == 0)
-        return !m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(OPTIMAL_PROFILE_TICKS_PER_SECOND_RATE)).is_error();
-    return true;
+        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(OPTIMAL_PROFILE_TICKS_PER_SECOND_RATE)));
+
+    return {};
 }
 
-bool TimeManagement::disable_profile_timer()
+ErrorOr<void> TimeManagement::disable_profile_timer()
 {
     if (!m_profile_timer)
-        return false;
+        return Error::from_errno(ENOTSUP);
+
     if (m_profile_enable_count.fetch_sub(1) == 1)
-        return !m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)).is_error();
-    return true;
-}
+        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
 
-void TimeManagement::update_time_page()
-{
-    auto& page = time_page();
-    u32 update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
-    page.clocks[CLOCK_REALTIME_COARSE] = m_epoch_time.to_timespec();
-    page.clocks[CLOCK_MONOTONIC_COARSE] = monotonic_time(TimePrecision::Coarse).time_since_start({}).to_timespec();
-    AK::atomic_store(&page.update1, update_iteration + 1u, AK::MemoryOrder::memory_order_release);
-}
-
-TimePage& TimeManagement::time_page()
-{
-    return *static_cast<TimePage*>((void*)m_time_page_region->vaddr().as_ptr());
+    return {};
 }
 
 Memory::VMObject& TimeManagement::time_page_vmobject()

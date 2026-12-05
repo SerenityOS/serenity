@@ -70,6 +70,7 @@
 #    include <Kernel/Arch/x86_64/Hypervisor/VMWareBackdoor.h>
 #    include <Kernel/Arch/x86_64/Interrupts/APIC.h>
 #    include <Kernel/Arch/x86_64/Interrupts/PIC.h>
+#    include <Kernel/Arch/x86_64/Time/APICTimer.h>
 #    include <Kernel/Devices/Serial/16550/Serial16550.h>
 #elif ARCH(AARCH64)
 #    include <Kernel/Arch/aarch64/PSCI.h>
@@ -252,7 +253,7 @@ extern "C" [[noreturn]] UNMAP_AFTER_INIT NO_SANITIZE_COVERAGE void init(BootInfo
 #endif
 
     // Initialize TimeManagement before using randomness!
-    TimeManagement::initialize(0);
+    TimeManagement::the().initialize();
 
     SysFSComponentRegistry::initialize();
 
@@ -313,7 +314,10 @@ extern "C" UNMAP_AFTER_INIT void init_finished(u32 cpu)
         // TODO: we can reuse the boot stack, maybe for kmalloc()?
     } else {
         APIC::the().init_finished(cpu);
-        TimeManagement::initialize(cpu);
+        if (auto* apic_timer = APIC::the().get_timer()) {
+            dmesgln("Duration: Enable APIC timer on CPU #{}", cpu);
+            apic_timer->enable_local_timer();
+        }
     }
 }
 #endif

@@ -35,34 +35,29 @@ enum class TimePrecision {
 class TimeManagement {
 
 public:
-    static void initialize(u32 cpu);
     static bool is_initialized();
     static TimeManagement& the();
+
+    void initialize();
 
     ErrorOr<void> register_hardware_timer(NonnullLockRefPtr<HardwareTimerBase>);
     ErrorOr<void> register_time_source(NonnullLockRefPtr<TimeSource>);
     ErrorOr<void> register_rtc(NonnullOwnPtr<RealTimeClock>);
 
-    static u64 scheduler_current_time();
+    u64 scheduler_current_time();
 
     // This API cannot distinguish returned time types; prefer the clock-specific functions instead.
     Duration current_time(clockid_t);
     MonotonicTime monotonic_time(TimePrecision = TimePrecision::Coarse);
-    MonotonicTime monotonic_time_raw()
-    {
-        // TODO: implement
-        return monotonic_time(TimePrecision::Precise);
-    }
+
     UnixDateTime epoch_time(TimePrecision = TimePrecision::Precise) const;
     void set_epoch_time(UnixDateTime);
     time_t ticks_per_second() const;
     UnixDateTime boot_time();
     Duration clock_resolution() const;
 
-    bool is_system_timer(HardwareTimerBase const&) const;
-
-    bool enable_profile_timer();
-    bool disable_profile_timer();
+    ErrorOr<void> enable_profile_timer();
+    ErrorOr<void> disable_profile_timer();
 
     u64 uptime_ms();
     static UnixDateTime now();
@@ -75,9 +70,6 @@ public:
     Memory::VMObject& time_page_vmobject();
 
 private:
-    TimePage& time_page();
-    void update_time_page();
-
 #if ARCH(X86_64)
     void probe_and_set_x86_hardware_timers();
     void increment_time_since_boot_hpet();
@@ -91,9 +83,7 @@ private:
     Vector<HardwareTimerBase*> scan_and_initialize_periodic_timers();
     Vector<HardwareTimerBase*> scan_for_non_periodic_timers();
 
-    void set_system_timer(HardwareTimerBase&);
     void system_timer_callback();
-    static void system_timer_tick();
     void update_time();
 
     bool m_initialized { false };
