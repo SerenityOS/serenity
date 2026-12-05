@@ -184,6 +184,11 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
         dbgln("TimeManagement: System timer: {}", s_the->m_system_timer->model());
         dbgln("TimeManagement: Time source: {}", s_the->m_time_source->model());
 
+        for (auto& timer : s_the->m_hardware_timers) {
+            if (timer != s_the->m_system_timer.ptr() && timer != s_the->m_profile_timer.ptr())
+                timer->disable();
+        }
+
         s_the->m_initialized = true;
     } else {
         VERIFY(s_the->m_initialized);
@@ -201,7 +206,6 @@ void TimeManagement::set_system_timer(HardwareTimerBase& timer)
 {
     VERIFY(Processor::is_bootstrap_processor()); // This should only be called on the BSP!
     auto original_callback = m_system_timer->set_callback(nullptr);
-    m_system_timer->disable();
     timer.set_callback(move(original_callback));
     m_system_timer = timer;
 }
