@@ -46,8 +46,7 @@ ErrorOr<FlatPtr> Process::profiling_enable(pid_t pid, u64 event_mask)
         }
 
         SpinlockLocker lock(g_profiling_lock);
-        if (!TimeManagement::the().enable_profile_timer())
-            return ENOTSUP;
+        TRY(TimeManagement::the().enable_profile_timer());
         g_profiling_all_threads = true;
         PerformanceManager::add_process_created_event(*Scheduler::colonel());
         TRY(Process::for_each_in_same_process_list([](auto& process) -> ErrorOr<void> {
@@ -75,9 +74,9 @@ ErrorOr<FlatPtr> Process::profiling_enable(pid_t pid, u64 event_mask)
         return ENOMEM;
     }
     g_profiling_event_mask = event_mask;
-    if (!TimeManagement::the().enable_profile_timer()) {
+    if (auto maybe_error = TimeManagement::the().enable_profile_timer(); maybe_error.is_error()) {
         process->set_profiling(false);
-        return ENOTSUP;
+        return maybe_error.release_error();
     }
     return 0;
 }
@@ -92,8 +91,7 @@ ErrorOr<FlatPtr> Process::sys$profiling_disable(pid_t pid)
         if (!credentials->is_superuser())
             return EPERM;
         ScopedCritical critical;
-        if (!TimeManagement::the().disable_profile_timer())
-            return ENOTSUP;
+        TRY(TimeManagement::the().disable_profile_timer());
         g_profiling_all_threads = false;
         return 0;
     }
@@ -109,8 +107,7 @@ ErrorOr<FlatPtr> Process::sys$profiling_disable(pid_t pid)
     if (!process->is_profiling())
         return EINVAL;
     // FIXME: If we enabled the profile timer and it's not supported, how do we disable it now?
-    if (!TimeManagement::the().disable_profile_timer())
-        return ENOTSUP;
+    TRY(TimeManagement::the().disable_profile_timer());
     process->set_profiling(false);
     return 0;
 }
