@@ -366,11 +366,7 @@ void TimeManagement::system_timer_callback()
         // function, only the bootstrap processor is doing the time keping.
         update_time();
     }
-    system_timer_tick();
-}
 
-void TimeManagement::system_timer_tick()
-{
     TimerQueue::the().fire();
     Scheduler::timer_tick();
 }
