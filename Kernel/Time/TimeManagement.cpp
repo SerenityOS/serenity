@@ -202,14 +202,6 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
     }
 }
 
-void TimeManagement::set_system_timer(HardwareTimerBase& timer)
-{
-    VERIFY(Processor::is_bootstrap_processor()); // This should only be called on the BSP!
-    auto original_callback = m_system_timer->set_callback(nullptr);
-    timer.set_callback(move(original_callback));
-    m_system_timer = timer;
-}
-
 time_t TimeManagement::ticks_per_second() const
 {
     return m_time_source->frequency();
@@ -310,7 +302,9 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
     if (APIC::initialized()) {
         if (auto* apic_timer = APIC::the().initialize_timers(*m_time_source)) {
             dmesgln("Duration: Using APIC timer as system timer");
-            set_system_timer(*apic_timer);
+            auto original_callback = m_system_timer->set_callback(nullptr);
+            apic_timer->set_callback(move(original_callback));
+            m_system_timer = apic_timer;
         }
     }
 }
