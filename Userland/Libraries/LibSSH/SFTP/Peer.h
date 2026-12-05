@@ -83,7 +83,7 @@ struct Attributes {
     }
 
     static ErrorOr<Attributes> from_stream(FixedMemoryStream&);
-    ErrorOr<void> encode(AllocatingMemoryStream&);
+    ErrorOr<void> encode(AllocatingMemoryStream&) const;
 };
 
 // This class implement the SFTP protocol v3. Newer version exist, but they

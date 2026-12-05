@@ -62,6 +62,15 @@ inline SSH::SFTP::Server make_initialized_server(Function<ErrorOr<void>(Message)
     return server;
 }
 
+inline ErrorOr<ByteBuffer> make_packet_from_payload(ReadonlyBytes payload)
+{
+    AllocatingMemoryStream packet;
+    TRY(packet.write_value<NetworkOrdered<u32>>(payload.size()));
+    TRY(packet.write_until_depleted(payload));
+
+    return TRY(packet.read_until_eof());
+}
+
 inline ErrorOr<ByteBuffer> make_open_packet(StringView path, u32 request_id)
 {
     AllocatingMemoryStream inner;
@@ -73,12 +82,7 @@ inline ErrorOr<ByteBuffer> make_open_packet(StringView path, u32 request_id)
     TRY(inner.write_value<NetworkOrdered<u32>>(0));     // No attributes.
 
     auto payload = TRY(inner.read_until_eof());
-
-    AllocatingMemoryStream packet;
-    TRY(packet.write_value<NetworkOrdered<u32>>(payload.size()));
-    TRY(packet.write_until_depleted(payload));
-
-    return TRY(packet.read_until_eof());
+    return make_packet_from_payload(payload);
 }
 
 inline ErrorOr<void> check_status_message(Message const& message, SSH::SFTP::FXStatus expected_status, u32 request_id = 42)

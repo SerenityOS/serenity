@@ -24,12 +24,7 @@ ErrorOr<ByteBuffer> make_read_packet(ByteBuffer const& handle, u32 request_id, u
     TRY(inner.write_value<NetworkOrdered<u32>>(length));
 
     auto payload = TRY(inner.read_until_eof());
-
-    AllocatingMemoryStream packet;
-    TRY(packet.write_value<NetworkOrdered<u32>>(payload.size()));
-    TRY(packet.write_until_depleted(payload));
-
-    return TRY(packet.read_until_eof());
+    return make_packet_from_payload(payload);
 }
 
 ErrorOr<void> run_read_test(StringView path, u64 offset, u64 size, bool expect_eof = false)

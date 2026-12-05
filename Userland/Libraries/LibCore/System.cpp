@@ -614,6 +614,14 @@ ErrorOr<int> openat(int fd, StringView path, int options, mode_t mode)
 #endif
 }
 
+ErrorOr<DIR*> fdopendir(int fd)
+{
+    auto dir = ::fdopendir(fd);
+    if (!dir)
+        return Error::from_syscall("fdopendir"sv, -errno);
+    return dir;
+}
+
 ErrorOr<void> close(int fd)
 {
     if (::close(fd) < 0)
