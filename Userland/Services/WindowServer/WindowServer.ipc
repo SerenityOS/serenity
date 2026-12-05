@@ -187,6 +187,15 @@ endpoint WindowServer
     set_natural_scroll(bool inverted) =|
     is_natural_scroll() => (bool inverted)
 
+    set_key_repeat(bool repeat) =|
+    is_key_repeat() => (bool repeat)
+
+    set_key_repeat_initial_delay(int ms) =|
+    get_key_repeat_initial_delay() => (int ms)
+
+    set_key_repeat_delay(int ms) =|
+    get_key_repeat_delay() => (int ms)
+
     get_desktop_display_scale(u32 screen_index) => (int desktop_display_scale)
 
     set_flash_flush(bool enabled) =|

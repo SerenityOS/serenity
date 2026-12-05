@@ -16,6 +16,7 @@
 #include <LibFileSystem/FileSystem.h>
 #include <LibGUI/Application.h>
 #include <LibGUI/ComboBox.h>
+#include <LibGUI/ConnectionToWindowServer.h>
 #include <LibGUI/Dialog.h>
 #include <LibGUI/ItemListModel.h>
 #include <LibGUI/Label.h>
@@ -26,6 +27,7 @@
 #include <LibGUI/Window.h>
 #include <LibGfx/Font/FontDatabase.h>
 #include <LibKeyboard/CharacterMap.h>
+#include <WindowServer/WindowManager.h>
 #include <spawn.h>
 
 namespace KeyboardSettings {
@@ -285,6 +287,36 @@ ErrorOr<void> KeyboardSettingsWidget::setup()
     m_caps_lock_checkbox->on_checked = [&](auto) {
         set_modified(true);
     };
+
+    bool is_key_repeat = GUI::ConnectionToWindowServer::the().is_key_repeat();
+
+    m_key_repeat_initial_delay_spinbox = find_descendant_of_type_named<GUI::SpinBox>("key_repeat_initial_delay_spinbox");
+    m_key_repeat_initial_delay_spinbox->set_min(WindowServer::key_repeat_delay_min);
+    m_key_repeat_initial_delay_spinbox->set_max(WindowServer::key_repeat_delay_max);
+    m_key_repeat_initial_delay_spinbox->set_value(GUI::ConnectionToWindowServer::the().get_key_repeat_initial_delay());
+    m_key_repeat_initial_delay_spinbox->set_enabled(is_key_repeat);
+    m_key_repeat_initial_delay_spinbox->on_change = [&](auto) {
+        set_modified(true);
+    };
+
+    m_key_repeat_delay_spinbox = find_descendant_of_type_named<GUI::SpinBox>("key_repeat_delay_spinbox");
+    m_key_repeat_delay_spinbox->set_min(WindowServer::key_repeat_delay_min);
+    m_key_repeat_delay_spinbox->set_max(WindowServer::key_repeat_delay_max);
+    m_key_repeat_delay_spinbox->set_value(GUI::ConnectionToWindowServer::the().get_key_repeat_delay());
+    m_key_repeat_delay_spinbox->set_enabled(is_key_repeat);
+    m_key_repeat_delay_spinbox->on_change = [&](auto) {
+        set_modified(true);
+    };
+
+    m_key_repeat_checkbox = find_descendant_of_type_named<GUI::CheckBox>("key_repeat_checkbox");
+    m_key_repeat_checkbox->set_checked(is_key_repeat);
+    m_key_repeat_checkbox->on_checked = [&](auto) {
+        bool is_checked = m_key_repeat_checkbox->is_checked();
+        m_key_repeat_initial_delay_spinbox->set_enabled(is_checked);
+        m_key_repeat_delay_spinbox->set_enabled(is_checked);
+        set_modified(true);
+    };
+
     return {};
 }
 
@@ -314,6 +346,10 @@ void KeyboardSettingsWidget::apply_settings()
     m_initial_active_keymap = m_keymaps_list_model.active_keymap();
     Config::write_bool("KeyboardSettings"sv, "StartupEnable"sv, "NumLock"sv, m_num_lock_checkbox->is_checked());
     write_caps_lock_to_ctrl_sys_variable(m_caps_lock_checkbox->is_checked());
+
+    GUI::ConnectionToWindowServer::the().async_set_key_repeat(m_key_repeat_checkbox->is_checked());
+    GUI::ConnectionToWindowServer::the().async_set_key_repeat_initial_delay(m_key_repeat_initial_delay_spinbox->value());
+    GUI::ConnectionToWindowServer::the().async_set_key_repeat_delay(m_key_repeat_delay_spinbox->value());
 }
 
 void KeyboardSettingsWidget::set_keymaps(Vector<ByteString> const& keymaps, ByteString const& active_keymap)
