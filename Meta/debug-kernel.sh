@@ -47,12 +47,12 @@ elif [ "$SERENITY_ARCH" = "aarch64" ]; then
     gdb_arch=aarch64
     prekernel_image=Prekernel
     kernel_image=Kernel
-    kernel_base=0x0
+    kernel_base=0x2000000000
 elif [ "$SERENITY_ARCH" = "riscv64" ]; then
     gdb_arch=riscv:rv64
     prekernel_image=Prekernel
     kernel_image=Kernel
-    kernel_base=0x0
+    kernel_base=0x2000000000
 fi
 
 # FIXME: This doesn't work when running QEMU inside the WSL2 VM
