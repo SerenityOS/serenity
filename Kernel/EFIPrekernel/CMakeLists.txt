@@ -1,4 +1,4 @@
-set(PREKERNEL_KERNEL_IMAGE_PATH ${CMAKE_CURRENT_BINARY_DIR}/../Kernel_shared_object)
+set(PREKERNEL_KERNEL_IMAGE_PATH ${CMAKE_CURRENT_BINARY_DIR}/../Kernel)
 configure_file(KernelImage.S.in KernelImage.S @ONLY)
 
 set(SOURCES
