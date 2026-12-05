@@ -105,11 +105,6 @@ Duration TimeManagement::current_time(clockid_t clock_id)
     }
 }
 
-bool TimeManagement::is_system_timer(HardwareTimerBase const& timer) const
-{
-    return &timer == m_system_timer.ptr();
-}
-
 void TimeManagement::set_epoch_time(UnixDateTime ts)
 {
     // FIXME: The interrupt disabler intends to enforce atomic update of epoch time and remaining adjustment,
