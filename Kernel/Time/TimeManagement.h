@@ -82,7 +82,6 @@ private:
     Vector<HardwareTimerBase*> scan_and_initialize_periodic_timers();
     Vector<HardwareTimerBase*> scan_for_non_periodic_timers();
 
-    void set_system_timer(HardwareTimerBase&);
     void system_timer_callback();
     void update_time();
 
