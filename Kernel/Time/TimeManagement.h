@@ -48,11 +48,7 @@ public:
     // This API cannot distinguish returned time types; prefer the clock-specific functions instead.
     Duration current_time(clockid_t);
     MonotonicTime monotonic_time(TimePrecision = TimePrecision::Coarse);
-    MonotonicTime monotonic_time_raw()
-    {
-        // TODO: implement
-        return monotonic_time(TimePrecision::Precise);
-    }
+
     UnixDateTime epoch_time(TimePrecision = TimePrecision::Precise) const;
     void set_epoch_time(UnixDateTime);
     time_t ticks_per_second() const;

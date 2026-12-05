@@ -93,7 +93,8 @@ Duration TimeManagement::current_time(clockid_t clock_id)
     case CLOCK_MONOTONIC_COARSE:
         return monotonic_time(TimePrecision::Coarse).time_since_start({});
     case CLOCK_MONOTONIC_RAW:
-        return monotonic_time_raw().time_since_start({});
+        // FIXME: Implement raw monotonic time that is not subject to adjustments.
+        return monotonic_time(TimePrecision::Precise).time_since_start({});
     case CLOCK_REALTIME:
         return epoch_time(TimePrecision::Precise).offset_to_epoch();
     case CLOCK_REALTIME_COARSE:
