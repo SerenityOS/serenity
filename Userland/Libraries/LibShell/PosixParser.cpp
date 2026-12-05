@@ -971,10 +971,10 @@ ErrorOr<RefPtr<AST::Node>> Parser::parse_redirect_list()
             break;
 
         if (node) {
-            node = make_ref_counted<AST::Join>(
-                node->position().with_end(new_node->position()),
-                *node,
-                new_node.release_nonnull());
+            auto position = node->position().with_end(new_node->position());
+            auto left = node.release_nonnull();
+            auto right = new_node.release_nonnull();
+            node = make_ref_counted<AST::Join>(position, move(left), move(right));
         } else {
             node = new_node;
         }
