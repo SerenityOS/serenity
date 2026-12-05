@@ -179,6 +179,8 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
 #    error Unknown architecture
 #endif
 
+    m_system_timer->set_callback([this]() { system_timer_callback(); });
+
     dbgln("TimeManagement: System timer: {}", m_system_timer->model());
     dbgln("TimeManagement: Time source: {}", m_time_source->model());
 
@@ -258,8 +260,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
         taken_non_periodic_timers_count += 1;
     }
 
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
-
     // Use the HPET main counter frequency for time purposes. This is likely
     // a much higher frequency than the interrupt itself and allows us to
     // keep a more accurate time
@@ -290,8 +290,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
     if (APIC::initialized()) {
         if (auto* apic_timer = APIC::the().initialize_timers(*m_time_source)) {
             dmesgln("Duration: Using APIC timer as system timer");
-            auto original_callback = m_system_timer->set_callback(nullptr);
-            apic_timer->set_callback(move(original_callback));
             m_system_timer = apic_timer;
         }
     }
@@ -305,8 +303,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_aarch64_hardware_timers()
     // TODO: Use some kind of heuristic to decide which timer to use.
     m_system_timer = m_hardware_timers.last();
     m_time_source = m_time_sources.last();
-
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
 }
 #elif ARCH(RISCV64)
 UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
@@ -317,8 +313,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
 
     m_system_timer = m_hardware_timers[0];
     m_time_source = m_time_sources[0];
-
-    m_system_timer->set_callback([this]() { system_timer_callback(); });
 }
 #else
 #    error Unknown architecture
