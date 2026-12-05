@@ -75,9 +75,6 @@ public:
     Memory::VMObject& time_page_vmobject();
 
 private:
-    TimePage& time_page();
-    void update_time_page();
-
 #if ARCH(X86_64)
     void probe_and_set_x86_hardware_timers();
     void increment_time_since_boot_hpet();

@@ -351,7 +351,11 @@ void TimeManagement::update_time()
     m_epoch_time += Duration::from_nanoseconds(delta_ns);
     m_update1.store(update_iteration + 1, AK::MemoryOrder::memory_order_release);
 
-    update_time_page();
+    auto& page = *reinterpret_cast<TimePage*>(m_time_page_region->vaddr().as_ptr());
+    update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
+    page.clocks[CLOCK_REALTIME_COARSE] = m_epoch_time.to_timespec();
+    page.clocks[CLOCK_MONOTONIC_COARSE] = monotonic_time(TimePrecision::Coarse).time_since_start({}).to_timespec();
+    AK::atomic_store(&page.update1, update_iteration + 1u, AK::MemoryOrder::memory_order_release);
 }
 
 void TimeManagement::system_timer_callback()
@@ -387,20 +391,6 @@ bool TimeManagement::disable_profile_timer()
     if (m_profile_enable_count.fetch_sub(1) == 1)
         return !m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)).is_error();
     return true;
-}
-
-void TimeManagement::update_time_page()
-{
-    auto& page = time_page();
-    u32 update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
-    page.clocks[CLOCK_REALTIME_COARSE] = m_epoch_time.to_timespec();
-    page.clocks[CLOCK_MONOTONIC_COARSE] = monotonic_time(TimePrecision::Coarse).time_since_start({}).to_timespec();
-    AK::atomic_store(&page.update1, update_iteration + 1u, AK::MemoryOrder::memory_order_release);
-}
-
-TimePage& TimeManagement::time_page()
-{
-    return *static_cast<TimePage*>((void*)m_time_page_region->vaddr().as_ptr());
 }
 
 Memory::VMObject& TimeManagement::time_page_vmobject()
