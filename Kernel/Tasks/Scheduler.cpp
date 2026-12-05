@@ -336,7 +336,7 @@ void Scheduler::enter_current(Thread& prev_thread)
     VERIFY(g_scheduler_lock.is_locked_by_current_processor());
 
     // We already recorded the scheduled time when entering the trap, so this merely accounts for the kernel time since then
-    auto scheduler_time = TimeManagement::scheduler_current_time();
+    auto scheduler_time = TimeManagement::the().scheduler_current_time();
     prev_thread.update_time_scheduled(scheduler_time, true, true);
     auto* current_thread = Thread::current();
     current_thread->update_time_scheduled(scheduler_time, true, false);
@@ -455,7 +455,7 @@ void Scheduler::timer_tick()
         // Because the previous mode when entering/exiting kernel threads never changes
         // we never update the time scheduled. So we need to update it manually on the
         // timer interrupt
-        current_thread->update_time_scheduled(TimeManagement::scheduler_current_time(), true, false);
+        current_thread->update_time_scheduled(TimeManagement::the().scheduler_current_time(), true, false);
     }
 
     if (current_thread->previous_mode() == ExecutionMode::User && current_thread->should_die() && !current_thread->is_blocked()) {

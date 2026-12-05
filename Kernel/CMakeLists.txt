@@ -427,8 +427,6 @@ if ("${SERENITY_ARCH}" STREQUAL "x86_64")
         Arch/x86_64/Hypervisor/BochsDisplayConnector.cpp
         Arch/x86_64/Hypervisor/VMWareBackdoor.cpp
 
-        Arch/x86_64/CurrentTime.cpp
-
         Arch/x86_64/I8042Reboot.cpp
         Arch/x86_64/Interrupts/APIC.cpp
         Arch/x86_64/Interrupts/IOAPIC.cpp
@@ -515,7 +513,6 @@ elseif("${SERENITY_ARCH}" STREQUAL "aarch64")
         Arch/aarch64/archctl.cpp
         Arch/aarch64/boot.S
         Arch/aarch64/CPUID.cpp
-        Arch/aarch64/CurrentTime.cpp
         Arch/aarch64/DebugOutput.cpp
         Arch/aarch64/Delay.cpp
         Arch/aarch64/FPUState.S
@@ -585,7 +582,6 @@ elseif("${SERENITY_ARCH}" STREQUAL "riscv64")
         Arch/riscv64/archctl.cpp
         Arch/riscv64/boot.S
         Arch/riscv64/CPUID.cpp
-        Arch/riscv64/CurrentTime.cpp
         Arch/riscv64/DebugOutput.cpp
         Arch/riscv64/Delay.cpp
         Arch/riscv64/Entropy.cpp

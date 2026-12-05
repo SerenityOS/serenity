@@ -61,7 +61,7 @@ void ProcessorBase::enter_trap(TrapFrame& trap, bool raise_irq)
         current_trap = &trap;
         auto new_previous_mode = trap.regs->previous_mode();
         if (current_thread->set_previous_mode(new_previous_mode)) {
-            current_thread->update_time_scheduled(TimeManagement::scheduler_current_time(), new_previous_mode == ExecutionMode::Kernel, false);
+            current_thread->update_time_scheduled(TimeManagement::the().scheduler_current_time(), new_previous_mode == ExecutionMode::Kernel, false);
         }
     } else {
         trap.next_trap = nullptr;
@@ -307,7 +307,7 @@ void ProcessorBase::exit_trap(TrapFrame& trap)
             new_previous_mode = ExecutionMode::Kernel;
         }
         if (current_thread->previous_mode() != *new_previous_mode)
-            current_thread->update_time_scheduled(TimeManagement::scheduler_current_time(), true, false);
+            current_thread->update_time_scheduled(TimeManagement::the().scheduler_current_time(), true, false);
     }
 
     VERIFY_INTERRUPTS_DISABLED();

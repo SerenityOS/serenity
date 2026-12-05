@@ -27,7 +27,6 @@
 #    error Unknown architecture
 #endif
 
-#include <Kernel/Arch/CurrentTime.h>
 #include <Kernel/Boot/CommandLine.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
 #include <Kernel/Interrupts/InterruptDisabler.h>
@@ -80,20 +79,10 @@ ErrorOr<void> TimeManagement::register_rtc(NonnullOwnPtr<RealTimeClock> rtc)
     return m_rtc_devices.try_append(move(rtc));
 }
 
-// The s_scheduler_specific_current_time function provides a current time for scheduling purposes,
-// which may not necessarily relate to wall time
-static u64 (*s_scheduler_current_time)();
-
-static u64 current_time_monotonic()
-{
-    // We always need a precise timestamp here, we cannot rely on a coarse timestamp
-    return (u64)TimeManagement::the().monotonic_time(TimePrecision::Precise).nanoseconds();
-}
-
 u64 TimeManagement::scheduler_current_time()
 {
-    VERIFY(s_scheduler_current_time);
-    return s_scheduler_current_time();
+    // FIXME: Take a closer look at this
+    return m_time_source->read_counter();
 }
 
 Duration TimeManagement::current_time(clockid_t clock_id)
@@ -195,11 +184,6 @@ UNMAP_AFTER_INIT void TimeManagement::initialize([[maybe_unused]] u32 cpu)
 #else
 #    error Unknown architecture
 #endif
-        auto* possible_arch_specific_current_time_function = optional_current_time();
-        if (possible_arch_specific_current_time_function)
-            s_scheduler_current_time = possible_arch_specific_current_time_function;
-        else
-            s_scheduler_current_time = current_time_monotonic;
 
         dbgln("TimeManagement: System timer: {}", s_the->m_system_timer->model());
         dbgln("TimeManagement: Time source: {}", s_the->m_time_source->model());
