@@ -55,8 +55,6 @@ public:
     UnixDateTime boot_time();
     Duration clock_resolution() const;
 
-    bool is_system_timer(HardwareTimerBase const&) const;
-
     ErrorOr<void> enable_profile_timer();
     ErrorOr<void> disable_profile_timer();
 
