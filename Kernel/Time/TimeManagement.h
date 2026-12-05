@@ -61,8 +61,8 @@ public:
 
     bool is_system_timer(HardwareTimerBase const&) const;
 
-    bool enable_profile_timer();
-    bool disable_profile_timer();
+    ErrorOr<void> enable_profile_timer();
+    ErrorOr<void> disable_profile_timer();
 
     u64 uptime_ms();
     static UnixDateTime now();

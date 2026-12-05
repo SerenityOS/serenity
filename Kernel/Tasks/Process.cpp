@@ -933,7 +933,7 @@ void Process::finalize()
             auto result = dump_perfcore();
             if (result.is_error())
                 dmesgln("Failed to write perfcore for pid {}: {}", pid(), result.error());
-            TimeManagement::the().disable_profile_timer();
+            (void)TimeManagement::the().disable_profile_timer();
         }
     }
 

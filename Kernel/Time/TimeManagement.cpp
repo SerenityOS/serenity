@@ -375,22 +375,26 @@ void TimeManagement::system_timer_tick()
     Scheduler::timer_tick();
 }
 
-bool TimeManagement::enable_profile_timer()
+ErrorOr<void> TimeManagement::enable_profile_timer()
 {
     if (!m_profile_timer)
-        return false;
+        return Error::from_errno(ENOTSUP);
+
     if (m_profile_enable_count.fetch_add(1) == 0)
-        return !m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(OPTIMAL_PROFILE_TICKS_PER_SECOND_RATE)).is_error();
-    return true;
+        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(OPTIMAL_PROFILE_TICKS_PER_SECOND_RATE)));
+
+    return {};
 }
 
-bool TimeManagement::disable_profile_timer()
+ErrorOr<void> TimeManagement::disable_profile_timer()
 {
     if (!m_profile_timer)
-        return false;
+        return Error::from_errno(ENOTSUP);
+
     if (m_profile_enable_count.fetch_sub(1) == 1)
-        return !m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)).is_error();
-    return true;
+        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+
+    return {};
 }
 
 Memory::VMObject& TimeManagement::time_page_vmobject()
