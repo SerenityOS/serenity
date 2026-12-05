@@ -9,6 +9,16 @@
 #include <AK/ByteString.h>
 #include <AK/Vector.h>
 
+TEST_CASE(substring_view_bounds_check_does_not_overflow)
+{
+    StringView view("abc", 3);
+
+    EXPECT_CRASH("substring_view with wrapped end", [&] {
+        (void)view.substring_view(SIZE_MAX, 1);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+}
+
 TEST_CASE(construct_empty)
 {
     EXPECT(StringView().is_null());
