@@ -27,7 +27,7 @@ ErrorOr<ByteBuffer> make_read_packet(ByteBuffer const& handle, u32 request_id, u
     return make_packet_from_payload(payload);
 }
 
-ErrorOr<void> run_read_test(StringView path, u64 offset, u64 size, bool expect_eof = false)
+ErrorOr<void> run_read_test(StringView path, u64 offset, u64 size, bool expect_eof = false, bool expect_error = false)
 {
     Optional<ByteBuffer> handle;
     u32 request_id = get_random<u32>();
@@ -40,6 +40,10 @@ ErrorOr<void> run_read_test(StringView path, u64 offset, u64 size, bool expect_e
 
             handle = TRY(SSH::decode_string(stream));
             return {};
+        }
+
+        if (expect_error) {
+            return check_status_message(message, SSH::SFTP::FXStatus::FAILURE, request_id);
         }
 
         if (expect_eof) {
@@ -111,4 +115,17 @@ TEST_CASE(read_zero_length)
 {
     auto file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
     TRY_OR_FAIL(run_read_test(file->path(), 0, 0));
+}
+
+TEST_CASE(report_failure)
+{
+    auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+        return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+    });
+
+    auto open_packet = TRY_OR_FAIL(make_open_packet("/tmp/i_do_not_exist"sv, 42));
+    TRY_OR_FAIL(server_process_data(server, open_packet));
+
+    auto file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
+    TRY_OR_FAIL(run_read_test(file->path(), -1, -1, false, true));
 }

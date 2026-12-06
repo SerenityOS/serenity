@@ -116,3 +116,13 @@ TEST_CASE(basic)
 
     TRY_OR_FAIL(run_dir_test(temp_dir->path(), 5));
 }
+
+TEST_CASE(report_failure)
+{
+    auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+        return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+    });
+
+    auto open_packet = TRY_OR_FAIL(make_packet(SSH::SFTP::FXPMessageID::OPENDIR, 42, "/tmp/i_do_not_exist"sv));
+    TRY_OR_FAIL(server_process_data(server, open_packet));
+}

@@ -286,8 +286,8 @@ ErrorOr<void> Server::handle_open(FixedMemoryStream& stream)
     // "The response to this message will be either SSH_FXP_HANDLE (if the
     //   operation is successful) or SSH_FXP_STATUS (if the operation fails)."
     if (maybe_fd.is_error()) {
-        // FIXME: Send SSH_FXP_STATUS.
-        return maybe_fd.release_error();
+        TRY(send_status_message(id, maybe_fd.error()));
+        return {};
     }
 
     m_open_files.empend(TRY(Core::File::adopt_fd(maybe_fd.value(), open_mode)),
@@ -326,8 +326,8 @@ ErrorOr<void> Server::handle_open_dir(FixedMemoryStream& stream)
     // "The server will respond to this request with either a SSH_FXP_HANDLE or
     // a SSH_FXP_STATUS message."
     if (maybe_error.is_error()) {
-        // FIXME: Send SSH_FXP_STATUS.
-        return maybe_error.release_error();
+        TRY(send_status_message(id, maybe_error.error()));
+        return {};
     }
 
     TRY(send_file_handle(id, m_open_files.last()));
@@ -458,7 +458,6 @@ ErrorOr<void> Server::handle_read(FixedMemoryStream& stream)
 
     // "If an error occurs or EOF is encountered before reading any
     //   data, the server will respond with SSH_FXP_STATUS."
-    // FIXME: Send FXP_STATUS
     ByteBuffer buffer;
     bool should_send_eof { false };
     auto operation_result = [&]() -> ErrorOr<void> {
@@ -484,8 +483,8 @@ ErrorOr<void> Server::handle_read(FixedMemoryStream& stream)
     }();
 
     if (operation_result.is_error()) {
-        // FIXME: Send SSH_FXP_STATUS
-        return operation_result.release_error();
+        TRY(send_status_message(id, operation_result.error()));
+        return {};
     }
 
     if (should_send_eof)
