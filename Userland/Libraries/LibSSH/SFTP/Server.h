@@ -103,6 +103,7 @@ private:
 
     ErrorOr<void> send_data(u32, ReadonlyBytes);
     ErrorOr<void> send_status_message(u32, FXStatus);
+    ErrorOr<void> send_status_message(u32 id, Error const&);
 
     ErrorOr<File*> find_file(ReadonlyBytes handle);
 
