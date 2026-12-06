@@ -11,6 +11,7 @@
 #include <LibSSH/SFTP/Peer.h>
 #include <LibSSH/SFTP/Server.h>
 #include <LibSSH/Session.h>
+#include <LibTest/Macros.h>
 
 class PeerMock : public SSH::SFTP::Peer {
 public:
