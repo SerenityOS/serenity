@@ -40,15 +40,15 @@ fi
 #
 if [ "$SERENITY_ARCH" = "x86_64" ]; then
     gdb_arch=i386:x86-64
-    prekernel_image=Prekernel
+    prekernel_args=('-ex' "file $SCRIPT_DIR/../Build/x86_64$toolchain_suffix/Kernel/Prekernel/Prekernel")
     kernel_base=0x2000200000
 elif [ "$SERENITY_ARCH" = "aarch64" ]; then
     gdb_arch=aarch64
-    prekernel_image=Prekernel
+    prekernel_args=()
     kernel_base=0x2000000000
 elif [ "$SERENITY_ARCH" = "riscv64" ]; then
     gdb_arch=riscv:rv64
-    prekernel_image=Prekernel
+    prekernel_args=()
     kernel_base=0x2000000000
 fi
 
@@ -61,7 +61,7 @@ fi
 
 
 exec $SERENITY_KERNEL_DEBUGGER \
-    -ex "file $SCRIPT_DIR/../Build/${SERENITY_ARCH:-x86_64}$toolchain_suffix/Kernel/Prekernel/$prekernel_image" \
+    "${prekernel_args[@]}" \
     -ex "set confirm off" \
     -ex "directory $SCRIPT_DIR/../Build/${SERENITY_ARCH:-x86_64}$toolchain_suffix/" \
     -ex "add-symbol-file $SCRIPT_DIR/../Build/${SERENITY_ARCH:-x86_64}$toolchain_suffix/Kernel/Kernel -o $kernel_base" \
