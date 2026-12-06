@@ -257,12 +257,19 @@ static ErrorOr<CoreAndPosixFlags> convert_pflags(PFlag& pflags)
         open_flags |= O_RDONLY;
         open_mode = Core::File::OpenMode::Read;
     }
+    if (consume(pflags, PFlag::APPEND))
+        open_flags |= O_APPEND;
     if (consume(pflags, PFlag::CREAT))
         open_flags |= O_CREAT;
+    if (consume(pflags, PFlag::TRUNC))
+        open_flags |= O_TRUNC;
+    if (consume(pflags, PFlag::EXCL))
+        open_flags |= O_EXCL;
 
-    // FIXME: Support other pflags.
-    if (pflags != PFlag::None)
+    if (pflags != PFlag::None) {
+        dbgln("Unsupported PFlag: {}", to_underlying(pflags));
         return Error::from_string_literal("Unsupported pflags");
+    }
 
     return CoreAndPosixFlags { open_mode, open_flags };
 }

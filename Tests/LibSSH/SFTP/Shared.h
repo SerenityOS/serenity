@@ -72,15 +72,15 @@ inline ErrorOr<ByteBuffer> make_packet_from_payload(ReadonlyBytes payload)
     return TRY(packet.read_until_eof());
 }
 
-inline ErrorOr<ByteBuffer> make_open_packet(StringView path, u32 request_id)
+inline ErrorOr<ByteBuffer> make_open_packet(StringView path, u32 request_id, Optional<u32> pflags = {})
 {
     AllocatingMemoryStream inner;
 
     TRY(inner.write_value(SSH::SFTP::FXPMessageID::OPEN));
     TRY(inner.write_value<NetworkOrdered<u32>>(request_id));
     TRY(SSH::encode_string(inner, path));
-    TRY(inner.write_value<NetworkOrdered<u32>>(1 | 2)); // SSH_FXF_READ | SSH_FXF_WRITE
-    TRY(inner.write_value<NetworkOrdered<u32>>(0));     // No attributes.
+    TRY(inner.write_value<NetworkOrdered<u32>>(pflags.value_or(1 | 2))); // SSH_FXF_READ | SSH_FXF_WRITE
+    TRY(inner.write_value<NetworkOrdered<u32>>(0));                      // No attributes.
 
     auto payload = TRY(inner.read_until_eof());
     return make_packet_from_payload(payload);
