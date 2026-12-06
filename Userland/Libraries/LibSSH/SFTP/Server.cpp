@@ -136,14 +136,7 @@ ErrorOr<void> Server::handle_stat(FixedMemoryStream& stream, StatType type)
     }();
 
     if (maybe_stat.is_error()) {
-        auto const& error = maybe_stat.error();
-        VERIFY(error.is_errno());
-        if (error.code() == ENOENT)
-            TRY(send_status_message(id, FXStatus::NO_SUCH_FILE));
-        else if (error.code() == EACCES)
-            TRY(send_status_message(id, FXStatus::PERMISSION_DENIED));
-        else
-            TRY(send_status_message(id, FXStatus::FAILURE));
+        TRY(send_status_message(id, maybe_stat.error()));
         return {};
     }
 
@@ -552,6 +545,18 @@ ErrorOr<void> Server::send_status_message(u32 id, FXStatus status)
 
     auto packet = TRY(stream.read_until_eof());
     TRY(write_packet(packet));
+    return {};
+}
+
+ErrorOr<void> Server::send_status_message(u32 id, Error const& error)
+{
+    VERIFY(error.is_errno());
+    if (error.code() == ENOENT)
+        TRY(send_status_message(id, FXStatus::NO_SUCH_FILE));
+    else if (error.code() == EACCES)
+        TRY(send_status_message(id, FXStatus::PERMISSION_DENIED));
+    else
+        TRY(send_status_message(id, FXStatus::FAILURE));
     return {};
 }
 
