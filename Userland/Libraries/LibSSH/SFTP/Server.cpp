@@ -8,6 +8,7 @@
 #include <AK/Debug.h>
 #include <AK/Endian.h>
 #include <LibCore/System.h>
+#include <LibFileSystem/FileSystem.h>
 #include <LibSSH/DataTypes.h>
 #include <LibSSH/Session.h>
 
@@ -107,6 +108,10 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_close(stream);
     case FXPMessageID::READDIR:
         return handle_read_dir(stream);
+    case FXPMessageID::REALPATH:
+        return handle_real_path(stream);
+    case FXPMessageID::READLINK:
+        return handle_read_link(stream);
     default:
         dbgln_if(SSH_DEBUG, "Received packet with type: {}", to_underlying(type));
         return Error::from_string_literal("Unknown packet type");
@@ -406,6 +411,50 @@ ErrorOr<void> Server::handle_read_dir(FixedMemoryStream& stream)
     }
 
     return {};
+}
+
+ErrorOr<void> Server::read_path_and_reply_fxp_name(FixedMemoryStream& stream, Function<ErrorOr<ByteString>(StringView)> syscall)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto path = TRY(decode_string(stream));
+
+    auto packet_or_error = [&] -> ErrorOr<ByteBuffer> {
+        auto absolute_path = TRY(syscall(StringView { path }));
+
+        // "The server will respond with a SSH_FXP_NAME packet containing
+        // only one name and a dummy attributes value."
+        Vector<NameEntry> entry;
+        entry.empend(NameEntry {
+            .filename = move(absolute_path),
+            .longname = ByteString {},
+            .attrs = {},
+        });
+
+        return make_fxp_name_packet(id, entry);
+    }();
+
+    if (packet_or_error.is_error()) {
+        TRY(send_status_message(id, packet_or_error.release_error()));
+        return {};
+    }
+
+    TRY(write_packet(packet_or_error.release_value()));
+
+    return {};
+}
+
+// 6.10 Dealing with Symbolic links
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.10
+ErrorOr<void> Server::handle_read_link(FixedMemoryStream& stream)
+{
+    return read_path_and_reply_fxp_name(stream, [](StringView path) { return FileSystem::read_link(path); });
+}
+
+// 6.11 Canonicalizing the Server-Side Path Name
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.11
+ErrorOr<void> Server::handle_real_path(FixedMemoryStream& stream)
+{
+    return read_path_and_reply_fxp_name(stream, [](StringView path) { return FileSystem::real_path(path); });
 }
 
 // 7. Responses from the Server to the Client
