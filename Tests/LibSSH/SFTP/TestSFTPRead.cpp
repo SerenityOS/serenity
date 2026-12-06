@@ -129,3 +129,21 @@ TEST_CASE(report_failure)
     auto file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
     TRY_OR_FAIL(run_read_test(file->path(), -1, -1, false, true));
 }
+
+TEST_CASE(pflags)
+{
+    auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+        return check_status_message(message, SSH::SFTP::FXStatus::FAILURE);
+    });
+
+    auto file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
+
+    // All pflags at once.
+    auto open_packet = TRY_OR_FAIL(make_open_packet(file->path(), 42, 0b111111));
+    // This includes both O_CREAT | O_EXCL, as the file already exists this should fail.
+    TRY_OR_FAIL(server_process_data(server, open_packet));
+
+    // Invalid pflags.
+    open_packet = TRY_OR_FAIL(make_open_packet(file->path(), 42, 0b1111111));
+    EXPECT(server_process_data(server, open_packet).is_error());
+}
