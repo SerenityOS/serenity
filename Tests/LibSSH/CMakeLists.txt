@@ -2,6 +2,7 @@ set(TEST_SOURCES
     SFTP/TestSFTPAttributes.cpp
     SFTP/TestSFTPClose.cpp
     SFTP/TestSFTPDirectory.cpp
+    SFTP/TestSFTPFileActions.cpp
     SFTP/TestSFTPPeer.cpp
     SFTP/TestSFTPServerBasic.cpp
     SFTP/TestSFTPStat.cpp
