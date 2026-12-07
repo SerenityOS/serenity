@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/ANSIStyle.h>
 #include <AK/Assertions.h>
 #include <AK/ByteString.h>
 #include <AK/HashMap.h>
@@ -142,6 +143,8 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     args_parser.add_positional_argument(paths, "Directory to list", "path", Core::ArgsParser::Required::No);
     args_parser.parse(arguments);
 
+    ANSIStyle::set_styling_enabled(flag_colorize);
+
     if (flag_print_numeric || flag_hide_group || flag_hide_owner)
         flag_long = true;
 
@@ -223,13 +226,13 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     return status;
 }
 
-static int print_escaped(StringView name)
+static int print_escaped(StringView name, ANSIStyle name_style)
 {
     int printed = 0;
 
     Utf8View utf8_name(name);
     if (utf8_name.validate()) {
-        out("{}", name);
+        out("{}{}{}", name_style, name, ANSIStyle::Reset);
         return utf8_name.length();
     }
 
@@ -269,34 +272,25 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
         }
     }
 
-    size_t nprinted = 0;
+    ANSIStyle name_style = ANSIStyle::None;
+    if (st.st_mode & S_ISVTX)
+        name_style = ANSIStyle::FgMagenta | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (st.st_mode & S_ISUID)
+        name_style = ANSIStyle::FgRed | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (st.st_mode & S_ISGID)
+        name_style = ANSIStyle::FgYellow | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (S_ISLNK(st.st_mode))
+        name_style = ANSIStyle::FgCyan | ANSIStyle::Bold;
+    else if (S_ISDIR(st.st_mode))
+        name_style = ANSIStyle::FgBlue | ANSIStyle::Bold;
+    else if (st.st_mode & 0111)
+        name_style = ANSIStyle::FgGreen | ANSIStyle::Bold;
+    else if (S_ISSOCK(st.st_mode))
+        name_style = ANSIStyle::FgMagenta | ANSIStyle::Bold;
+    else if (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode))
+        name_style = ANSIStyle::FgYellow | ANSIStyle::Bold;
 
-    if (!flag_colorize || !output_is_terminal) {
-        nprinted = printf("%s", name.characters());
-    } else {
-        char const* begin_color = "";
-        char const* end_color = "\033[0m";
-
-        if (st.st_mode & S_ISVTX)
-            begin_color = "\033[42;30;1m";
-        else if (st.st_mode & S_ISUID)
-            begin_color = "\033[41;1m";
-        else if (st.st_mode & S_ISGID)
-            begin_color = "\033[43;1m";
-        else if (S_ISLNK(st.st_mode))
-            begin_color = "\033[36;1m";
-        else if (S_ISDIR(st.st_mode))
-            begin_color = "\033[34;1m";
-        else if (st.st_mode & 0111)
-            begin_color = "\033[32;1m";
-        else if (S_ISSOCK(st.st_mode))
-            begin_color = "\033[35;1m";
-        else if (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode))
-            begin_color = "\033[33;1m";
-        printf("%s", begin_color);
-        nprinted = print_escaped(name);
-        printf("%s", end_color);
-    }
+    size_t nprinted = print_escaped(name, name_style);
 
     if (S_ISLNK(st.st_mode)) {
         if (path_for_link_resolution.has_value()) {
@@ -304,7 +298,7 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
             if (link_destination_or_error.is_error()) {
                 warnln("readlink of {} failed: {}", path_for_link_resolution.value(), link_destination_or_error.error());
             } else {
-                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value());
+                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value(), ANSIStyle::None);
             }
         } else {
             if (has_flag(flag_indicator_style, IndicatorStyle::SymbolicLink))
