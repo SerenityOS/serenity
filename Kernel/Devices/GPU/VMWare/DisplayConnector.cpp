@@ -36,7 +36,7 @@ VMWareDisplayConnector::VMWareDisplayConnector(VMWareGraphicsAdapter const& pare
 ErrorOr<void> VMWareDisplayConnector::set_safe_mode_setting()
 {
     // We assume safe resolution is 1024x768x32
-    DisplayConnector::ModeSetting safe_mode_setting {
+    ModeSetting safe_mode_setting {
         .horizontal_stride = 1024 * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = 1024,
@@ -89,7 +89,7 @@ ErrorOr<void> VMWareDisplayConnector::set_mode_setting(ModeSetting const& mode_s
     m_console->set_resolution(width, height, width * sizeof(u32));
 
     auto pitch = m_parent_adapter->primary_screen_pitch({});
-    DisplayConnector::ModeSetting current_mode_setting {
+    ModeSetting current_mode_setting {
         .horizontal_stride = pitch,
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = width,

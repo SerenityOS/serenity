@@ -18,7 +18,7 @@ NonnullLockRefPtr<Console> Console::initialize(VirtIODisplayConnector& parent_di
     return adopt_lock_ref(*new Console(parent_display_connector, current_resolution));
 }
 
-Console::Console(VirtIODisplayConnector const& parent_display_connector, DisplayConnector::ModeSetting current_resolution)
+Console::Console(VirtIODisplayConnector const& parent_display_connector, ModeSetting current_resolution)
     : GenericFramebufferConsole(current_resolution.horizontal_active, current_resolution.vertical_active, current_resolution.horizontal_stride)
     , m_parent_display_connector(parent_display_connector)
 {

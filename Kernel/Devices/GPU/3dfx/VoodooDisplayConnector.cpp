@@ -150,7 +150,7 @@ VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setti
 
 ErrorOr<void> VoodooDisplayConnector::set_safe_mode_setting()
 {
-    DisplayConnector::ModeSetting safe_mode_set {
+    ModeSetting safe_mode_set {
         .horizontal_stride = 1024 * sizeof(u32),
         .pixel_clock_in_khz = 65000,
         .horizontal_active = 1024,

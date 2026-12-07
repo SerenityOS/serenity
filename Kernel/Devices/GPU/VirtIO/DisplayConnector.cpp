@@ -58,7 +58,7 @@ ErrorOr<void> VirtIODisplayConnector::set_mode_setting(ModeSetting const& mode_s
 
     if (m_console)
         m_console->set_resolution(info.rect.width, info.rect.height, info.rect.width * sizeof(u32));
-    DisplayConnector::ModeSetting mode_set {
+    ModeSetting mode_set {
         .horizontal_stride = info.rect.width * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = info.rect.width,
@@ -79,7 +79,7 @@ ErrorOr<void> VirtIODisplayConnector::set_mode_setting(ModeSetting const& mode_s
 }
 ErrorOr<void> VirtIODisplayConnector::set_safe_mode_setting()
 {
-    DisplayConnector::ModeSetting safe_mode_setting {
+    ModeSetting safe_mode_setting {
         .horizontal_stride = 1024 * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = 1024,

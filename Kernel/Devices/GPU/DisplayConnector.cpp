@@ -197,7 +197,7 @@ ErrorOr<void> DisplayConnector::set_edid_bytes(ByteBuffer edid_bytes)
     return {};
 }
 
-DisplayConnector::ModeSetting DisplayConnector::current_mode_setting() const
+ModeSetting DisplayConnector::current_mode_setting() const
 {
     SpinlockLocker locker(m_modeset_lock);
     return m_current_mode_setting;
