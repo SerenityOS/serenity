@@ -103,7 +103,7 @@ public:
     Memory::Region const& framebuffer_region() const { return *m_framebuffer_region; }
 
 protected:
-    void set_edid_bytes(Array<u8, 128> const& edid_bytes, bool might_be_invalid = false);
+    void set_edid_bytes(Array<u8, 128> const& edid_bytes);
 
     DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType);
     DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType);
@@ -126,7 +126,6 @@ protected:
 
     Optional<EDID::Parser> m_edid_parser;
     EDID::Parser::RawBytes m_edid_bytes {};
-    bool m_edid_valid { false };
 
     u8* framebuffer_data() { return m_framebuffer_data; }
 
