@@ -27,9 +27,5 @@ protected:
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override { return Error::from_errno(ENOTSUP); }
     virtual ErrorOr<void> set_safe_mode_setting() override { return {}; }
-    virtual ErrorOr<void> set_y_offset(size_t) override { return Error::from_errno(ENOTSUP); }
-    virtual ErrorOr<void> unblank() override { return Error::from_errno(ENOTSUP); }
-
-    virtual ErrorOr<void> flush_first_surface() override final;
 };
 }

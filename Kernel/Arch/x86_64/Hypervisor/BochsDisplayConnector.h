@@ -34,9 +34,5 @@ private:
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override;
     virtual ErrorOr<void> set_safe_mode_setting() override final;
-    virtual ErrorOr<void> set_y_offset(size_t y) override;
-    virtual ErrorOr<void> unblank() override;
-
-    virtual ErrorOr<void> flush_first_surface() override final;
 };
 }

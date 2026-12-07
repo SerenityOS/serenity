@@ -96,11 +96,13 @@ public:
 
     bool console_mode() const;
     ErrorOr<ByteBuffer> get_edid() const;
+
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) = 0;
     virtual ErrorOr<void> set_safe_mode_setting() = 0;
     ModeSetting current_mode_setting() const;
-    virtual ErrorOr<void> set_y_offset(size_t y) = 0;
-    virtual ErrorOr<void> unblank() = 0;
+
+    virtual ErrorOr<void> set_y_offset([[maybe_unused]] size_t y) { return ENOTSUP; }
+    virtual ErrorOr<void> unblank() { return ENOTSUP; }
 
     void set_display_mode(Badge<GraphicsManagement>, DisplayMode);
 
@@ -112,10 +114,12 @@ protected:
 
     DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType, Capabilities);
     DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType, Capabilities);
+
     void enable_console();
     void disable_console();
-    virtual ErrorOr<void> flush_first_surface() = 0;
-    virtual ErrorOr<void> flush_rectangle(size_t buffer_index, FBRect const& rect);
+
+    virtual ErrorOr<void> flush_first_surface() { return ENOTSUP; }
+    virtual ErrorOr<void> flush_rectangle([[maybe_unused]] size_t buffer_index, [[maybe_unused]] FBRect const& rect) { return ENOTSUP; }
 
     mutable Spinlock<LockRank::None> m_control_lock {};
     mutable Mutex m_flushing_lock;

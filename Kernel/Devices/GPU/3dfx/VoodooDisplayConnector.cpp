@@ -148,11 +148,6 @@ VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setti
     return {};
 }
 
-ErrorOr<void> VoodooDisplayConnector::set_y_offset(size_t)
-{
-    return ENOTIMPL;
-}
-
 ErrorOr<void> VoodooDisplayConnector::set_safe_mode_setting()
 {
     DisplayConnector::ModeSetting safe_mode_set {
@@ -170,16 +165,6 @@ ErrorOr<void> VoodooDisplayConnector::set_safe_mode_setting()
         .vertical_offset = 0,
     };
     return set_mode_setting(safe_mode_set);
-}
-
-ErrorOr<void> VoodooDisplayConnector::unblank()
-{
-    return ENOTIMPL;
-}
-
-ErrorOr<void> VoodooDisplayConnector::flush_first_surface()
-{
-    return ENOTSUP;
 }
 
 u8 VoodooDisplayConnector::read_vga(VGAPort port)
