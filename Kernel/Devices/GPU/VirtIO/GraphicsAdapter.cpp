@@ -238,9 +238,7 @@ ErrorOr<void> VirtIOGraphicsAdapter::query_and_set_edid(u32 scanout_id, VirtIODi
         return Error::from_errno(EIO);
     }
 
-    Array<u8, 128> raw_edid;
-    memcpy(raw_edid.data(), response.edid, min(sizeof(raw_edid), response.size));
-    display_connector.set_edid_bytes({}, raw_edid);
+    TRY(display_connector.set_edid_bytes({}, TRY(ByteBuffer::copy(response.edid, response.size))));
     return {};
 }
 

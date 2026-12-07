@@ -145,9 +145,10 @@ ErrorOr<void> VirtIODisplayConnector::flush_first_surface()
     return {};
 }
 
-void VirtIODisplayConnector::set_edid_bytes(Badge<VirtIOGraphicsAdapter>, Array<u8, 128> const& edid_bytes)
+ErrorOr<void> VirtIODisplayConnector::set_edid_bytes(Badge<VirtIOGraphicsAdapter>, ByteBuffer edid_bytes)
 {
-    DisplayConnector::set_edid_bytes(edid_bytes);
+    TRY(DisplayConnector::set_edid_bytes(move(edid_bytes)));
+    return {};
 }
 
 Graphics::VirtIOGPU::Protocol::DisplayInfoResponse::Display VirtIODisplayConnector::display_information(Badge<VirtIOGraphicsAdapter>) const

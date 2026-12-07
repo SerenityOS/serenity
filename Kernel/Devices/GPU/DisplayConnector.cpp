@@ -243,14 +243,15 @@ ErrorOr<void> DisplayConnector::initialize_edid_for_generic_monitor(Optional<Arr
     for (size_t index = 0; index < sizeof(virtual_monitor_edid) - 1; index++)
         checksum += virtual_monitor_edid[index];
     virtual_monitor_edid[127] = 0x100 - checksum;
-    set_edid_bytes(virtual_monitor_edid);
+    TRY(set_edid_bytes(TRY(ByteBuffer::copy(virtual_monitor_edid))));
     return {};
 }
 
-void DisplayConnector::set_edid_bytes(Array<u8, 128> const& edid_bytes)
+ErrorOr<void> DisplayConnector::set_edid_bytes(ByteBuffer edid_bytes)
 {
-    memcpy((u8*)m_edid_bytes, edid_bytes.data(), sizeof(m_edid_bytes));
-    if (auto parsed_edid = EDID::Parser::from_bytes({ m_edid_bytes, sizeof(m_edid_bytes) }); !parsed_edid.is_error()) {
+    m_edid_bytes = move(edid_bytes);
+
+    if (auto parsed_edid = EDID::Parser::from_bytes(TRY(m_edid_bytes.clone())); !parsed_edid.is_error()) {
         m_edid_parser = parsed_edid.release_value();
     } else {
         dmesgln("DisplayConnector: Print offending EDID");
@@ -263,6 +264,8 @@ void DisplayConnector::set_edid_bytes(Array<u8, 128> const& edid_bytes)
         }
         dmesgln("DisplayConnector: Parsing EDID failed: {}", parsed_edid.error());
     }
+
+    return {};
 }
 
 ErrorOr<void> DisplayConnector::flush_rectangle(size_t, FBRect const&)
@@ -278,7 +281,7 @@ DisplayConnector::ModeSetting DisplayConnector::current_mode_setting() const
 
 ErrorOr<ByteBuffer> DisplayConnector::get_edid() const
 {
-    return ByteBuffer::copy(m_edid_bytes, sizeof(m_edid_bytes));
+    return m_edid_bytes.clone();
 }
 
 struct GraphicsIOCtlChecker {
