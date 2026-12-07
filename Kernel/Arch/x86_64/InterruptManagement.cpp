@@ -145,7 +145,7 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
         return;
     }
 
-    dbgln("Interrupts: MADT @ P {}", madt_physical_address.value().as_ptr());
+    dbgln("Interrupts: MADT @ {}", madt_physical_address.value());
     locate_apic_data(*madt_physical_address);
     if (m_interrupt_controllers.size() == 1) {
         if (get_interrupt_controller(0).type() == IRQControllerType::i8259) {
