@@ -15,8 +15,9 @@
 
 namespace Kernel {
 
-DisplayConnector::DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType memory_type)
+DisplayConnector::DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
+    , m_capabilities(capabilities)
     , m_memory_type(memory_type)
     , m_framebuffer_at_arbitrary_physical_range(false)
     , m_framebuffer_address(framebuffer_address)
@@ -24,8 +25,9 @@ DisplayConnector::DisplayConnector(PhysicalAddress framebuffer_address, size_t f
 {
 }
 
-DisplayConnector::DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType memory_type)
+DisplayConnector::DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
+    , m_capabilities(capabilities)
     , m_memory_type(memory_type)
     , m_framebuffer_at_arbitrary_physical_range(true)
     , m_framebuffer_address({})
@@ -292,10 +294,10 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         VERIFY(m_shared_framebuffer_vmobject);
         auto user_properties = static_ptr_cast<GraphicsConnectorProperties*>(arg);
         GraphicsConnectorProperties properties {};
-        properties.flushing_support = flush_support();
-        properties.doublebuffer_support = double_framebuffering_capable();
-        properties.partial_flushing_support = partial_flush_support();
-        properties.refresh_rate_support = refresh_rate_support();
+        properties.flushing_support = has_flag(m_capabilities, Capabilities::FlushSupport);
+        properties.doublebuffer_support = has_flag(m_capabilities, Capabilities::DoubleFramebufferingCapable);
+        properties.partial_flushing_support = has_flag(m_capabilities, Capabilities::PartialFlushSupport);
+        properties.refresh_rate_support = has_flag(m_capabilities, Capabilities::RefreshRateSupport);
         properties.max_buffer_bytes = m_shared_framebuffer_vmobject->size();
 
         return copy_to_user(user_properties, &properties);
@@ -409,7 +411,7 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     case GRAPHICS_IOCTL_FLUSH_HEAD_BUFFERS: {
         if (console_mode())
             return {};
-        if (!partial_flush_support())
+        if (!has_flag(m_capabilities, Capabilities::PartialFlushSupport))
             return Error::from_errno(ENOTSUP);
         MutexLocker locker(m_flushing_lock);
         auto user_flush_rects = static_ptr_cast<FBFlushRects const*>(arg);
@@ -440,7 +442,7 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
             return {};
         }
 
-        if (!flush_support())
+        if (!has_flag(m_capabilities, Capabilities::FlushSupport))
             return Error::from_errno(ENOTSUP);
 
         TRY(flush_first_surface());

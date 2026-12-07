@@ -27,15 +27,10 @@ private:
     ErrorOr<void> create_attached_framebuffer_console();
     VoodooDisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::TypedMapping<RegisterMap volatile>, NonnullOwnPtr<IOWindow> io_window);
 
-    virtual bool mutable_mode_setting_capable() const override final { return false; }
-    virtual bool double_framebuffering_capable() const override { return false; }
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override;
     virtual ErrorOr<void> set_y_offset(size_t y) override;
     virtual ErrorOr<void> set_safe_mode_setting() override final;
     virtual ErrorOr<void> unblank() override;
-    virtual bool partial_flush_support() const override final { return false; }
-    virtual bool flush_support() const override final { return false; }
-    virtual bool refresh_rate_support() const override final { return false; }
     virtual ErrorOr<void> flush_first_surface() override final;
 
     ErrorOr<IterationDecision> for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)>) const;

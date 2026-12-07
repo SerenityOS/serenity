@@ -59,19 +59,19 @@ ErrorOr<NonnullOwnPtr<KBuffer>> DisplayConnectorAttributeSysFSComponent::try_to_
     OwnPtr<KString> value;
     switch (m_type) {
     case Type::MutableModeSettingCapable:
-        value = TRY(KString::formatted("{:d}", m_device->mutable_mode_setting_capable()));
+        value = TRY(KString::formatted("{:d}", has_flag(m_device->capabilities(), DisplayConnector::Capabilities::MutableModeSettingCapable)));
         break;
     case Type::DoubleFrameBufferingCapable:
-        value = TRY(KString::formatted("{:d}", m_device->double_framebuffering_capable()));
+        value = TRY(KString::formatted("{:d}", has_flag(m_device->capabilities(), DisplayConnector::Capabilities::DoubleFramebufferingCapable)));
         break;
     case Type::FlushSupport:
-        value = TRY(KString::formatted("{:d}", m_device->flush_support()));
+        value = TRY(KString::formatted("{:d}", has_flag(m_device->capabilities(), DisplayConnector::Capabilities::FlushSupport)));
         break;
     case Type::PartialFlushSupport:
-        value = TRY(KString::formatted("{:d}", m_device->partial_flush_support()));
+        value = TRY(KString::formatted("{:d}", has_flag(m_device->capabilities(), DisplayConnector::Capabilities::PartialFlushSupport)));
         break;
     case Type::RefreshRateSupport:
-        value = TRY(KString::formatted("{:d}", m_device->refresh_rate_support()));
+        value = TRY(KString::formatted("{:d}", has_flag(m_device->capabilities(), DisplayConnector::Capabilities::RefreshRateSupport)));
         break;
     case Type::EDID: {
         auto edid_buffer = TRY(m_device->get_edid());

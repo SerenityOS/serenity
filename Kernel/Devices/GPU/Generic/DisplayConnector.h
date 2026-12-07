@@ -25,20 +25,10 @@ protected:
 
     GenericDisplayConnector(PhysicalAddress framebuffer_address, size_t width, size_t height, size_t pitch);
 
-    virtual bool mutable_mode_setting_capable() const override final { return false; }
-    virtual bool double_framebuffering_capable() const override { return false; }
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override { return Error::from_errno(ENOTSUP); }
     virtual ErrorOr<void> set_safe_mode_setting() override { return {}; }
     virtual ErrorOr<void> set_y_offset(size_t) override { return Error::from_errno(ENOTSUP); }
     virtual ErrorOr<void> unblank() override { return Error::from_errno(ENOTSUP); }
-
-    virtual bool partial_flush_support() const override final { return false; }
-    virtual bool flush_support() const override final { return false; }
-    // Note: This is "possibly" a paravirtualized hardware, but since we don't know, we assume there's no refresh rate...
-    // We rely on the BIOS and/or the bootloader to initialize the hardware for us, so we don't really care about
-    // the specific implementation and settings that were chosen with the given hardware as long as we just
-    // have a dummy framebuffer to work with.
-    virtual bool refresh_rate_support() const override final { return false; }
 
     virtual ErrorOr<void> flush_first_surface() override final;
 };

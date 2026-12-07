@@ -32,16 +32,10 @@ private:
     ErrorOr<void> create_attached_framebuffer_console();
     QEMUDisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::TypedMapping<BochsDisplayMMIORegisters volatile>);
 
-    virtual bool mutable_mode_setting_capable() const override final { return true; }
-    virtual bool double_framebuffering_capable() const override { return true; }
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override;
     virtual ErrorOr<void> set_y_offset(size_t y) override;
     virtual ErrorOr<void> set_safe_mode_setting() override final;
     virtual ErrorOr<void> unblank() override;
-    virtual bool partial_flush_support() const override final { return false; }
-    virtual bool flush_support() const override final { return false; }
-    // Note: Paravirtualized hardware doesn't require a defined refresh rate for modesetting.
-    virtual bool refresh_rate_support() const override final { return false; }
     virtual ErrorOr<void> flush_first_surface() override final;
 
     void set_framebuffer_to_big_endian_format();

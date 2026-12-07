@@ -83,14 +83,16 @@ public:
 public:
     virtual ~DisplayConnector() = default;
 
-    virtual bool mutable_mode_setting_capable() const = 0;
-    virtual bool double_framebuffering_capable() const = 0;
-    virtual bool flush_support() const = 0;
-    virtual bool partial_flush_support() const = 0;
-    // Note: This can indicate to userland if the underlying hardware requires
-    // a defined refresh rate being supplied when modesetting the screen resolution.
-    // Paravirtualized hardware don't need such setting and can safely ignore this.
-    virtual bool refresh_rate_support() const = 0;
+    enum class Capabilities {
+        None = 0u,
+
+        MutableModeSettingCapable = 1u << 0,
+        DoubleFramebufferingCapable = 1u << 1,
+        FlushSupport = 1u << 2,
+        PartialFlushSupport = 1u << 3,
+        RefreshRateSupport = 1u << 4,
+    };
+    AK_ENUM_BITWISE_FRIEND_OPERATORS(Capabilities);
 
     bool console_mode() const;
     ErrorOr<ByteBuffer> get_edid() const;
@@ -103,12 +105,13 @@ public:
     void set_display_mode(Badge<GraphicsManagement>, DisplayMode);
 
     Memory::Region const& framebuffer_region() const { return *m_framebuffer_region; }
+    Capabilities capabilities() const { return m_capabilities; }
 
 protected:
     ErrorOr<void> set_edid_bytes(ByteBuffer edid_bytes);
 
-    DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType);
-    DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType);
+    DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType, Capabilities);
+    DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType, Capabilities);
     void enable_console();
     void disable_console();
     virtual ErrorOr<void> flush_first_surface() = 0;
@@ -116,6 +119,8 @@ protected:
 
     mutable Spinlock<LockRank::None> m_control_lock {};
     mutable Mutex m_flushing_lock;
+
+    Capabilities m_capabilities {};
 
     LockRefPtr<Graphics::GenericFramebufferConsole> m_console;
 
