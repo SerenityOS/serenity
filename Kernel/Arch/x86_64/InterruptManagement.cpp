@@ -190,10 +190,8 @@ UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt
         }
         if (madt_entry->type == ::ACPI::Structures::MADTEntryType::InterruptSourceOverride) {
             auto* interrupt_override_entry = (::ACPI::Structures::MADTEntries::InterruptSourceOverride const*)madt_entry;
-            u32 global_system_interrupt = 0;
-            ByteReader::load<u32>(reinterpret_cast<u8 const*>(&interrupt_override_entry->global_system_interrupt), global_system_interrupt);
-            u16 flags = 0;
-            ByteReader::load<u16>(reinterpret_cast<u8 const*>(&interrupt_override_entry->flags), flags);
+            u32 global_system_interrupt = interrupt_override_entry->global_system_interrupt;
+            u16 flags = interrupt_override_entry->flags;
             MUST(m_isa_interrupt_overrides.try_empend(
                 interrupt_override_entry->bus,
                 interrupt_override_entry->source,
