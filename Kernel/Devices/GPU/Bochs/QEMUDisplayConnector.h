@@ -36,7 +36,6 @@ private:
     virtual ErrorOr<void> set_y_offset(size_t y) override;
     virtual ErrorOr<void> set_safe_mode_setting() override final;
     virtual ErrorOr<void> unblank() override;
-    virtual ErrorOr<void> flush_first_surface() override final;
 
     void set_framebuffer_to_big_endian_format();
     void set_framebuffer_to_little_endian_format();

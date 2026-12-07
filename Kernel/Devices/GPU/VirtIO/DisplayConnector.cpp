@@ -96,19 +96,6 @@ ErrorOr<void> VirtIODisplayConnector::set_safe_mode_setting()
     return set_mode_setting(safe_mode_setting);
 }
 
-ErrorOr<void> VirtIODisplayConnector::set_y_offset(size_t)
-{
-    // NOTE (FIXME?): We don't do double buffering because when using double buffering,
-    // perfomance visually looks terrible (everything look sluggish) compared to not using it,
-    // so until we figure out why (and we might not figure this and double buffering is simply not needed)
-    // this happens, we simply don't support it.
-    return Error::from_errno(ENOTSUP);
-}
-ErrorOr<void> VirtIODisplayConnector::unblank()
-{
-    return Error::from_errno(ENOTIMPL);
-}
-
 ErrorOr<void> VirtIODisplayConnector::flush_rectangle(size_t buffer_index, FBRect const& rect)
 {
     VERIFY(m_flushing_lock.is_locked());

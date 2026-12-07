@@ -62,11 +62,6 @@ BochsDisplayConnector::IndexID BochsDisplayConnector::index_id() const
     return get_register_with_io(0);
 }
 
-ErrorOr<void> BochsDisplayConnector::flush_first_surface()
-{
-    return Error::from_errno(ENOTSUP);
-}
-
 ErrorOr<void> BochsDisplayConnector::set_safe_mode_setting()
 {
     DisplayConnector::ModeSetting safe_mode_set {
@@ -123,19 +118,6 @@ ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_se
     };
     m_current_mode_setting = mode_set;
     return {};
-}
-
-ErrorOr<void> BochsDisplayConnector::set_y_offset(size_t)
-{
-    // Note: Although when using this device on QEMU we can actually set the horizontal and vertical offsets
-    // with IO ports, this class is meant to be used for plain old Bochs graphics which might not support
-    // this feature at all.
-    return Error::from_errno(ENOTIMPL);
-}
-
-ErrorOr<void> BochsDisplayConnector::unblank()
-{
-    return Error::from_errno(ENOTIMPL);
 }
 
 }

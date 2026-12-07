@@ -53,11 +53,6 @@ ErrorOr<void> VMWareDisplayConnector::set_safe_mode_setting()
     return set_mode_setting(safe_mode_setting);
 }
 
-ErrorOr<void> VMWareDisplayConnector::unblank()
-{
-    return Error::from_errno(ENOTIMPL);
-}
-
 ErrorOr<void> VMWareDisplayConnector::flush_first_surface()
 {
     // FIXME: Cache these values but keep them in sync with the parent adapter.
@@ -65,11 +60,6 @@ ErrorOr<void> VMWareDisplayConnector::flush_first_surface()
     auto height = m_parent_adapter->primary_screen_height({});
     m_parent_adapter->primary_screen_flush({}, width, height);
     return {};
-}
-
-ErrorOr<void> VMWareDisplayConnector::set_y_offset(size_t)
-{
-    return Error::from_errno(ENOTSUP);
 }
 
 ErrorOr<void> VMWareDisplayConnector::flush_rectangle(size_t, FBRect const&)

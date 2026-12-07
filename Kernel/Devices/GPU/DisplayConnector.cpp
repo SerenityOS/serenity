@@ -197,11 +197,6 @@ ErrorOr<void> DisplayConnector::set_edid_bytes(ByteBuffer edid_bytes)
     return {};
 }
 
-ErrorOr<void> DisplayConnector::flush_rectangle(size_t, FBRect const&)
-{
-    return Error::from_errno(ENOTSUP);
-}
-
 DisplayConnector::ModeSetting DisplayConnector::current_mode_setting() const
 {
     SpinlockLocker locker(m_modeset_lock);

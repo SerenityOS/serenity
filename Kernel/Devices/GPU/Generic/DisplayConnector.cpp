@@ -39,9 +39,4 @@ ErrorOr<void> GenericDisplayConnector::create_attached_framebuffer_console()
     return {};
 }
 
-ErrorOr<void> GenericDisplayConnector::flush_first_surface()
-{
-    return Error::from_errno(ENOTSUP);
-}
-
 }

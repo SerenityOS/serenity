@@ -37,11 +37,6 @@ ErrorOr<void> QEMUDisplayConnector::create_attached_framebuffer_console()
     return {};
 }
 
-ErrorOr<void> QEMUDisplayConnector::flush_first_surface()
-{
-    return Error::from_errno(ENOTSUP);
-}
-
 ErrorOr<void> QEMUDisplayConnector::set_safe_mode_setting()
 {
     DisplayConnector::ModeSetting safe_mode_set {
