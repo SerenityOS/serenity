@@ -138,16 +138,15 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
     dmesgln("Interrupts: Switch to IOAPIC mode");
     InterruptDisabler disabler;
 
-    m_madt_physical_address = ACPI::Parser::the()->find_table("APIC"sv);
-
-    if (!m_madt_physical_address.has_value()) {
+    auto madt_physical_address = ACPI::Parser::the()->find_table("APIC"sv);
+    if (!madt_physical_address.has_value()) {
         dbgln("Interrupts: ACPI MADT is not available, reverting to PIC mode");
         switch_to_pic_mode();
         return;
     }
 
-    dbgln("Interrupts: MADT @ P {}", m_madt_physical_address.value().as_ptr());
-    locate_apic_data();
+    dbgln("Interrupts: MADT @ P {}", madt_physical_address.value().as_ptr());
+    locate_apic_data(*madt_physical_address);
     if (m_interrupt_controllers.size() == 1) {
         if (get_interrupt_controller(0).type() == IRQControllerType::i8259) {
             dmesgln("Interrupts: NO IOAPIC detected, Reverting to PIC mode.");
@@ -173,10 +172,9 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
     APIC::the().init_bsp();
 }
 
-UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data()
+UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt_physical_address)
 {
-    VERIFY(m_madt_physical_address.has_value());
-    auto madt = Memory::map_typed<::ACPI::Structures::MADT>(m_madt_physical_address.value()).release_value_but_fixme_should_propagate_errors();
+    auto madt = Memory::map_typed<::ACPI::Structures::MADT>(madt_physical_address).release_value_but_fixme_should_propagate_errors();
 
     if (madt->flags & PCAT_COMPAT_FLAG)
         m_interrupt_controllers.try_append(adopt_lock_ref(*new PIC())).release_value_but_fixme_should_propagate_errors();
