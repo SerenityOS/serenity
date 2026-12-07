@@ -115,12 +115,6 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
     VERIFY_NOT_REACHED();
 }
 
-UNMAP_AFTER_INIT ErrorOr<Optional<PhysicalAddress>> InterruptManagement::find_madt_physical_address()
-{
-    dbgln("Early access to ACPI tables for interrupt setup");
-    return ACPI::Parser::the()->find_table("APIC"sv);
-}
-
 UNMAP_AFTER_INIT InterruptManagement::InterruptManagement()
 {
 }
@@ -144,7 +138,7 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
     dmesgln("Interrupts: Switch to IOAPIC mode");
     InterruptDisabler disabler;
 
-    m_madt_physical_address = MUST(find_madt_physical_address());
+    m_madt_physical_address = ACPI::Parser::the()->find_table("APIC"sv);
 
     if (!m_madt_physical_address.has_value()) {
         dbgln("Interrupts: ACPI MADT is not available, reverting to PIC mode");
