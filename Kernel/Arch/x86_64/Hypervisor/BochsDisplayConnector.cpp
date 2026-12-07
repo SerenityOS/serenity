@@ -64,7 +64,7 @@ BochsDisplayConnector::IndexID BochsDisplayConnector::index_id() const
 
 ErrorOr<void> BochsDisplayConnector::set_safe_mode_setting()
 {
-    DisplayConnector::ModeSetting safe_mode_set {
+    ModeSetting safe_mode_set {
         .horizontal_stride = 1024 * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = 1024,
@@ -102,7 +102,7 @@ ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_se
     }
     auto current_horizontal_active = get_register_with_io(to_underlying(BochsDISPIRegisters::XRES));
     auto current_vertical_active = get_register_with_io(to_underlying(BochsDISPIRegisters::YRES));
-    DisplayConnector::ModeSetting mode_set {
+    ModeSetting mode_set {
         .horizontal_stride = current_horizontal_active * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = current_horizontal_active,

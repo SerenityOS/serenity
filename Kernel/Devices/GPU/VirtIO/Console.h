@@ -29,7 +29,7 @@ private:
     virtual void hide_cursor() override;
     virtual void show_cursor() override;
 
-    Console(VirtIODisplayConnector const& parent_display_connector, DisplayConnector::ModeSetting current_resolution);
+    Console(VirtIODisplayConnector const& parent_display_connector, ModeSetting current_resolution);
     NonnullLockRefPtr<VirtIODisplayConnector> m_parent_display_connector;
     RefPtr<Process> m_refresh_process;
     bool m_dirty { false };

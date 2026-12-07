@@ -39,7 +39,7 @@ ErrorOr<void> QEMUDisplayConnector::create_attached_framebuffer_console()
 
 ErrorOr<void> QEMUDisplayConnector::set_safe_mode_setting()
 {
-    DisplayConnector::ModeSetting safe_mode_set {
+    ModeSetting safe_mode_set {
         .horizontal_stride = 1024 * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = 1024,
@@ -139,7 +139,7 @@ ErrorOr<void> QEMUDisplayConnector::set_mode_setting(ModeSetting const& mode_set
 
     m_console->set_resolution(width, height, width * sizeof(u32));
 
-    DisplayConnector::ModeSetting mode_set {
+    ModeSetting mode_set {
         .horizontal_stride = m_registers->bochs_regs.xres * sizeof(u32),
         .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
         .horizontal_active = m_registers->bochs_regs.xres,
