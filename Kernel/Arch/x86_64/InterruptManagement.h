@@ -45,7 +45,6 @@ public:
     static void initialize();
     static bool initialized();
     static InterruptNumber acquire_mapped_interrupt_number(InterruptNumber original_irq);
-    static InterruptNumber acquire_irq_number(InterruptNumber mapped_interrupt_vector);
 
     void switch_to_pic_mode();
     void switch_to_ioapic_mode();
