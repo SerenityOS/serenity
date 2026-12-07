@@ -21,8 +21,8 @@ ErrorOr<NonnullRefPtr<VMWareDisplayConnector>> VMWareDisplayConnector::create(VM
 
 ErrorOr<void> VMWareDisplayConnector::create_attached_framebuffer_console()
 {
-    m_framebuffer_console = VMWareFramebufferConsole::initialize(*this);
-    GraphicsManagement::the().set_console(*m_framebuffer_console);
+    m_console = VMWareFramebufferConsole::initialize(*this);
+    GraphicsManagement::the().set_console(*m_console);
     return {};
 }
 
@@ -57,20 +57,6 @@ ErrorOr<void> VMWareDisplayConnector::unblank()
     return Error::from_errno(ENOTIMPL);
 }
 
-void VMWareDisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->enable();
-}
-
-void VMWareDisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->disable();
-}
-
 ErrorOr<void> VMWareDisplayConnector::flush_first_surface()
 {
     // FIXME: Cache these values but keep them in sync with the parent adapter.
@@ -100,7 +86,7 @@ ErrorOr<void> VMWareDisplayConnector::flush_rectangle(size_t, FBRect const&)
 ErrorOr<void> VMWareDisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
 {
     SpinlockLocker locker(m_modeset_lock);
-    VERIFY(m_framebuffer_console);
+    VERIFY(m_console);
     size_t width = mode_setting.horizontal_active;
     size_t height = mode_setting.vertical_active;
 
@@ -109,7 +95,7 @@ ErrorOr<void> VMWareDisplayConnector::set_mode_setting(ModeSetting const& mode_s
 
     TRY(m_parent_adapter->modeset_primary_screen_resolution({}, width, height));
 
-    m_framebuffer_console->set_resolution(width, height, width * sizeof(u32));
+    m_console->set_resolution(width, height, width * sizeof(u32));
 
     auto pitch = m_parent_adapter->primary_screen_pitch({});
     DisplayConnector::ModeSetting current_mode_setting {

@@ -9,6 +9,8 @@
 #include <AK/Types.h>
 #include <Kernel/API/Ioctl.h>
 #include <Kernel/Devices/CharacterDevice.h>
+#include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
+#include <Kernel/Library/LockRefPtr.h>
 #include <Kernel/Memory/SharedFramebufferVMObject.h>
 #include <LibEDID/EDID.h>
 
@@ -107,8 +109,8 @@ protected:
 
     DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType);
     DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType);
-    virtual void enable_console() = 0;
-    virtual void disable_console() = 0;
+    void enable_console();
+    void disable_console();
     virtual ErrorOr<void> flush_first_surface() = 0;
     virtual ErrorOr<void> flush_rectangle(size_t buffer_index, FBRect const& rect);
 
@@ -116,6 +118,8 @@ protected:
 
     mutable Spinlock<LockRank::None> m_control_lock {};
     mutable Mutex m_flushing_lock;
+
+    LockRefPtr<Graphics::GenericFramebufferConsole> m_console;
 
     bool m_console_mode { false };
 

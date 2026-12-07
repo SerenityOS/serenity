@@ -47,28 +47,14 @@ BochsDisplayConnector::BochsDisplayConnector(PhysicalAddress framebuffer_address
 ErrorOr<void> BochsDisplayConnector::create_attached_framebuffer_console()
 {
     // We assume safe resolution is 1024x768x32
-    m_framebuffer_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
-    GraphicsManagement::the().set_console(*m_framebuffer_console);
+    m_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
+    GraphicsManagement::the().set_console(*m_console);
     return {};
 }
 
 BochsDisplayConnector::IndexID BochsDisplayConnector::index_id() const
 {
     return get_register_with_io(0);
-}
-
-void BochsDisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->enable();
-}
-
-void BochsDisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->disable();
 }
 
 ErrorOr<void> BochsDisplayConnector::flush_first_surface()

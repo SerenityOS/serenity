@@ -34,23 +34,9 @@ ErrorOr<void> QEMUDisplayConnector::fetch_and_initialize_edid()
 ErrorOr<void> QEMUDisplayConnector::create_attached_framebuffer_console()
 {
     // We assume safe resolution is 1024x768x32
-    m_framebuffer_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
-    GraphicsManagement::the().set_console(*m_framebuffer_console);
+    m_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
+    GraphicsManagement::the().set_console(*m_console);
     return {};
-}
-
-void QEMUDisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->enable();
-}
-
-void QEMUDisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->disable();
 }
 
 ErrorOr<void> QEMUDisplayConnector::flush_first_surface()
@@ -131,7 +117,7 @@ ErrorOr<void> QEMUDisplayConnector::set_y_offset(size_t y_offset)
 ErrorOr<void> QEMUDisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
 {
     SpinlockLocker locker(m_modeset_lock);
-    VERIFY(m_framebuffer_console);
+    VERIFY(m_console);
     size_t width = mode_setting.horizontal_active;
     size_t height = mode_setting.vertical_active;
 
@@ -158,7 +144,7 @@ ErrorOr<void> QEMUDisplayConnector::set_mode_setting(ModeSetting const& mode_set
         return Error::from_errno(ENOTIMPL);
     }
 
-    m_framebuffer_console->set_resolution(width, height, width * sizeof(u32));
+    m_console->set_resolution(width, height, width * sizeof(u32));
 
     DisplayConnector::ModeSetting mode_set {
         .horizontal_stride = m_registers->bochs_regs.xres * sizeof(u32),

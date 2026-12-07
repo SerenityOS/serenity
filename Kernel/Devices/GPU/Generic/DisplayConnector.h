@@ -7,9 +7,7 @@
 #pragma once
 
 #include <AK/Try.h>
-#include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
 #include <Kernel/Devices/GPU/DisplayConnector.h>
-#include <Kernel/Library/LockRefPtr.h>
 #include <Kernel/Locking/Spinlock.h>
 #include <Kernel/Memory/TypedMapping.h>
 
@@ -43,10 +41,5 @@ protected:
     virtual bool refresh_rate_support() const override final { return false; }
 
     virtual ErrorOr<void> flush_first_surface() override final;
-
-    virtual void enable_console() override final;
-    virtual void disable_console() override final;
-
-    LockRefPtr<Graphics::GenericFramebufferConsole> m_framebuffer_console;
 };
 }

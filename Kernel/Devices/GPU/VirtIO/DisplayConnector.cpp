@@ -145,20 +145,6 @@ ErrorOr<void> VirtIODisplayConnector::flush_first_surface()
     return {};
 }
 
-void VirtIODisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_console);
-    m_console->enable();
-}
-
-void VirtIODisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_console);
-    m_console->disable();
-}
-
 void VirtIODisplayConnector::set_edid_bytes(Badge<VirtIOGraphicsAdapter>, Array<u8, 128> const& edid_bytes)
 {
     DisplayConnector::set_edid_bytes(edid_bytes);

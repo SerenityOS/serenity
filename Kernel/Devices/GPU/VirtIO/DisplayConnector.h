@@ -56,9 +56,6 @@ private:
     virtual ErrorOr<void> flush_first_surface() override;
     virtual ErrorOr<void> flush_rectangle(size_t buffer_index, FBRect const& rect) override;
 
-    virtual void enable_console() override;
-    virtual void disable_console() override;
-
     static bool is_valid_buffer_index(size_t buffer_index)
     {
         return buffer_index == 0 || buffer_index == 1;
@@ -77,7 +74,6 @@ private:
     Graphics::VirtIOGPU::ContextID m_kernel_context_id;
 
     NonnullLockRefPtr<VirtIOGraphicsAdapter> m_graphics_adapter;
-    LockRefPtr<Graphics::VirtIOGPU::Console> m_console;
     Graphics::VirtIOGPU::Protocol::DisplayInfoResponse::Display m_display_info {};
     Graphics::VirtIOGPU::ScanoutID m_scanout_id;
 

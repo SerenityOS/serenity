@@ -27,8 +27,8 @@ ErrorOr<void> VoodooDisplayConnector::fetch_and_initialize_edid()
 
 ErrorOr<void> VoodooDisplayConnector::create_attached_framebuffer_console()
 {
-    m_framebuffer_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
-    GraphicsManagement::the().set_console(*m_framebuffer_console);
+    m_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), 1024, 768, 1024 * sizeof(u32));
+    GraphicsManagement::the().set_console(*m_console);
     return {};
 }
 
@@ -133,7 +133,7 @@ ErrorOr<void>
 VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setting)
 {
     SpinlockLocker locker(m_modeset_lock);
-    VERIFY(m_framebuffer_console);
+    VERIFY(m_console);
 
     ModeSetting mode_setting = TRY(find_suitable_mode(requested_mode_setting));
     dbgln_if(TDFX_DEBUG, "VoodooDisplayConnector resolution registers set to - {}x{}", mode_setting.horizontal_active, mode_setting.vertical_active);
@@ -141,7 +141,7 @@ VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setti
     auto regs = TRY(prepare_mode_switch(mode_setting));
     TRY(perform_mode_switch(regs));
 
-    m_framebuffer_console->set_resolution(mode_setting.horizontal_active, mode_setting.vertical_active, mode_setting.horizontal_stride);
+    m_console->set_resolution(mode_setting.horizontal_active, mode_setting.vertical_active, mode_setting.horizontal_stride);
     m_current_mode_setting = mode_setting;
     return {};
 }
@@ -178,20 +178,6 @@ ErrorOr<void> VoodooDisplayConnector::unblank()
 ErrorOr<void> VoodooDisplayConnector::flush_first_surface()
 {
     return ENOTSUP;
-}
-
-void VoodooDisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->enable();
-}
-
-void VoodooDisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->disable();
 }
 
 u8 VoodooDisplayConnector::read_vga(VGAPort port)
