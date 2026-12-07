@@ -137,6 +137,20 @@ bool DisplayConnector::console_mode() const
     return m_console_mode;
 }
 
+void DisplayConnector::enable_console()
+{
+    VERIFY(m_control_lock.is_locked());
+    VERIFY(m_console);
+    m_console->enable();
+}
+
+void DisplayConnector::disable_console()
+{
+    VERIFY(m_control_lock.is_locked());
+    VERIFY(m_console);
+    m_console->disable();
+}
+
 void DisplayConnector::set_display_mode(Badge<GraphicsManagement>, DisplayMode mode)
 {
     SpinlockLocker locker(m_control_lock);

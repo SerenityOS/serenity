@@ -33,23 +33,9 @@ ErrorOr<void> GenericDisplayConnector::create_attached_framebuffer_console()
     auto height = m_current_mode_setting.vertical_active;
     auto pitch = m_current_mode_setting.horizontal_stride;
 
-    m_framebuffer_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), width, height, pitch);
-    GraphicsManagement::the().set_console(*m_framebuffer_console);
+    m_console = Graphics::ContiguousFramebufferConsole::initialize(m_framebuffer_address.value(), width, height, pitch);
+    GraphicsManagement::the().set_console(*m_console);
     return {};
-}
-
-void GenericDisplayConnector::enable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->enable();
-}
-
-void GenericDisplayConnector::disable_console()
-{
-    VERIFY(m_control_lock.is_locked());
-    VERIFY(m_framebuffer_console);
-    m_framebuffer_console->disable();
 }
 
 ErrorOr<void> GenericDisplayConnector::flush_first_surface()

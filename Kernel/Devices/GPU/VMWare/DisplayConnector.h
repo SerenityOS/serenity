@@ -7,10 +7,8 @@
 #pragma once
 
 #include <AK/Try.h>
-#include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
 #include <Kernel/Devices/GPU/DisplayConnector.h>
 #include <Kernel/Devices/GPU/VMWare/GraphicsAdapter.h>
-#include <Kernel/Library/LockRefPtr.h>
 #include <Kernel/Locking/Spinlock.h>
 #include <Kernel/Memory/TypedMapping.h>
 
@@ -44,11 +42,7 @@ private:
     virtual ErrorOr<void> flush_first_surface() override;
     virtual ErrorOr<void> flush_rectangle(size_t buffer_index, FBRect const& rect) override;
 
-    virtual void enable_console() override;
-    virtual void disable_console() override;
-
 private:
     NonnullLockRefPtr<VMWareGraphicsAdapter> m_parent_adapter;
-    LockRefPtr<VMWareFramebufferConsole> m_framebuffer_console;
 };
 }

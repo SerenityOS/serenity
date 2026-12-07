@@ -8,9 +8,7 @@
 
 #include <AK/Try.h>
 #include <Kernel/Devices/GPU/Bochs/Definitions.h>
-#include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
 #include <Kernel/Devices/GPU/DisplayConnector.h>
-#include <Kernel/Library/LockRefPtr.h>
 #include <Kernel/Locking/Spinlock.h>
 #include <Kernel/Memory/TypedMapping.h>
 
@@ -48,11 +46,6 @@ private:
 
     void set_framebuffer_to_big_endian_format();
     void set_framebuffer_to_little_endian_format();
-
-    virtual void enable_console() override final;
-    virtual void disable_console() override final;
-
-    LockRefPtr<Graphics::GenericFramebufferConsole> m_framebuffer_console;
 
     Memory::TypedMapping<BochsDisplayMMIORegisters volatile> m_registers;
 };
