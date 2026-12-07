@@ -9,7 +9,6 @@
 #include <Kernel/Bus/PCI/API.h>
 #include <Kernel/Devices/GPU/3dfx/GraphicsAdapter.h>
 #include <Kernel/Devices/GPU/Bochs/GraphicsAdapter.h>
-#include <Kernel/Devices/GPU/Intel/NativeGraphicsAdapter.h>
 #include <Kernel/Devices/GPU/Management.h>
 #include <Kernel/Devices/GPU/VMWare/GraphicsAdapter.h>
 #include <Kernel/Devices/GPU/VirtIO/GraphicsAdapter.h>
@@ -83,7 +82,6 @@ struct PCIGraphicsDriverInitializer {
 };
 
 static constexpr PCIGraphicsDriverInitializer s_initializers[] = {
-    { IntelNativeGraphicsAdapter::probe, IntelNativeGraphicsAdapter::create },
     { BochsGraphicsAdapter::probe, BochsGraphicsAdapter::create },
     { VirtIOGraphicsAdapter::probe, VirtIOGraphicsAdapter::create },
     { VMWareGraphicsAdapter::probe, VMWareGraphicsAdapter::create },

@@ -85,15 +85,6 @@ set(KERNEL_SOURCES
     Devices/GPU/Generic/DisplayConnector.cpp
     Devices/GPU/Generic/SimpleFramebuffer.cpp
     Devices/GPU/Management.cpp
-    Devices/GPU/Intel/Auxiliary/GMBusConnector.cpp
-    Devices/GPU/Intel/Plane/DisplayPlane.cpp
-    Devices/GPU/Intel/Plane/G33DisplayPlane.cpp
-    Devices/GPU/Intel/Transcoder/AnalogDisplayTranscoder.cpp
-    Devices/GPU/Intel/Transcoder/DisplayTranscoder.cpp
-    Devices/GPU/Intel/Transcoder/PLL.cpp
-    Devices/GPU/Intel/DisplayConnectorGroup.cpp
-    Devices/GPU/Intel/NativeDisplayConnector.cpp
-    Devices/GPU/Intel/NativeGraphicsAdapter.cpp
     Devices/GPU/VMWare/Console.cpp
     Devices/GPU/VMWare/GraphicsAdapter.cpp
     Devices/GPU/VMWare/DisplayConnector.cpp
