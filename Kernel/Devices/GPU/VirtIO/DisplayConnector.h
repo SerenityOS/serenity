@@ -32,7 +32,7 @@ class VirtIODisplayConnector final : public DisplayConnector {
 public:
     static ErrorOr<NonnullRefPtr<VirtIODisplayConnector>> create(VirtIOGraphicsAdapter& graphics_adapter, Graphics::VirtIOGPU::ScanoutID scanout_id);
 
-    void set_edid_bytes(Badge<VirtIOGraphicsAdapter>, Array<u8, 128> const& edid_bytes);
+    ErrorOr<void> set_edid_bytes(Badge<VirtIOGraphicsAdapter>, ByteBuffer edid_bytes);
     void set_safe_mode_setting_after_initialization(Badge<VirtIOGraphicsAdapter>);
     Graphics::VirtIOGPU::ScanoutID scanout_id() const { return m_scanout_id; }
     Graphics::VirtIOGPU::Protocol::DisplayInfoResponse::Display display_information(Badge<VirtIOGraphicsAdapter>) const;

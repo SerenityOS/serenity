@@ -24,10 +24,8 @@ ErrorOr<NonnullRefPtr<QEMUDisplayConnector>> QEMUDisplayConnector::create(Physic
 
 ErrorOr<void> QEMUDisplayConnector::fetch_and_initialize_edid()
 {
-    Array<u8, 128> bochs_edid;
-    static_assert(sizeof(BochsDisplayMMIORegisters::edid_data) >= sizeof(EDID::Definitions::EDID));
-    memcpy(bochs_edid.data(), (u8 const*)(m_registers.base_address().offset(__builtin_offsetof(BochsDisplayMMIORegisters, edid_data)).as_ptr()), sizeof(bochs_edid));
-    set_edid_bytes(bochs_edid);
+    auto bochs_edid = TRY(ByteBuffer::copy(m_registers.base_address().offset(__builtin_offsetof(BochsDisplayMMIORegisters, edid_data)).as_ptr(), 128));
+    TRY(set_edid_bytes(move(bochs_edid)));
     return {};
 }
 
