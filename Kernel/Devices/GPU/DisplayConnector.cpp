@@ -45,16 +45,6 @@ ErrorOr<File::VMObjectAndMemoryType> DisplayConnector::vmobject_and_memory_type_
     };
 }
 
-ErrorOr<size_t> DisplayConnector::read(OpenFileDescription&, u64, UserOrKernelBuffer&, size_t)
-{
-    return Error::from_errno(ENOTIMPL);
-}
-
-ErrorOr<size_t> DisplayConnector::write(OpenFileDescription&, u64, UserOrKernelBuffer const&, size_t)
-{
-    return Error::from_errno(ENOTIMPL);
-}
-
 void DisplayConnector::will_be_destroyed()
 {
     GraphicsManagement::the().detach_display_connector({}, *this);
