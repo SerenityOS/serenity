@@ -82,6 +82,7 @@ set(KERNEL_SOURCES
     Devices/GPU/Console/GenericFramebufferConsole.cpp
     Devices/GPU/Console/ContiguousFramebufferConsole.cpp
     Devices/GPU/DisplayConnector.cpp
+    Devices/GPU/EDIDHelper.cpp
     Devices/GPU/Generic/DisplayConnector.cpp
     Devices/GPU/Generic/SimpleFramebuffer.cpp
     Devices/GPU/Management.cpp

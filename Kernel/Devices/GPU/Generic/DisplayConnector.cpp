@@ -6,6 +6,7 @@
 
 #include <Kernel/Devices/Device.h>
 #include <Kernel/Devices/GPU/Console/ContiguousFramebufferConsole.h>
+#include <Kernel/Devices/GPU/EDIDHelper.h>
 #include <Kernel/Devices/GPU/Generic/DisplayConnector.h>
 #include <Kernel/Devices/GPU/Management.h>
 
@@ -15,7 +16,7 @@ ErrorOr<NonnullRefPtr<GenericDisplayConnector>> GenericDisplayConnector::create_
 {
     auto connector = TRY(Device::try_create_device<GenericDisplayConnector>(framebuffer_address, width, height, pitch));
     TRY(connector->create_attached_framebuffer_console());
-    TRY(connector->initialize_edid_for_generic_monitor({}));
+    TRY(connector->set_edid_bytes(TRY(generate_edid_for_generic_monitor({}))));
     return connector;
 }
 

@@ -12,6 +12,7 @@
 #include <Kernel/Devices/Device.h>
 #include <Kernel/Devices/GPU/Bochs/Definitions.h>
 #include <Kernel/Devices/GPU/Console/ContiguousFramebufferConsole.h>
+#include <Kernel/Devices/GPU/EDIDHelper.h>
 #include <Kernel/Devices/GPU/Management.h>
 
 namespace Kernel {
@@ -32,10 +33,14 @@ ErrorOr<NonnullRefPtr<BochsDisplayConnector>> BochsDisplayConnector::create(Phys
 {
     auto connector = TRY(Device::try_create_device<BochsDisplayConnector>(framebuffer_address, framebuffer_resource_size));
     TRY(connector->create_attached_framebuffer_console());
+
+    ByteBuffer edid;
     if (virtual_box_hardware)
-        TRY(connector->initialize_edid_for_generic_monitor(Array<u8, 3> { 'V', 'B', 'X' }));
+        edid = TRY(generate_edid_for_generic_monitor(Array<u8, 3> { 'V', 'B', 'X' }));
     else
-        TRY(connector->initialize_edid_for_generic_monitor({}));
+        edid = TRY(generate_edid_for_generic_monitor({}));
+    TRY(connector->set_edid_bytes(move(edid)));
+
     return connector;
 }
 

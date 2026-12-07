@@ -6,6 +6,7 @@
 
 #include <Kernel/Devices/GPU/3dfx/VoodooDisplayConnector.h>
 #include <Kernel/Devices/GPU/Console/ContiguousFramebufferConsole.h>
+#include <Kernel/Devices/GPU/EDIDHelper.h>
 #include <Kernel/Devices/GPU/Management.h>
 #include <Kernel/Time/TimeManagement.h>
 
@@ -22,7 +23,8 @@ ErrorOr<NonnullRefPtr<VoodooDisplayConnector>> VoodooDisplayConnector::create(Ph
 ErrorOr<void> VoodooDisplayConnector::fetch_and_initialize_edid()
 {
     // TODO: actually fetch the EDID.
-    return initialize_edid_for_generic_monitor({});
+    TRY(set_edid_bytes(TRY(generate_edid_for_generic_monitor({}))));
+    return {};
 }
 
 ErrorOr<void> VoodooDisplayConnector::create_attached_framebuffer_console()
