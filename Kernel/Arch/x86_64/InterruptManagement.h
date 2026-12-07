@@ -65,7 +65,6 @@ protected:
 
 private:
     InterruptManagement();
-    ErrorOr<Optional<PhysicalAddress>> find_madt_physical_address();
     void locate_apic_data();
     Vector<NonnullLockRefPtr<IRQController>> m_interrupt_controllers;
     Vector<ISAInterruptOverrideMetadata> m_isa_interrupt_overrides;
