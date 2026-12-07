@@ -5,6 +5,7 @@
  */
 
 #include <Kernel/Devices/Device.h>
+#include <Kernel/Devices/GPU/EDIDHelper.h>
 #include <Kernel/Devices/GPU/Management.h>
 #include <Kernel/Devices/GPU/VMWare/Console.h>
 #include <Kernel/Devices/GPU/VMWare/DisplayConnector.h>
@@ -15,7 +16,7 @@ ErrorOr<NonnullRefPtr<VMWareDisplayConnector>> VMWareDisplayConnector::create(VM
 {
     auto connector = TRY(Device::try_create_device<VMWareDisplayConnector>(parent_adapter, framebuffer_address, framebuffer_resource_size));
     TRY(connector->create_attached_framebuffer_console());
-    TRY(connector->initialize_edid_for_generic_monitor(Array<u8, 3> { 'V', 'M', 'W' }));
+    TRY(connector->set_edid_bytes(TRY(generate_edid_for_generic_monitor(Array<u8, 3> { 'V', 'M', 'W' }))));
     return connector;
 }
 
