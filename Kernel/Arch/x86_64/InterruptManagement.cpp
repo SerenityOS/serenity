@@ -77,22 +77,10 @@ InterruptNumber InterruptManagement::acquire_mapped_interrupt_number(InterruptNu
     return InterruptManagement::the().get_mapped_interrupt_vector(original_irq);
 }
 
-InterruptNumber InterruptManagement::acquire_irq_number(InterruptNumber mapped_interrupt_vector)
-{
-    VERIFY(InterruptManagement::initialized());
-    return InterruptManagement::the().get_irq_vector(mapped_interrupt_vector);
-}
-
 InterruptNumber InterruptManagement::get_mapped_interrupt_vector(InterruptNumber original_irq)
 {
     // FIXME: For SMP configuration (with IOAPICs) use a better routing scheme to make redirections more efficient.
     return original_irq;
-}
-
-InterruptNumber InterruptManagement::get_irq_vector(InterruptNumber mapped_interrupt_vector)
-{
-    // FIXME: For SMP configuration (with IOAPICs) use a better routing scheme to make redirections more efficient.
-    return mapped_interrupt_vector;
 }
 
 NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_controller(InterruptNumber interrupt_vector)
