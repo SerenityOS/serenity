@@ -18,20 +18,20 @@ namespace Kernel {
 DisplayConnector::DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
     , m_capabilities(capabilities)
-    , m_memory_type(memory_type)
-    , m_framebuffer_at_arbitrary_physical_range(false)
     , m_framebuffer_address(framebuffer_address)
     , m_framebuffer_resource_size(framebuffer_resource_size)
+    , m_memory_type(memory_type)
+    , m_framebuffer_at_arbitrary_physical_range(false)
 {
 }
 
 DisplayConnector::DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
     , m_capabilities(capabilities)
-    , m_memory_type(memory_type)
-    , m_framebuffer_at_arbitrary_physical_range(true)
     , m_framebuffer_address({})
     , m_framebuffer_resource_size(framebuffer_resource_size)
+    , m_memory_type(memory_type)
+    , m_framebuffer_at_arbitrary_physical_range(true)
 {
 }
 
