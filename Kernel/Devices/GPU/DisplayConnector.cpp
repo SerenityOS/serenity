@@ -244,41 +244,54 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
 {
     TRY(Process::current().require_promise(Pledge::video));
 
-    // Note: We only allow to set responsibility on a DisplayConnector,
+    // NOTE: We only allow to set responsibility on a DisplayConnector,
     // get the current ModeSetting or the hardware framebuffer properties without the
     // need of having an established responsibility on a DisplayConnector.
-    auto needs_ownership = TRY(ioctl_requires_ownership(request));
-    if (needs_ownership) {
-        auto process = m_responsible_process.strong_ref();
-        if (!process || process.ptr() != &Process::current()) {
-            dbgln("DisplayConnector::ioctl: {} requires ownership over the device", ioctl_to_stringview(request));
-            return Error::from_errno(EPERM);
-        }
+    if (TRY(ioctl_requires_ownership(request))) {
+        TRY(m_responsible_process.with([request](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            if (process.is_null() || process.strong_ref() != &Process::current()) {
+                dbgln("DisplayConnector::ioctl: {} requires ownership over the device", ioctl_to_stringview(request));
+                return EPERM;
+            }
+
+            return {};
+        }));
     }
 
     switch (request) {
-    case GRAPHICS_IOCTL_SET_RESPONSIBLE: {
-        SpinlockLocker locker(m_responsible_process_lock);
-        auto process = m_responsible_process.strong_ref();
-        // Note: If there's already a process being responsible, just return an error.
-        // We could technically return 0 if the requesting process was already
-        // set to be responsible for this DisplayConnector, but it services
-        // no good purpose and should be considered a bug if this happens anyway.
-        if (process)
-            return Error::from_errno(EPERM);
-        m_responsible_process = Process::current();
+    case GRAPHICS_IOCTL_SET_RESPONSIBLE:
+        TRY(m_responsible_process.with([](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            // NOTE: If there's already a process being responsible, just return an error.
+            // We could technically return 0 if the requesting process was already
+            // set to be responsible for this DisplayConnector, but it services
+            // no good purpose and should be considered a bug if this happens anyway.
+            if (!process.is_null())
+                return EPERM;
+
+            process = Process::current();
+            return {};
+        }));
+
         return {};
-    }
-    case GRAPHICS_IOCTL_UNSET_RESPONSIBLE: {
-        SpinlockLocker locker(m_responsible_process_lock);
-        auto process = m_responsible_process.strong_ref();
-        if (!process)
-            return Error::from_errno(ESRCH);
-        if (process.ptr() != &Process::current())
-            return Error::from_errno(EPERM);
-        m_responsible_process.clear();
+
+    case GRAPHICS_IOCTL_UNSET_RESPONSIBLE:
+        TRY(m_responsible_process.with([](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            // NOTE: If there's already a process being responsible, just return an error.
+            // We could technically return 0 if the requesting process was already
+            // set to be responsible for this DisplayConnector, but it services
+            // no good purpose and should be considered a bug if this happens anyway.
+            if (process.is_null())
+                return ESRCH;
+
+            if (process.strong_ref() != &Process::current())
+                return EPERM;
+
+            process.clear();
+            return {};
+        }));
+
         return {};
-    }
+
     case GRAPHICS_IOCTL_GET_PROPERTIES: {
         VERIFY(m_shared_framebuffer_vmobject);
         auto user_properties = static_ptr_cast<GraphicsConnectorProperties*>(arg);
