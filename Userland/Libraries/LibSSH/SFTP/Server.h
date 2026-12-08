@@ -100,6 +100,7 @@ private:
     ErrorOr<void> handle_write(FixedMemoryStream& stream);
 
     ErrorOr<void> handle_read_dir(FixedMemoryStream& stream);
+    ErrorOr<void> handle_mkdir(FixedMemoryStream& stream);
 
     ErrorOr<void> read_path_and_reply_fxp_name(FixedMemoryStream& stream, Function<ErrorOr<ByteString>(StringView)>);
     ErrorOr<void> handle_real_path(FixedMemoryStream& stream);
