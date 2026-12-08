@@ -8,6 +8,7 @@
 
 #include <AK/Noncopyable.h>
 #include <AK/Types.h>
+#include <AK/WeakPtr.h>
 #include <Kernel/API/Ioctl.h>
 #include <Kernel/Devices/CharacterDevice.h>
 #include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
@@ -123,8 +124,7 @@ protected:
 private:
     LockRefPtr<Memory::SharedFramebufferVMObject> m_shared_framebuffer_vmobject;
 
-    LockWeakPtr<Process> m_responsible_process;
-    Spinlock<LockRank::None> m_responsible_process_lock {};
+    SpinlockProtected<LockWeakPtr<Process>, LockRank::None> m_responsible_process;
 
     IntrusiveListNode<DisplayConnector, LockRefPtr<DisplayConnector>> m_list_node;
 };
