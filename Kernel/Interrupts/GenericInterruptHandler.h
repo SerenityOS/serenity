@@ -14,11 +14,11 @@
 namespace Kernel {
 
 enum class HandlerType : u8 {
-    IRQHandler = 1,
-    SharedIRQHandler = 2,
-    UnhandledInterruptHandler = 3,
+    IRQHandler,
+    SharedIRQHandler,
+    UnhandledInterruptHandler,
 #if ARCH(X86_64)
-    SpuriousInterruptHandler = 4
+    SpuriousInterruptHandler,
 #endif
 };
 
