@@ -5,6 +5,7 @@
  */
 
 #include <LibCore/System.h>
+#include <LibFileSystem/FileSystem.h>
 #include <LibFileSystem/TempFile.h>
 #include <LibTest/TestCase.h>
 #include <Tests/LibSSH/SFTP/Shared.h>
@@ -99,6 +100,18 @@ ErrorOr<void> run_dir_test(StringView path, u32 expected_children)
     return {};
 }
 
+ErrorOr<ByteBuffer> make_mkdir_packet(u32 id, StringView path, SSH::SFTP::Attributes attributes)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(SSH::SFTP::FXPMessageID::MKDIR));
+    TRY(inner.write_value(NetworkOrdered(id)));
+    TRY(SSH::encode_string(inner, path));
+    TRY(attributes.encode(inner));
+
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
 }
 
 TEST_CASE(basic)
@@ -125,4 +138,38 @@ TEST_CASE(report_failure)
 
     auto open_packet = TRY_OR_FAIL(make_packet(SSH::SFTP::FXPMessageID::OPENDIR, 42, "/tmp/i_do_not_exist"sv));
     TRY_OR_FAIL(server_process_data(server, open_packet));
+}
+
+TEST_CASE(mkdir)
+{
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::OK);
+        });
+
+        auto dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+        auto new_dir_path = ByteString::formatted("{}/new_dir", dir->path());
+        auto mkdir_packet = TRY_OR_FAIL(make_mkdir_packet(42, new_dir_path, SSH::SFTP::Attributes {}));
+        TRY_OR_FAIL(server_process_data(server, mkdir_packet));
+
+        EXPECT(FileSystem::exists(new_dir_path));
+        EXPECT(FileSystem::is_directory(new_dir_path));
+    }
+
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+        });
+        auto mkdir_packet = TRY_OR_FAIL(make_mkdir_packet(42, "/tmp/dir1"sv, SSH::SFTP::Attributes { 1024 }));
+        // FIXME: Add other tests when we start to properly support attributes.
+        EXPECT(server_process_data(server, mkdir_packet).is_error());
+    }
+
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+        });
+        auto mkdir_packet = TRY_OR_FAIL(make_mkdir_packet(42, "/tmp/i_do_not_exist/make_me"sv, SSH::SFTP::Attributes {}));
+        TRY_OR_FAIL(server_process_data(server, mkdir_packet));
+    }
 }

@@ -108,6 +108,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_close(stream);
     case FXPMessageID::READDIR:
         return handle_read_dir(stream);
+    case FXPMessageID::MKDIR:
+        return handle_mkdir(stream);
     case FXPMessageID::REALPATH:
         return handle_real_path(stream);
     case FXPMessageID::READLINK:
@@ -422,6 +424,24 @@ ErrorOr<void> Server::handle_read_dir(FixedMemoryStream& stream)
     }
 
     return {};
+}
+
+// 6.6 Creating and Deleting Directories
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.6
+ErrorOr<void> Server::handle_mkdir(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto path = TRY(decode_string(stream));
+    auto attributes = TRY(Attributes::from_stream(stream));
+
+    if (attributes.size.has_value() || attributes.uid.has_value() || attributes.gid.has_value() || attributes.atim.has_value() || attributes.mtim.has_value()) {
+        // FIXME: Handle these options.
+        return Error::from_string_literal("Received mkdir request with attributes.");
+    }
+
+    if (auto maybe_error = Core::System::mkdir(path, attributes.mode.value_or(0755)); maybe_error.is_error())
+        return send_status_message(id, maybe_error.release_error());
+    return send_status_message(id, FXStatus::OK);
 }
 
 ErrorOr<void> Server::read_path_and_reply_fxp_name(FixedMemoryStream& stream, Function<ErrorOr<ByteString>(StringView)> syscall)
