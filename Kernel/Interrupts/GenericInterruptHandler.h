@@ -24,7 +24,6 @@ enum class HandlerType : u8 {
 
 class GenericInterruptHandler {
 public:
-    static GenericInterruptHandler& from(InterruptNumber interrupt_number);
     virtual ~GenericInterruptHandler()
     {
         VERIFY(!m_registered);
