@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/ANSIStyle.h>
 #include <AK/Assertions.h>
 #include <AK/ByteString.h>
 #include <AK/HashMap.h>
@@ -87,7 +88,6 @@ static bool flag_recursive = false;
 static bool flag_force_newline = false;
 
 static size_t terminal_columns = 0;
-static bool output_is_terminal = false;
 
 static HashMap<uid_t, ByteString> users;
 static HashMap<gid_t, ByteString> groups;
@@ -102,7 +102,6 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     int rc = ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws);
     if (rc == 0) {
         terminal_columns = ws.ws_col;
-        output_is_terminal = true;
     }
 
     is_a_tty = isatty(STDOUT_FILENO);
@@ -141,6 +140,8 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     args_parser.add_option(flag_force_newline, "List one file per line", nullptr, '1');
     args_parser.add_positional_argument(paths, "Directory to list", "path", Core::ArgsParser::Required::No);
     args_parser.parse(arguments);
+
+    ANSIStyle::set_styling_enabled(flag_colorize);
 
     if (flag_print_numeric || flag_hide_group || flag_hide_owner)
         flag_long = true;
@@ -223,13 +224,13 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     return status;
 }
 
-static int print_escaped(StringView name)
+static int print_escaped(StringView name, ANSIStyle name_style)
 {
     int printed = 0;
 
     Utf8View utf8_name(name);
     if (utf8_name.validate()) {
-        out("{}", name);
+        out("{}{}{}", name_style, name, ANSIStyle::Reset);
         return utf8_name.length();
     }
 
@@ -269,34 +270,25 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
         }
     }
 
-    size_t nprinted = 0;
+    ANSIStyle name_style = ANSIStyle::None;
+    if (st.st_mode & S_ISVTX)
+        name_style = ANSIStyle::FgMagenta | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (st.st_mode & S_ISUID)
+        name_style = ANSIStyle::FgRed | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (st.st_mode & S_ISGID)
+        name_style = ANSIStyle::FgYellow | ANSIStyle::Bold | ANSIStyle::Negative;
+    else if (S_ISLNK(st.st_mode))
+        name_style = ANSIStyle::FgCyan | ANSIStyle::Bold;
+    else if (S_ISDIR(st.st_mode))
+        name_style = ANSIStyle::FgBlue | ANSIStyle::Bold;
+    else if (st.st_mode & 0111)
+        name_style = ANSIStyle::FgGreen | ANSIStyle::Bold;
+    else if (S_ISSOCK(st.st_mode))
+        name_style = ANSIStyle::FgMagenta | ANSIStyle::Bold;
+    else if (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode))
+        name_style = ANSIStyle::FgYellow | ANSIStyle::Bold;
 
-    if (!flag_colorize || !output_is_terminal) {
-        nprinted = printf("%s", name.characters());
-    } else {
-        char const* begin_color = "";
-        char const* end_color = "\033[0m";
-
-        if (st.st_mode & S_ISVTX)
-            begin_color = "\033[42;30;1m";
-        else if (st.st_mode & S_ISUID)
-            begin_color = "\033[41;1m";
-        else if (st.st_mode & S_ISGID)
-            begin_color = "\033[43;1m";
-        else if (S_ISLNK(st.st_mode))
-            begin_color = "\033[36;1m";
-        else if (S_ISDIR(st.st_mode))
-            begin_color = "\033[34;1m";
-        else if (st.st_mode & 0111)
-            begin_color = "\033[32;1m";
-        else if (S_ISSOCK(st.st_mode))
-            begin_color = "\033[35;1m";
-        else if (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode))
-            begin_color = "\033[33;1m";
-        printf("%s", begin_color);
-        nprinted = print_escaped(name);
-        printf("%s", end_color);
-    }
+    size_t nprinted = print_escaped(name, name_style);
 
     if (S_ISLNK(st.st_mode)) {
         if (path_for_link_resolution.has_value()) {
@@ -304,7 +296,7 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
             if (link_destination_or_error.is_error()) {
                 warnln("readlink of {} failed: {}", path_for_link_resolution.value(), link_destination_or_error.error());
             } else {
-                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value());
+                nprinted += printf(" -> ") + print_escaped(link_destination_or_error.value(), ANSIStyle::None);
             }
         } else {
             if (has_flag(flag_indicator_style, IndicatorStyle::SymbolicLink))
@@ -331,6 +323,30 @@ static size_t print_name(const struct stat& st, ByteString const& name, Optional
     return nprinted;
 }
 
+static void print_permissions(mode_t permissions, mode_t read_permission, mode_t write_permission, mode_t execute_permission, mode_t special_permission)
+{
+    out("{}", permissions & read_permission ? ANSIStyle::FgYellow : ANSIStyle::FgDefault);
+    out("{}", permissions & read_permission ? 'r' : '-');
+
+    out("{}", permissions & write_permission ? ANSIStyle::FgRed : ANSIStyle::FgDefault);
+    out("{}", permissions & write_permission ? 'w' : '-');
+
+    switch (permissions & special_permission) {
+    case S_ISUID:
+    case S_ISGID:
+        out("{}", ANSIStyle::FgMagenta);
+        out("{}", permissions & execute_permission ? 's' : 'S');
+        return;
+    case S_ISVTX:
+        out("{}", ANSIStyle::FgMagenta);
+        out("{}", permissions & execute_permission ? 't' : 'T');
+        return;
+    }
+
+    out("{}", permissions & execute_permission ? ANSIStyle::FgGreen : ANSIStyle::FgDefault);
+    out("{}", permissions & execute_permission ? 'x' : '-');
+}
+
 static bool print_filesystem_object(ByteString const& path, ByteString const& name, const struct stat& st, Optional<ino_t> raw_inode_number)
 {
     if (flag_show_inode) {
@@ -342,41 +358,29 @@ static bool print_filesystem_object(ByteString const& path, ByteString const& na
             printf("n/a ");
     }
 
-    if (S_ISDIR(st.st_mode))
-        printf("d");
-    else if (S_ISLNK(st.st_mode))
-        printf("l");
-    else if (S_ISBLK(st.st_mode))
-        printf("b");
-    else if (S_ISCHR(st.st_mode))
-        printf("c");
-    else if (S_ISFIFO(st.st_mode))
-        printf("f");
-    else if (S_ISSOCK(st.st_mode))
-        printf("s");
-    else if (S_ISREG(st.st_mode))
-        printf("-");
-    else
-        printf("?");
+    if (S_ISDIR(st.st_mode)) {
+        out("{}d", ANSIStyle::FgBlue);
+    } else if (S_ISLNK(st.st_mode)) {
+        out("{}l", ANSIStyle::FgCyan);
+    } else if (S_ISBLK(st.st_mode)) {
+        out("{}b", ANSIStyle::FgYellow);
+    } else if (S_ISCHR(st.st_mode)) {
+        out("{}c", ANSIStyle::FgYellow);
+    } else if (S_ISFIFO(st.st_mode)) {
+        out("{}f", ANSIStyle::FgYellow);
+    } else if (S_ISSOCK(st.st_mode)) {
+        out("{}s", ANSIStyle::FgMagenta);
+    } else if (S_ISREG(st.st_mode)) {
+        out("-");
+    } else {
+        out("?");
+    }
 
-    printf("%c%c%c%c%c%c%c%c",
-        st.st_mode & S_IRUSR ? 'r' : '-',
-        st.st_mode & S_IWUSR ? 'w' : '-',
-        st.st_mode & S_ISUID
-            ? (st.st_mode & S_IXUSR ? 's' : 'S')
-            : (st.st_mode & S_IXUSR ? 'x' : '-'),
-        st.st_mode & S_IRGRP ? 'r' : '-',
-        st.st_mode & S_IWGRP ? 'w' : '-',
-        st.st_mode & S_ISGID
-            ? (st.st_mode & S_IXGRP ? 's' : 'S')
-            : (st.st_mode & S_IXGRP ? 'x' : '-'),
-        st.st_mode & S_IROTH ? 'r' : '-',
-        st.st_mode & S_IWOTH ? 'w' : '-');
+    print_permissions(st.st_mode, S_IRUSR, S_IWUSR, S_IXUSR, S_ISUID);
+    print_permissions(st.st_mode, S_IRGRP, S_IWGRP, S_IXGRP, S_ISGID);
+    print_permissions(st.st_mode, S_IROTH, S_IWOTH, S_IXOTH, S_ISVTX);
 
-    if (st.st_mode & S_ISVTX)
-        printf("%c", st.st_mode & S_IXOTH ? 't' : 'T');
-    else
-        printf("%c", st.st_mode & S_IXOTH ? 'x' : '-');
+    out("{}", ANSIStyle::Reset);
 
     printf(" %3lu", st.st_nlink);
 
