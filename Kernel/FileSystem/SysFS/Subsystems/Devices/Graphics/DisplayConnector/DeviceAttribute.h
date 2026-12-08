@@ -16,11 +16,7 @@ namespace Kernel {
 class DisplayConnectorAttributeSysFSComponent : public SysFSComponent {
 public:
     enum class Type {
-        MutableModeSettingCapable,
-        DoubleFrameBufferingCapable,
-        FlushSupport,
-        PartialFlushSupport,
-        RefreshRateSupport,
+        Capabilities,
         EDID,
     };
 
@@ -36,7 +32,7 @@ protected:
     ErrorOr<NonnullOwnPtr<KBuffer>> try_to_generate_buffer() const;
     DisplayConnectorAttributeSysFSComponent(DisplayConnectorSysFSDirectory const& device, Type);
     NonnullRefPtr<DisplayConnector> m_device;
-    Type const m_type { Type::MutableModeSettingCapable };
+    Type const m_type { Type::Capabilities };
 };
 
 }
