@@ -133,12 +133,6 @@ ErrorOr<void> DisplayConnector::after_inserting()
     return {};
 }
 
-bool DisplayConnector::console_mode() const
-{
-    VERIFY(m_control_lock.is_locked());
-    return m_console_mode;
-}
-
 void DisplayConnector::enable_console()
 {
     VERIFY(m_control_lock.is_locked());
@@ -377,9 +371,8 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
         SpinlockLocker control_locker(m_control_lock);
-        if (console_mode()) {
+        if (m_console_mode)
             return {};
-        }
 
         auto user_head_vertical_buffer_offset = static_ptr_cast<GraphicsHeadVerticalOffset const*>(arg);
         auto head_vertical_buffer_offset = TRY(copy_typed_from_user(user_head_vertical_buffer_offset));
@@ -404,7 +397,8 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         return copy_to_user(user_head_vertical_buffer_offset, &head_vertical_buffer_offset);
     }
     case GRAPHICS_IOCTL_FLUSH_HEAD_BUFFERS: {
-        if (console_mode())
+        SpinlockLocker control_locker(m_control_lock);
+        if (m_console_mode)
             return {};
         if (!has_flag(m_capabilities, Capabilities::PartialFlushSupport))
             return Error::from_errno(ENOTSUP);
@@ -418,10 +412,9 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
                 FBRect user_dirty_rect;
                 TRY(copy_from_user(&user_dirty_rect, &flush_rects.rects[i]));
                 {
-                    SpinlockLocker control_locker(m_control_lock);
-                    if (console_mode()) {
+                    if (m_console_mode)
                         return {};
-                    }
+
                     TRY(flush_rectangle(flush_rects.buffer_index, user_dirty_rect));
                 }
             }
@@ -433,9 +426,8 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
         MutexLocker locker(m_flushing_lock);
         SpinlockLocker control_locker(m_control_lock);
-        if (console_mode()) {
+        if (m_console_mode)
             return {};
-        }
 
         if (!has_flag(m_capabilities, Capabilities::FlushSupport))
             return Error::from_errno(ENOTSUP);
