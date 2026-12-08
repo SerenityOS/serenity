@@ -106,6 +106,37 @@ ErrorOr<void> run_read_link_test_expecting_failure(StringView input, int error)
     return run_test_expecting_failure(input, error, [](StringView path) { return FileSystem::read_link(path); }, SSH::SFTP::FXPMessageID::READLINK);
 }
 
+ErrorOr<ByteBuffer> make_rename_packet(u32 id, StringView old_path, StringView new_path)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(SSH::SFTP::FXPMessageID::RENAME));
+    TRY(inner.write_value<NetworkOrdered<u32>>(id));
+    TRY(SSH::encode_string(inner, old_path));
+    TRY(SSH::encode_string(inner, new_path));
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
+ErrorOr<void> run_rename_test(StringView old_path, StringView new_path, Optional<SSH::SFTP::FXStatus> expected_status = {})
+{
+    if (!expected_status.has_value())
+        EXPECT(FileSystem::exists(old_path));
+
+    auto callback = [&](Message message) -> ErrorOr<void> {
+        TRY(check_status_message(message, expected_status.value_or(SSH::SFTP::FXStatus::OK)));
+        if (!expected_status.has_value()) {
+            EXPECT(!FileSystem::exists(old_path));
+            EXPECT(FileSystem::exists(new_path));
+        }
+        return {};
+    };
+
+    auto server = make_initialized_server(move(callback));
+
+    auto request = TRY(make_rename_packet(42, old_path, new_path));
+    return server_process_data(server, request);
+}
+
 }
 
 TEST_CASE(real_path)
@@ -151,4 +182,25 @@ TEST_CASE(read_link)
 
     TRY_OR_FAIL(Core::System::mkdir("dir"sv, 0666));
     TRY_OR_FAIL(run_read_link_test_expecting_failure("dir/maybe_file"sv, EACCES));
+}
+
+TEST_CASE(rename)
+{
+    auto dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+    auto file1_path = ByteString::formatted("{}/file1"sv, dir->path());
+    auto file2_path = ByteString::formatted("{}/file2"sv, dir->path());
+    int fd = TRY_OR_FAIL(Core::System::open(file1_path, O_WRONLY | O_CREAT | O_TRUNC));
+    close(fd);
+
+    TRY_OR_FAIL(run_rename_test(file1_path, file2_path));
+    TRY_OR_FAIL(run_rename_test(file1_path, file1_path, SSH::SFTP::FXStatus::NO_SUCH_FILE));
+
+    // SFTP's RENAME fails if the destination exists.
+    TRY_OR_FAIL(run_rename_test(file2_path, file2_path, SSH::SFTP::FXStatus::FAILURE));
+
+    auto dir2 = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+    TRY_OR_FAIL(run_rename_test(dir->path(), ByteString::formatted("{}/dir"sv, dir2->path())));
+
+    // Reverting the rename, TempFile is not confused when deleting trying to delete dir->path().
+    TRY_OR_FAIL(run_rename_test(ByteString::formatted("{}/dir"sv, dir2->path()), dir->path()));
 }

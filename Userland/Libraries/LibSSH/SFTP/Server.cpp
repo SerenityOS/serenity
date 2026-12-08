@@ -112,6 +112,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_real_path(stream);
     case FXPMessageID::READLINK:
         return handle_read_link(stream);
+    case FXPMessageID::RENAME:
+        return handle_rename(stream);
     default:
         dbgln_if(SSH_DEBUG, "Received packet with type: {}", to_underlying(type));
         return Error::from_string_literal("Unknown packet type");
@@ -462,6 +464,28 @@ ErrorOr<void> Server::handle_read_link(FixedMemoryStream& stream)
 ErrorOr<void> Server::handle_real_path(FixedMemoryStream& stream)
 {
     return read_path_and_reply_fxp_name(stream, [](StringView path) { return FileSystem::real_path(path); });
+}
+
+// 6.5 Removing and Renaming Files
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.5
+ErrorOr<void> Server::handle_rename(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto oldpath = TRY(decode_string(stream));
+    auto newpath = TRY(decode_string(stream));
+
+    auto maybe_error = [&] -> ErrorOr<void> {
+        // "It is an error if there already exists a file
+        //  with the name specified by newpath."
+        if (FileSystem::exists(newpath))
+            return Error::from_errno(EEXIST);
+        TRY(Core::System::rename(oldpath, newpath));
+        return {};
+    }();
+
+    if (maybe_error.is_error())
+        return send_status_message(id, maybe_error.release_error());
+    return send_status_message(id, FXStatus::OK);
 }
 
 // 7. Responses from the Server to the Client
