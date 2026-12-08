@@ -137,6 +137,34 @@ ErrorOr<void> run_rename_test(StringView old_path, StringView new_path, Optional
     return server_process_data(server, request);
 }
 
+ErrorOr<ByteBuffer> make_remove_packet(u32 id, StringView path)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(SSH::SFTP::FXPMessageID::REMOVE));
+    TRY(inner.write_value<NetworkOrdered<u32>>(id));
+    TRY(SSH::encode_string(inner, path));
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
+ErrorOr<void> run_remove_test(StringView path, Optional<SSH::SFTP::FXStatus> expected_status = {})
+{
+    if (!expected_status.has_value())
+        EXPECT(FileSystem::exists(path));
+
+    auto callback = [&](Message message) -> ErrorOr<void> {
+        TRY(check_status_message(message, expected_status.value_or(SSH::SFTP::FXStatus::OK)));
+        if (!expected_status.has_value())
+            EXPECT(!FileSystem::exists(path));
+        return {};
+    };
+
+    auto server = make_initialized_server(move(callback));
+
+    auto request = TRY(make_remove_packet(42, path));
+    return server_process_data(server, request);
+}
+
 }
 
 TEST_CASE(real_path)
@@ -203,4 +231,15 @@ TEST_CASE(rename)
 
     // Reverting the rename, TempFile is not confused when deleting trying to delete dir->path().
     TRY_OR_FAIL(run_rename_test(ByteString::formatted("{}/dir"sv, dir2->path()), dir->path()));
+}
+
+TEST_CASE(remove)
+{
+    auto dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+    auto file1_path = ByteString::formatted("{}/file1"sv, dir->path());
+    int fd = TRY_OR_FAIL(Core::System::open(file1_path, O_WRONLY | O_CREAT | O_TRUNC));
+    close(fd);
+
+    TRY_OR_FAIL(run_remove_test(file1_path));
+    TRY_OR_FAIL(run_remove_test(file1_path, SSH::SFTP::FXStatus::NO_SUCH_FILE));
 }

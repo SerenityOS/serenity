@@ -105,6 +105,7 @@ private:
     ErrorOr<void> handle_real_path(FixedMemoryStream& stream);
     ErrorOr<void> handle_read_link(FixedMemoryStream& stream);
 
+    ErrorOr<void> handle_remove(FixedMemoryStream& stream);
     ErrorOr<void> handle_rename(FixedMemoryStream& stream);
 
     ErrorOr<void> send_data(u32, ReadonlyBytes);

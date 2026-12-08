@@ -112,6 +112,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_real_path(stream);
     case FXPMessageID::READLINK:
         return handle_read_link(stream);
+    case FXPMessageID::REMOVE:
+        return handle_remove(stream);
     case FXPMessageID::RENAME:
         return handle_rename(stream);
     default:
@@ -464,6 +466,18 @@ ErrorOr<void> Server::handle_read_link(FixedMemoryStream& stream)
 ErrorOr<void> Server::handle_real_path(FixedMemoryStream& stream)
 {
     return read_path_and_reply_fxp_name(stream, [](StringView path) { return FileSystem::real_path(path); });
+}
+
+// 6.5 Removing and Renaming Files
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.5
+ErrorOr<void> Server::handle_remove(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto path = TRY(decode_string(stream));
+
+    if (auto maybe_error = Core::System::unlink(path); maybe_error.is_error())
+        return send_status_message(id, maybe_error.release_error());
+    return send_status_message(id, FXStatus::OK);
 }
 
 // 6.5 Removing and Renaming Files
