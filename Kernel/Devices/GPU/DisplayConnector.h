@@ -47,7 +47,7 @@ public:
     };
     AK_ENUM_BITWISE_FRIEND_OPERATORS(Capabilities);
 
-    ErrorOr<ByteBuffer> get_edid() const;
+    ByteBuffer const& edid() const { return m_edid_bytes; }
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) = 0;
     virtual ErrorOr<void> set_safe_mode_setting() = 0;
