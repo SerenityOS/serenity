@@ -311,17 +311,8 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         {
             SpinlockLocker control_locker(m_control_lock);
             head_mode_setting.horizontal_stride = m_current_mode_setting.horizontal_stride;
-            head_mode_setting.pixel_clock_in_khz = m_current_mode_setting.pixel_clock_in_khz;
             head_mode_setting.horizontal_active = m_current_mode_setting.horizontal_active;
-            head_mode_setting.horizontal_front_porch_pixels = m_current_mode_setting.horizontal_front_porch_pixels;
-            head_mode_setting.horizontal_sync_time_pixels = m_current_mode_setting.horizontal_sync_time_pixels;
-            head_mode_setting.horizontal_blank_pixels = m_current_mode_setting.horizontal_blank_pixels;
             head_mode_setting.vertical_active = m_current_mode_setting.vertical_active;
-            head_mode_setting.vertical_front_porch_lines = m_current_mode_setting.vertical_front_porch_lines;
-            head_mode_setting.vertical_sync_time_lines = m_current_mode_setting.vertical_sync_time_lines;
-            head_mode_setting.vertical_blank_lines = m_current_mode_setting.vertical_blank_lines;
-            head_mode_setting.horizontal_offset = m_current_mode_setting.horizontal_offset;
-            head_mode_setting.vertical_offset = m_current_mode_setting.vertical_offset;
         }
         return copy_to_user(user_head_mode_setting, &head_mode_setting);
     }
@@ -331,43 +322,16 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
 
         if (head_mode_setting.horizontal_stride < 0)
             return Error::from_errno(EINVAL);
-        if (head_mode_setting.pixel_clock_in_khz < 0)
-            return Error::from_errno(EINVAL);
         if (head_mode_setting.horizontal_active < 0)
             return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_front_porch_pixels < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_sync_time_pixels < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_blank_pixels < 0)
-            return Error::from_errno(EINVAL);
         if (head_mode_setting.vertical_active < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_front_porch_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_sync_time_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_blank_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_offset < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_offset < 0)
             return Error::from_errno(EINVAL);
         {
             SpinlockLocker control_locker(m_control_lock);
             ModeSetting requested_mode_setting;
             requested_mode_setting.horizontal_stride = 0;
-            requested_mode_setting.pixel_clock_in_khz = head_mode_setting.pixel_clock_in_khz;
             requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
-            requested_mode_setting.horizontal_front_porch_pixels = head_mode_setting.horizontal_front_porch_pixels;
-            requested_mode_setting.horizontal_sync_time_pixels = head_mode_setting.horizontal_sync_time_pixels;
-            requested_mode_setting.horizontal_blank_pixels = head_mode_setting.horizontal_blank_pixels;
             requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
-            requested_mode_setting.vertical_front_porch_lines = head_mode_setting.vertical_front_porch_lines;
-            requested_mode_setting.vertical_sync_time_lines = head_mode_setting.vertical_sync_time_lines;
-            requested_mode_setting.vertical_blank_lines = head_mode_setting.vertical_blank_lines;
-            requested_mode_setting.horizontal_offset = head_mode_setting.horizontal_offset;
-            requested_mode_setting.vertical_offset = head_mode_setting.vertical_offset;
 
             TRY(set_mode_setting(requested_mode_setting));
         }
