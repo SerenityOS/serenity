@@ -120,6 +120,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_remove(stream);
     case FXPMessageID::RENAME:
         return handle_rename(stream);
+    case FXPMessageID::SYMLINK:
+        return handle_symlink(stream);
     default:
         dbgln_if(SSH_DEBUG, "Received packet with type: {}", to_underlying(type));
         return Error::from_string_literal("Unknown packet type");
@@ -532,6 +534,24 @@ ErrorOr<void> Server::handle_rename(FixedMemoryStream& stream)
     }();
 
     if (maybe_error.is_error())
+        return send_status_message(id, maybe_error.release_error());
+    return send_status_message(id, FXStatus::OK);
+}
+
+// 6.10 Dealing with Symbolic links
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.10
+ErrorOr<void> Server::handle_symlink(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto spec_linkpath = TRY(decode_string(stream));
+    auto spec_targetpath = TRY(decode_string(stream));
+
+    // SHENANIGANS: Some implementations (e.g. OpenSSH) got the argument order wrong,
+    //              to be compatible with them, we also invert the arguments.
+    auto& targetpath = spec_linkpath;
+    auto& linkpath = spec_targetpath;
+
+    if (auto maybe_error = Core::System::symlink(targetpath, linkpath); maybe_error.is_error())
         return send_status_message(id, maybe_error.release_error());
     return send_status_message(id, FXStatus::OK);
 }

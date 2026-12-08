@@ -109,6 +109,7 @@ private:
 
     ErrorOr<void> handle_remove(FixedMemoryStream& stream);
     ErrorOr<void> handle_rename(FixedMemoryStream& stream);
+    ErrorOr<void> handle_symlink(FixedMemoryStream& stream);
 
     ErrorOr<void> send_data(u32, ReadonlyBytes);
     ErrorOr<void> send_status_message(u32, FXStatus);

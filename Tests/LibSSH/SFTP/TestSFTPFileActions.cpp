@@ -165,6 +165,40 @@ ErrorOr<void> run_remove_test(StringView path, Optional<SSH::SFTP::FXStatus> exp
     return server_process_data(server, request);
 }
 
+ErrorOr<ByteBuffer> make_symlink_packet(u32 id, StringView target_path, StringView link_path)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(SSH::SFTP::FXPMessageID::SYMLINK));
+    TRY(inner.write_value<NetworkOrdered<u32>>(id));
+    TRY(SSH::encode_string(inner, target_path));
+    TRY(SSH::encode_string(inner, link_path));
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
+ErrorOr<void> run_symlink_test(StringView target_path, StringView link_path, Optional<SSH::SFTP::FXStatus> expected_status = {})
+{
+    if (!expected_status.has_value()) {
+        EXPECT(FileSystem::exists(target_path));
+        EXPECT(!FileSystem::exists(link_path));
+    }
+
+    auto callback = [&](Message message) -> ErrorOr<void> {
+        TRY(check_status_message(message, expected_status.value_or(SSH::SFTP::FXStatus::OK)));
+        if (!expected_status.has_value()) {
+            EXPECT(FileSystem::exists(link_path));
+            EXPECT(FileSystem::is_link(link_path));
+            EXPECT_EQ(TRY(FileSystem::read_link(link_path)), target_path);
+        }
+        return {};
+    };
+
+    auto server = make_initialized_server(move(callback));
+
+    auto request = TRY(make_symlink_packet(42, target_path, link_path));
+    return server_process_data(server, request);
+}
+
 }
 
 TEST_CASE(real_path)
@@ -242,4 +276,16 @@ TEST_CASE(remove)
 
     TRY_OR_FAIL(run_remove_test(file1_path));
     TRY_OR_FAIL(run_remove_test(file1_path, SSH::SFTP::FXStatus::NO_SUCH_FILE));
+}
+
+TEST_CASE(symlink)
+{
+    auto dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+    auto file_path = ByteString::formatted("{}/file1"sv, dir->path());
+    auto link_path = ByteString::formatted("{}/link"sv, dir->path());
+    int fd = TRY_OR_FAIL(Core::System::open(file_path, O_WRONLY | O_CREAT | O_TRUNC));
+    close(fd);
+
+    TRY_OR_FAIL(run_symlink_test(file_path, link_path));
+    TRY_OR_FAIL(run_symlink_test(file_path, link_path, SSH::SFTP::FXStatus::FAILURE));
 }
