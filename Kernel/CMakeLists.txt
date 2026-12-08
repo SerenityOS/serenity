@@ -246,7 +246,6 @@ set(KERNEL_SOURCES
     Interrupts/IRQHandler.cpp
     Interrupts/PCIIRQHandler.cpp
     Interrupts/SharedIRQHandler.cpp
-    Interrupts/UnhandledInterruptHandler.cpp
     KSyms.cpp
     Memory/AddressSpace.cpp
     Memory/AnonymousVMObject.cpp
