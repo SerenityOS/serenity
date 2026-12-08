@@ -326,13 +326,14 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
             return Error::from_errno(EINVAL);
         if (head_mode_setting.vertical_active < 0)
             return Error::from_errno(EINVAL);
+
+        ModeSetting requested_mode_setting;
+        requested_mode_setting.horizontal_stride = 0;
+        requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
+        requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
+
         {
             SpinlockLocker control_locker(m_control_lock);
-            ModeSetting requested_mode_setting;
-            requested_mode_setting.horizontal_stride = 0;
-            requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
-            requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
-
             TRY(set_mode_setting(requested_mode_setting));
         }
         return {};
@@ -347,17 +348,16 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     case GRAPHICS_IOCTL_SET_HEAD_VERTICAL_OFFSET_BUFFER: {
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
+        auto user_head_vertical_buffer_offset = static_ptr_cast<GraphicsHeadVerticalOffset const*>(arg);
+        auto head_vertical_buffer_offset = TRY(copy_typed_from_user(user_head_vertical_buffer_offset));
+        if (head_vertical_buffer_offset.offsetted < 0 || head_vertical_buffer_offset.offsetted > 1)
+            return Error::from_errno(EINVAL);
+
         SpinlockLocker control_locker(m_control_lock);
         if (m_console_mode)
             return {};
 
-        auto user_head_vertical_buffer_offset = static_ptr_cast<GraphicsHeadVerticalOffset const*>(arg);
-        auto head_vertical_buffer_offset = TRY(copy_typed_from_user(user_head_vertical_buffer_offset));
-
-        SpinlockLocker locker(m_modeset_lock);
-
-        if (head_vertical_buffer_offset.offsetted < 0 || head_vertical_buffer_offset.offsetted > 1)
-            return Error::from_errno(EINVAL);
+        SpinlockLocker modeset_locker(m_modeset_lock);
         TRY(set_y_offset(head_vertical_buffer_offset.offsetted == 0 ? 0 : m_current_mode_setting.vertical_active));
         if (head_vertical_buffer_offset.offsetted == 0)
             m_vertical_offsetted = false;
@@ -374,16 +374,19 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         return copy_to_user(user_head_vertical_buffer_offset, &head_vertical_buffer_offset);
     }
     case GRAPHICS_IOCTL_FLUSH_HEAD_BUFFERS: {
-        SpinlockLocker control_locker(m_control_lock);
-        if (m_console_mode)
-            return {};
         if (!has_flag(m_capabilities, Capabilities::PartialFlushSupport))
             return Error::from_errno(ENOTSUP);
-        MutexLocker locker(m_flushing_lock);
+
         auto user_flush_rects = static_ptr_cast<FBFlushRects const*>(arg);
         auto flush_rects = TRY(copy_typed_from_user(user_flush_rects));
         if (Checked<unsigned>::multiplication_would_overflow(flush_rects.count, sizeof(FBRect)))
             return Error::from_errno(EFAULT);
+
+        SpinlockLocker control_locker(m_control_lock);
+        if (m_console_mode)
+            return {};
+
+        MutexLocker locker(m_flushing_lock);
         if (flush_rects.count > 0) {
             for (unsigned i = 0; i < flush_rects.count; i++) {
                 FBRect user_dirty_rect;
@@ -401,14 +404,14 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     case GRAPHICS_IOCTL_FLUSH_HEAD: {
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
-        MutexLocker locker(m_flushing_lock);
+        if (!has_flag(m_capabilities, Capabilities::FlushSupport))
+            return Error::from_errno(ENOTSUP);
+
         SpinlockLocker control_locker(m_control_lock);
         if (m_console_mode)
             return {};
 
-        if (!has_flag(m_capabilities, Capabilities::FlushSupport))
-            return Error::from_errno(ENOTSUP);
-
+        MutexLocker locker(m_flushing_lock);
         TRY(flush_first_surface());
         return {};
     }
