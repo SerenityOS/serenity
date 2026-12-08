@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <AK/Noncopyable.h>
 #include <AK/Types.h>
 #include <Kernel/API/Ioctl.h>
 #include <Kernel/Devices/CharacterDevice.h>
@@ -21,6 +22,9 @@ class GraphicsManagement;
 class DisplayConnector : public CharacterDevice {
     friend class GraphicsManagement;
     friend class Device;
+
+    AK_MAKE_NONCOPYABLE(DisplayConnector);
+    AK_MAKE_NONMOVABLE(DisplayConnector);
 
 public:
     enum class DisplayMode {
@@ -98,10 +102,6 @@ private:
     virtual ErrorOr<VMObjectAndMemoryType> vmobject_and_memory_type_for_mmap(OpenFileDescription&, Memory::VirtualRange const&, u64&, bool) override final;
     virtual ErrorOr<void> ioctl(OpenFileDescription&, unsigned request, Userspace<void*> arg) override final;
     virtual StringView class_name() const override final { return "DisplayConnector"sv; }
-
-    DisplayConnector& operator=(DisplayConnector const&) = delete;
-    DisplayConnector& operator=(DisplayConnector&&) = delete;
-    DisplayConnector(DisplayConnector&&) = delete;
 
     virtual void will_be_destroyed() override;
     virtual ErrorOr<void> after_inserting() override;
