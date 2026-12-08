@@ -16,7 +16,6 @@ namespace Kernel {
 enum class HandlerType : u8 {
     IRQHandler,
     SharedIRQHandler,
-    UnhandledInterruptHandler,
 #if ARCH(X86_64)
     SpuriousInterruptHandler,
 #endif

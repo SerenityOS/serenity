@@ -22,7 +22,7 @@ namespace Kernel {
 class GenericInterruptHandler;
 
 void set_interrupt_reserved(InterruptNumber, bool);
-GenericInterruptHandler& get_interrupt_handler(InterruptNumber);
+GenericInterruptHandler* get_interrupt_handler(InterruptNumber);
 void register_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
 void unregister_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
 ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs);
