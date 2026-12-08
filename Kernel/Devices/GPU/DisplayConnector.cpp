@@ -197,11 +197,6 @@ ModeSetting DisplayConnector::current_mode_setting() const
     return m_current_mode_setting;
 }
 
-ErrorOr<ByteBuffer> DisplayConnector::get_edid() const
-{
-    return m_edid_bytes.clone();
-}
-
 struct GraphicsIOCtlChecker {
     unsigned ioctl_number;
     StringView name;

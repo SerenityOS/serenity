@@ -62,10 +62,9 @@ ErrorOr<NonnullOwnPtr<KBuffer>> DisplayConnectorAttributeSysFSComponent::try_to_
         TRY(object.finish());
         return builder.build().release_nonnull();
     }
-    case Type::EDID: {
-        auto edid_buffer = TRY(m_device->get_edid());
-        return KBuffer::try_create_with_bytes("SysFS DisplayConnectorAttributeSysFSComponent EDID buffer"sv, edid_buffer.bytes());
-    }
+    case Type::EDID:
+        return KBuffer::try_create_with_bytes("SysFS DisplayConnectorAttributeSysFSComponent EDID buffer"sv, m_device->edid().bytes());
+
     default:
         VERIFY_NOT_REACHED();
     }
