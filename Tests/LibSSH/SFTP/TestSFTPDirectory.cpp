@@ -173,3 +173,28 @@ TEST_CASE(mkdir)
         TRY_OR_FAIL(server_process_data(server, mkdir_packet));
     }
 }
+
+TEST_CASE(rmdir)
+{
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+        });
+        auto rmdir_packet = TRY_OR_FAIL(make_packet(SSH::SFTP::FXPMessageID::RMDIR, 42, "/tmp/i_do_not_exist/remove_me"sv));
+        TRY_OR_FAIL(server_process_data(server, rmdir_packet));
+    }
+
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::OK);
+        });
+
+        auto dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
+        auto new_dir_path = ByteString::formatted("{}/new_dir", dir->path());
+        TRY_OR_FAIL(Core::System::mkdir(new_dir_path, 0755));
+        auto rmdir_packet = TRY_OR_FAIL(make_packet(SSH::SFTP::FXPMessageID::RMDIR, 42, new_dir_path));
+        TRY_OR_FAIL(server_process_data(server, rmdir_packet));
+
+        EXPECT(!FileSystem::exists(new_dir_path));
+    }
+}

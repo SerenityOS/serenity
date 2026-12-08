@@ -110,6 +110,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_read_dir(stream);
     case FXPMessageID::MKDIR:
         return handle_mkdir(stream);
+    case FXPMessageID::RMDIR:
+        return handle_rmdir(stream);
     case FXPMessageID::REALPATH:
         return handle_real_path(stream);
     case FXPMessageID::READLINK:
@@ -440,6 +442,18 @@ ErrorOr<void> Server::handle_mkdir(FixedMemoryStream& stream)
     }
 
     if (auto maybe_error = Core::System::mkdir(path, attributes.mode.value_or(0755)); maybe_error.is_error())
+        return send_status_message(id, maybe_error.release_error());
+    return send_status_message(id, FXStatus::OK);
+}
+
+// 6.6 Creating and Deleting Directories
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-6.6
+ErrorOr<void> Server::handle_rmdir(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto path = TRY(decode_string(stream));
+
+    if (auto maybe_error = Core::System::rmdir(path); maybe_error.is_error())
         return send_status_message(id, maybe_error.release_error());
     return send_status_message(id, FXStatus::OK);
 }
