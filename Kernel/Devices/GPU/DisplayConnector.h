@@ -33,7 +33,6 @@ public:
         Console,
     };
 
-public:
     virtual ~DisplayConnector() = default;
 
     enum class Capabilities {
@@ -73,7 +72,7 @@ protected:
     virtual ErrorOr<void> flush_first_surface() { return ENOTSUP; }
     virtual ErrorOr<void> flush_rectangle([[maybe_unused]] size_t buffer_index, [[maybe_unused]] FBRect const& rect) { return ENOTSUP; }
 
-    mutable Spinlock<LockRank::None> m_control_lock {};
+    mutable Spinlock<LockRank::None> m_control_lock;
     mutable Mutex m_flushing_lock;
 
     Capabilities m_capabilities {};
@@ -84,11 +83,14 @@ protected:
 
     bool m_vertical_offsetted { false };
 
-    mutable Spinlock<LockRank::None> m_modeset_lock {};
+    mutable Spinlock<LockRank::None> m_modeset_lock;
     ModeSetting m_current_mode_setting {};
 
     Optional<EDID::Parser> m_edid_parser;
     ByteBuffer m_edid_bytes;
+
+    Optional<PhysicalAddress> const m_framebuffer_address;
+    size_t m_framebuffer_resource_size;
 
     u8* framebuffer_data() { return m_framebuffer_data; }
 
@@ -117,11 +119,6 @@ private:
     Memory::MemoryType m_memory_type { Memory::MemoryType::NonCacheable };
     bool const m_framebuffer_at_arbitrary_physical_range { false };
 
-protected:
-    Optional<PhysicalAddress> const m_framebuffer_address;
-    size_t m_framebuffer_resource_size;
-
-private:
     LockRefPtr<Memory::SharedFramebufferVMObject> m_shared_framebuffer_vmobject;
 
     SpinlockProtected<LockWeakPtr<Process>, LockRank::None> m_responsible_process;
