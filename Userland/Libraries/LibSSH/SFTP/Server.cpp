@@ -193,18 +193,26 @@ ErrorOr<void> Server::handle_setstat(FixedMemoryStream& stream, StatType type)
             if (type == StatType::FStat)
                 TRY(Core::System::ftruncate(*maybe_fd, *attr.size));
             else
-                dbgln("FIXME: FSETSTAT should set file size");
+                TRY(Core::System::truncate(path_or_handle, *attr.size));
         }
-        if (attr.uid.has_value()) {
-            VERIFY(attr.gid.has_value());
-            dbgln("FIXME: FSETSTAT should set user/group");
+        if (attr.uid.has_value() || attr.gid.has_value()) {
+            if (type == StatType::FStat)
+                TRY(Core::System::fchown(*maybe_fd, attr.uid.value_or(-1), attr.gid.value_or(-1)));
+            else
+                TRY(Core::System::chown(path_or_handle, attr.uid.value_or(-1), attr.gid.value_or(-1)));
         }
         if (attr.mode.has_value()) {
-            dbgln("FIXME: FSETSTAT should set mode");
+            if (type == StatType::FStat)
+                TRY(Core::System::fchmod(*maybe_fd, *attr.mode));
+            else
+                TRY(Core::System::chmod(path_or_handle, *attr.mode));
         }
         if (attr.atim.has_value()) {
             VERIFY(attr.mtim.has_value());
-            dbgln("FIXME: FSETSTAT should set atim/mtim");
+            if (type == StatType::FStat)
+                dbgln("FIXME: FSETSTAT should set atim/mtim"); // Serenity lacks futimens or equivalent.
+            else
+                TRY(Core::System::utime(path_or_handle, utimbuf { *attr.atim, *attr.mtim }));
         }
         return {};
     }();

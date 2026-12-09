@@ -108,6 +108,95 @@ ErrorOr<void> run_for_path_with_expected_stat_failure(StringView path, SSH::SFTP
     return {};
 }
 
+ErrorOr<ByteBuffer> make_setstat_packet(SSH::SFTP::FXPMessageID packet_type, StringView path, SSH::SFTP::Attributes attributes)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(packet_type));
+    TRY(inner.write_value<NetworkOrdered<u32>>(42));
+    TRY(SSH::encode_string(inner, path));
+    TRY(attributes.encode(inner));
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
+ErrorOr<void> run_setstat_for_path(StringView path, SSH::SFTP::Attributes attributes, Optional<SSH::SFTP::FXStatus> expected_status = {})
+{
+    auto maybe_original_stat = Core::System::stat(path);
+    auto reset_stat = [&] -> ErrorOr<void> {
+        auto const& original_stat = maybe_original_stat.value();
+        TRY(Core::System::truncate(path, original_stat.st_size));
+        TRY(Core::System::chmod(path, original_stat.st_mode));
+        Array times = {
+#ifdef AK_OS_MACOS
+            original_stat.st_atimespec,
+            original_stat.st_mtimespec,
+#else
+            original_stat.st_atim,
+            original_stat.st_mtim,
+#endif
+        };
+        TRY(Core::System::utimensat(AT_FDCWD, path, times.data(), 0));
+        return {};
+    };
+
+    auto compare_stat = [&](bool support_time = true) -> ErrorOr<void> {
+        auto st = TRY(Core::System::stat(path));
+        if (attributes.size.has_value())
+            EXPECT_EQ(static_cast<u64>(st.st_size), *attributes.size);
+        if (attributes.uid.has_value())
+            EXPECT_EQ(st.st_uid, *attributes.uid);
+        if (attributes.gid.has_value())
+            EXPECT_EQ(st.st_gid, *attributes.gid);
+        if (attributes.mode.has_value())
+            EXPECT_EQ(st.st_mode & 0777u, *attributes.mode);
+        if (support_time && attributes.atim.has_value())
+            EXPECT_EQ(st.st_atime, *attributes.atim);
+        if (support_time && attributes.mtim.has_value())
+            EXPECT_EQ(st.st_mtime, *attributes.mtim);
+        return {};
+    };
+
+    // Test SETSTAT
+    auto server = make_initialized_server([&](Message message) -> ErrorOr<void> {
+        return check_status_message(message, expected_status.value_or(SSH::SFTP::FXStatus::OK));
+    });
+    auto packet = TRY(make_setstat_packet(SSH::SFTP::FXPMessageID::SETSTAT, path, attributes));
+    TRY(server_process_data(server, packet));
+
+    if (!expected_status.has_value()) {
+        TRY(compare_stat());
+        TRY(reset_stat());
+    }
+
+    // Test FSETSTAT
+    if (!expected_status.has_value()) {
+        ByteBuffer handle;
+
+        server = make_initialized_server([&](Message message) -> ErrorOr<void> {
+            FixedMemoryStream stream { message.payload };
+            if (handle.is_empty()) {
+                EXPECT_EQ(message.type, SSH::SFTP::FXPMessageID::HANDLE);
+                TRY(stream.read_value<NetworkOrdered<u32>>());
+                handle = TRY(SSH::decode_string(stream));
+                return {};
+            }
+
+            return check_status_message(message, SSH::SFTP::FXStatus::OK);
+        });
+        auto open_packet = TRY(make_open_packet(path, 42));
+        TRY(server_process_data(server, open_packet));
+
+        auto set_stat_packet = TRY(make_setstat_packet(SSH::SFTP::FXPMessageID::FSETSTAT, handle, attributes));
+        TRY(server_process_data(server, set_stat_packet));
+
+        // FIXME: Remove this bool parameter when we support setting time on file descriptors.
+        TRY(compare_stat(false));
+        TRY(reset_stat());
+    }
+
+    return {};
+}
+
 }
 
 TEST_CASE(basic)
@@ -153,11 +242,22 @@ TEST_CASE(symlink)
 TEST_CASE(no_permission)
 {
     auto tmp_dir = TRY_OR_FAIL(FileSystem::TempFile::create_temp_directory());
-    // The directory is created with 0700, remove the executable bit to make inner files inaccessible.
+    // The directory is created with 0600, remove the executable bit to make inner files inaccessible.
     TRY_OR_FAIL(Core::System::chmod(tmp_dir->path(), 0600));
 
     auto unauthorized_path = ByteString::formatted("{}/i/dont/exist", tmp_dir->path());
 
     TRY_OR_FAIL(run_for_path_impl(unauthorized_path, StatType::LStat, SSH::SFTP::FXStatus::PERMISSION_DENIED));
     TRY_OR_FAIL(run_for_path_impl(unauthorized_path, StatType::Stat, SSH::SFTP::FXStatus::PERMISSION_DENIED));
+}
+
+TEST_CASE(set_stat)
+{
+    auto tmp_file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
+    TRY_OR_FAIL(run_setstat_for_path(tmp_file->path(), SSH::SFTP::Attributes { .size = 10 }));
+    TRY_OR_FAIL(run_setstat_for_path(tmp_file->path(), SSH::SFTP::Attributes { .uid = getuid(), .gid = getgid() }));
+    TRY_OR_FAIL(run_setstat_for_path(tmp_file->path(), SSH::SFTP::Attributes { .mode = 0666 }));
+    TRY_OR_FAIL(run_setstat_for_path(tmp_file->path(), SSH::SFTP::Attributes { .atim = 0xCAFE, .mtim = 0xCAFECAFE }));
+
+    TRY_OR_FAIL(run_setstat_for_path("/i/dont/exist"sv, { .size = 10 }, SSH::SFTP::FXStatus::NO_SUCH_FILE));
 }
