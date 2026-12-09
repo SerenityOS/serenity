@@ -209,17 +209,8 @@ ErrorOr<void> Server::handle_setstat(FixedMemoryStream& stream, StatType type)
         return {};
     }();
 
-    if (maybe_error.is_error()) {
-        auto const& error = maybe_error.error();
-        VERIFY(error.is_errno());
-        if (error.code() == ENOENT)
-            TRY(send_status_message(id, FXStatus::NO_SUCH_FILE));
-        else if (error.code() == EACCES)
-            TRY(send_status_message(id, FXStatus::PERMISSION_DENIED));
-        else
-            TRY(send_status_message(id, FXStatus::FAILURE));
-        return {};
-    }
+    if (maybe_error.is_error())
+        return send_status_message(id, maybe_error.error());
 
     TRY(send_status_message(id, FXStatus::OK));
     return {};
