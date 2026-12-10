@@ -1147,7 +1147,7 @@ DispatchSignalResult Thread::dispatch_signal(u8 signal)
 
     auto result = setup_stack(regs);
     if (result.is_error()) {
-        dbgln("Invalid stack pointer: {}", regs.userspace_sp());
+        dbgln("Invalid stack pointer: {:p}", regs.userspace_sp());
         process.set_should_generate_coredump(true);
         process.for_each_thread([](auto& thread) {
             thread.set_dump_backtrace_on_finalization();
