@@ -26,7 +26,7 @@ extern "C" void enter_trap(TrapFrame* trap)
 extern "C" void exit_trap(TrapFrame* trap)
 {
     InterruptDisabler disable;
-    return Processor::current().exit_trap(*trap);
+    Processor::current().exit_trap(*trap);
 }
 
 }
