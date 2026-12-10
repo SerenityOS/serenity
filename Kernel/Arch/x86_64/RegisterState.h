@@ -74,6 +74,11 @@ struct [[gnu::packed]] RegisterState {
     {
         return ((cs & 3) != 0) ? ExecutionMode::User : ExecutionMode::Kernel;
     }
+
+    bool were_interrupts_enabled() const
+    {
+        return (rflags >> 9) & 1;
+    }
 };
 
 #define REGISTER_STATE_SIZE (22 * 8)
