@@ -497,7 +497,7 @@ UNMAP_AFTER_INIT void initialize_interrupts()
     s_idtr.limit = 256 * sizeof(IDTEntry) - 1;
 
     register_interrupt_handler(0x00, divide_error_asm_entry);
-    register_user_callable_interrupt_handler(0x01, debug_asm_entry);
+    register_interrupt_handler(0x01, debug_asm_entry);
     register_interrupt_handler(0x02, _exception2);
     register_user_callable_interrupt_handler(0x03, breakpoint_asm_entry);
     register_interrupt_handler(0x04, _exception4);
