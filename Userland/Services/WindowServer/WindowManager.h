@@ -33,6 +33,9 @@ namespace WindowServer {
 int const double_click_speed_max = 900;
 int const double_click_speed_min = 100;
 
+int const key_repeat_delay_min = 5;
+int const key_repeat_delay_max = 5000;
+
 extern RefPtr<Core::ConfigFile> g_config;
 
 class Screen;
