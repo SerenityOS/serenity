@@ -20,6 +20,7 @@ set(TEST_SOURCES
     TestMemmem.cpp
     TestMkDir.cpp
     TestPthreadCancel.cpp
+    TestPthreadCreate.cpp
     TestPthreadCleanup.cpp
     TestPThreadPriority.cpp
     TestPthreadSpinLocks.cpp
