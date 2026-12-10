@@ -340,7 +340,7 @@ public:
     {
         if (count == 0)
             return;
-        VERIFY((size() + count) <= capacity());
+        VERIFY(count <= capacity() - size());
         TypedTransfer<StorageType>::copy(slot(m_size), values, count);
         m_size += count;
     }

@@ -9,6 +9,21 @@
 #include <AK/ByteBuffer.h>
 #include <AK/Vector.h>
 
+TEST_CASE(bounds_checks_do_not_overflow)
+{
+    auto buffer = MUST(ByteBuffer::create_uninitialized(16));
+
+    EXPECT_CRASH("slice with wrapped end", [&] {
+        (void)buffer.slice(SIZE_MAX, 1);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+    EXPECT_CRASH("overwrite with wrapped end", [&] {
+        u8 value = 0;
+        buffer.overwrite(SIZE_MAX, &value, 1);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+}
+
 TEST_CASE(equality_operator)
 {
     ByteBuffer a = ByteBuffer::copy("Hello, world", 7).release_value();
