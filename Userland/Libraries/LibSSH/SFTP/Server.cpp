@@ -75,6 +75,12 @@ ErrorOr<void> Server::send_version_message()
     // Protocol version
     TRY(stream.write_value<NetworkOrdered<u32>>(3));
 
+    // Extensions
+
+    // https://www.sftp.net/spec/openssh-sftp-extensions.txt
+    TRY(encode_string(stream, "statvfs@openssh.com"sv));
+    TRY(encode_string(stream, "2"sv));
+
     auto packet = TRY(stream.read_until_eof());
 
     TRY(write_packet(packet));
@@ -122,6 +128,8 @@ ErrorOr<void> Server::handle_packet(FixedMemoryStream& stream)
         return handle_rename(stream);
     case FXPMessageID::SYMLINK:
         return handle_symlink(stream);
+    case FXPMessageID::EXTENDED:
+        return handle_extended(stream);
     default:
         dbgln_if(SSH_DEBUG, "Received packet with type: {}", to_underlying(type));
         return Error::from_string_literal("Unknown packet type");
@@ -660,6 +668,62 @@ ErrorOr<void> Server::handle_write(FixedMemoryStream& stream)
 
     TRY(send_status_message(id, FXStatus::OK));
 
+    return {};
+}
+
+// 8. Vendor-Specific Extensions
+// https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02#section-8
+ErrorOr<void> Server::handle_extended(FixedMemoryStream& stream)
+{
+    u32 id = TRY(stream.read_value<NetworkOrdered<u32>>());
+    auto extended_request = TRY(decode_string(stream));
+    auto request_view = StringView { extended_request };
+
+    if (request_view == "statvfs@openssh.com"sv)
+        return handle_extended_statvfs(stream, id);
+
+    return send_status_message(id, FXStatus::FAILURE);
+}
+
+// 3.4. sftp: Extension requests "statvfs@openssh.com" and "fstatvfs@openssh.com"
+// https://www.sftp.net/spec/openssh-sftp-extensions.txt
+static ErrorOr<ByteBuffer> make_extended_reply_statvfs_packet(u32 id, struct statvfs const& st)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(FXPMessageID::EXTENDED_REPLY));
+    TRY(inner.write_value<NetworkOrdered<u32>>(id));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_bsize));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_frsize));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_blocks));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_bfree));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_bavail));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_files));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_ffree));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_favail));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_fsid));
+    // "#define SSH_FXE_STATVFS_ST_RDONLY	0x1	/* read-only */
+    //  #define SSH_FXE_STATVFS_ST_NOSUID	0x2	/* no setuid */"
+    u64 ssh_flag = (st.f_flag & ST_RDONLY ? 0x1u : 0u) | (st.f_flag & ST_NOSUID ? 0x2u : 0u);
+    TRY(inner.write_value<NetworkOrdered<u64>>(ssh_flag));
+    TRY(inner.write_value<NetworkOrdered<u64>>(st.f_namemax));
+
+    return inner.read_until_eof();
+}
+
+// 3.4. sftp: Extension requests "statvfs@openssh.com" and "fstatvfs@openssh.com"
+// https://www.sftp.net/spec/openssh-sftp-extensions.txt
+ErrorOr<void> Server::handle_extended_statvfs(FixedMemoryStream& stream, u32 id)
+{
+    // "These requests correspond to the statvfs and fstatvfs POSIX system interfaces."
+    auto path = TRY(decode_string(stream));
+
+    auto result_or_error = Core::System::statvfs(path);
+
+    if (result_or_error.is_error())
+        return send_status_message(id, result_or_error.error());
+
+    auto packet = TRY(make_extended_reply_statvfs_packet(id, result_or_error.value()));
+    TRY(write_packet(packet));
     return {};
 }
 
