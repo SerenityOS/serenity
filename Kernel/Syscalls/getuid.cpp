@@ -79,12 +79,17 @@ ErrorOr<FlatPtr> Process::sys$getgroups(size_t count, Userspace<GroupID*> user_g
 
     auto credentials = this->credentials();
 
+    auto const& extra_gids = credentials->extra_gids();
     if (!count)
-        return credentials->extra_gids().size();
-    if (count != credentials->extra_gids().size())
+        return extra_gids.size();
+    // POSIX: the buffer may be larger than needed, and the call returns the number of groups stored.
+    if (count < extra_gids.size())
         return EINVAL;
-    TRY(copy_n_to_user(user_gids, credentials->extra_gids().data(), count));
-    return 0;
+    // An empty Vector has a null data(), which copy_to_user() would take for a userspace address.
+    if (extra_gids.is_empty())
+        return 0;
+    TRY(copy_n_to_user(user_gids, extra_gids.data(), extra_gids.size()));
+    return extra_gids.size();
 }
 
 }
