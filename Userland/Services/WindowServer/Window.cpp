@@ -451,10 +451,12 @@ void Window::set_resizable(bool resizable)
 void Window::handle_keydown_event_with_repeat(KeyEvent const& event)
 {
     bool is_key_just_pressed = !m_pressed_keys.get(event.key());
-
     if (is_key_just_pressed) {
+
         stop_timer();
-        start_timer(WindowManager::the().key_repeat_initial_delay());
+        if (WindowManager::the().is_key_repeat_enabled())
+            start_timer(WindowManager::the().key_repeat_initial_delay());
+
         m_last_pressed_key = event;
         m_pressed_keys.set(event.key(), true);
         handle_keydown_event(event);
@@ -479,7 +481,7 @@ void Window::handle_keyup_event_with_repeat(KeyEvent const& event)
 void Window::timer_event(Core::TimerEvent&)
 {
     stop_timer();
-    if (m_last_pressed_key.has_value()) {
+    if (m_last_pressed_key.has_value() && WindowManager::the().is_key_repeat_enabled()) {
         start_timer(WindowManager::the().key_repeat_delay());
         handle_keydown_event(m_last_pressed_key.value());
     }
