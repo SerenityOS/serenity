@@ -19,7 +19,7 @@ extern "C" void enter_trap_no_irq(TrapFrame* trap)
 
 extern "C" void enter_trap(TrapFrame* trap)
 {
-    InterruptDisabler disable;
+    VERIFY_INTERRUPTS_DISABLED();
     Processor::current().enter_trap(*trap, true);
 }
 
