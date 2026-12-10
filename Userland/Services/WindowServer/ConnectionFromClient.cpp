@@ -1409,6 +1409,44 @@ Messages::WindowServer::GetWindowRectFromClientResponse ConnectionFromClient::ge
     return window->rect();
 }
 
+void ConnectionFromClient::set_key_repeat_enabled(bool repeat)
+{
+    WindowManager::the().set_key_repeat_enabled(repeat);
+}
+
+Messages::WindowServer::IsKeyRepeatEnabledResponse ConnectionFromClient::is_key_repeat_enabled()
+{
+    return WindowManager::the().is_key_repeat_enabled();
+}
+
+void ConnectionFromClient::set_key_repeat_initial_delay(int ms)
+{
+    if (ms < key_repeat_delay_min || ms > key_repeat_delay_max) {
+        did_misbehave("SetKeyRepeatInitialDelay: Bad delay");
+        return;
+    }
+    WindowManager::the().set_key_repeat_initial_delay(ms);
+}
+
+Messages::WindowServer::GetKeyRepeatInitialDelayResponse ConnectionFromClient::get_key_repeat_initial_delay()
+{
+    return WindowManager::the().key_repeat_initial_delay();
+}
+
+void ConnectionFromClient::set_key_repeat_delay(int ms)
+{
+    if (ms < key_repeat_delay_min || ms > key_repeat_delay_max) {
+        did_misbehave("SetKeyRepeatDelay: Bad delay");
+        return;
+    }
+    WindowManager::the().set_key_repeat_delay(ms);
+}
+
+Messages::WindowServer::GetKeyRepeatDelayResponse ConnectionFromClient::get_key_repeat_delay()
+{
+    return WindowManager::the().key_repeat_delay();
+}
+
 void ConnectionFromClient::add_window_stealing_for_client(i32 client_id, i32 window_id)
 {
     auto* window = window_from_id(window_id);
