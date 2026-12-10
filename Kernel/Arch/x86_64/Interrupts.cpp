@@ -250,6 +250,9 @@ void breakpoint_handler(TrapFrame* trap)
     if (regs.previous_mode() == ExecutionMode::Kernel)
         PANIC("Breakpoint trap in kernel");
 
+    VERIFY(regs.were_interrupts_enabled());
+    sti();
+
     if (auto tracer = process.tracer()) {
         tracer->set_regs(regs);
     }
@@ -483,7 +486,7 @@ UNMAP_AFTER_INIT void register_interrupt_handler(InterruptNumber index, void (*h
 
 UNMAP_AFTER_INIT void register_user_callable_interrupt_handler(InterruptNumber index, void (*handler)())
 {
-    s_idt[index.value()] = IDTEntry((FlatPtr)handler, GDT_SELECTOR_CODE0, IDTEntryType::TrapGate32, 3);
+    s_idt[index.value()] = IDTEntry((FlatPtr)handler, GDT_SELECTOR_CODE0, IDTEntryType::InterruptGate32, 3);
 }
 
 UNMAP_AFTER_INIT void flush_idt()
