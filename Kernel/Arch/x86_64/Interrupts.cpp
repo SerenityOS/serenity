@@ -132,7 +132,7 @@ void dump_registers(RegisterState const& regs)
 {
     u64 rsp;
 
-    if (!(regs.cs & 3))
+    if (regs.previous_mode() == ExecutionMode::Kernel)
         rsp = regs.rsp;
     else
         rsp = regs.userspace_rsp;
@@ -226,9 +226,9 @@ void debug_handler(TrapFrame* trap)
     auto& regs = *trap->regs;
     auto current_thread = Thread::current();
     auto& process = current_thread->process();
-    if ((regs.cs & 3) == 0) {
-        PANIC("Debug exception in ring 0");
-    }
+    if (regs.previous_mode() == ExecutionMode::Kernel)
+        PANIC("Debug exception in kernel");
+
     constexpr u8 REASON_SINGLESTEP = 14;
     auto debug_status = read_dr6();
     auto should_trap_mask = (1 << REASON_SINGLESTEP) | 0b1111;
@@ -248,9 +248,9 @@ void breakpoint_handler(TrapFrame* trap)
     auto& regs = *trap->regs;
     auto current_thread = Thread::current();
     auto& process = current_thread->process();
-    if ((regs.cs & 3) == 0) {
-        PANIC("Breakpoint trap in ring 0");
-    }
+    if (regs.previous_mode() == ExecutionMode::Kernel)
+        PANIC("Breakpoint trap in kernel");
+
     if (auto tracer = process.tracer()) {
         tracer->set_regs(regs);
     }
