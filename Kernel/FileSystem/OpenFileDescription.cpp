@@ -533,6 +533,17 @@ void OpenFileDescription::set_blocking(bool b)
     m_state.with([&](auto& state) { state.is_blocking = b; });
 }
 
+void OpenFileDescription::set_nonblocking(bool nonblocking)
+{
+    m_state.with([&](auto& state) {
+        state.is_blocking = !nonblocking;
+        if (nonblocking)
+            state.file_flags |= O_NONBLOCK;
+        else
+            state.file_flags &= ~O_NONBLOCK;
+    });
+}
+
 bool OpenFileDescription::should_append() const
 {
     return m_state.with([](auto& state) { return state.should_append; });
