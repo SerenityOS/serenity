@@ -151,8 +151,10 @@ public:
     ScreenLayout get_screen_layout() const;
     bool save_screen_layout(ByteString&);
 
+    void set_key_repeat_enabled(bool);
     void set_key_repeat_initial_delay(int);
     void set_key_repeat_delay(int);
+    bool is_key_repeat_enabled() const;
     int key_repeat_initial_delay() const;
     int key_repeat_delay() const;
 
@@ -448,6 +450,7 @@ private:
 
     void show_tile_window_overlay(Window&, Screen const&, WindowTileType);
 
+    bool m_key_repeat_enabled { true };
     int m_key_repeat_initial_delay_ms { 600 };
     int m_key_repeat_delay_ms { 30 };
 

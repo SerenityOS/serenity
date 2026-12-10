@@ -80,6 +80,7 @@ void WindowManager::reload_config()
     }
     apply_workspace_settings(workspace_rows, workspace_columns, false);
 
+    m_key_repeat_enabled = g_config->read_bool_entry("Input", "KeyRepeat", true);
     m_key_repeat_initial_delay_ms = g_config->read_num_entry("Input", "KeyRepeatInitialDelay", 600);
     m_key_repeat_delay_ms = g_config->read_num_entry("Input", "KeyRepeatDelay", 30);
     m_double_click_speed = g_config->read_num_entry("Input", "DoubleClickSpeed", 250);
@@ -266,6 +267,14 @@ bool WindowManager::apply_workspace_settings(unsigned rows, unsigned columns, bo
     return true;
 }
 
+void WindowManager::set_key_repeat_enabled(bool repeat)
+{
+    m_key_repeat_enabled = repeat;
+    dbgln("Saving key repeat enabled state {} to config file at {}", repeat, g_config->filename());
+    g_config->write_bool_entry("Input", "KeyRepeat", repeat);
+    sync_config_to_disk();
+}
+
 void WindowManager::set_key_repeat_initial_delay(int ms)
 {
     m_key_repeat_initial_delay_ms = ms;
@@ -280,6 +289,11 @@ void WindowManager::set_key_repeat_delay(int ms)
     dbgln("Saving key repeat delay {} to config file at {}", ms, g_config->filename());
     g_config->write_num_entry("Input", "KeyRepeatDelay", ms);
     sync_config_to_disk();
+}
+
+bool WindowManager::is_key_repeat_enabled() const
+{
+    return m_key_repeat_enabled;
 }
 
 int WindowManager::key_repeat_initial_delay() const
