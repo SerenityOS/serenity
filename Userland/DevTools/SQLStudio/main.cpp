@@ -5,6 +5,7 @@
  */
 
 #include <AK/StringUtils.h>
+#include <LibConfig/Client.h>
 #include <LibCore/ArgsParser.h>
 #include <LibGUI/Application.h>
 #include <LibGUI/Icon.h>
@@ -22,6 +23,8 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     args_parser.parse(arguments);
 
     auto app = TRY(GUI::Application::create(arguments));
+    Config::pledge_domain("SQLStudio");
+    app->set_config_domain("SQLStudio"_string);
 
     auto app_icon = GUI::Icon::default_icon("app-sql-studio"sv);
 

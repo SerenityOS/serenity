@@ -297,6 +297,9 @@ ErrorOr<void> MainWidget::initialize_menu(GUI::Window* window)
     file_menu->add_action(*m_save_as_action);
     file_menu->add_action(*m_save_all_action);
     file_menu->add_separator();
+    file_menu->add_recent_files_list([this](auto& action) {
+        open_script_from_file(LexicalPath { action.text() });
+    });
     file_menu->add_action(GUI::CommonActions::make_quit_action([](auto&) {
         GUI::Application::the()->quit();
     }));
@@ -349,6 +352,7 @@ void MainWidget::open_script_from_file(LexicalPath const& file_path)
         return;
     }
 
+    GUI::Application::the()->set_most_recently_open_file(file_path.string());
     editor.on_cursor_change = [this] { on_editor_change(); };
     editor.on_selection_change = [this] { on_editor_change(); };
     editor.on_highlighter_change = [this] { on_editor_change(); };
