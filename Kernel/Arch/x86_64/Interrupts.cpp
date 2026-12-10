@@ -191,9 +191,8 @@ void page_fault_handler(TrapFrame* trap)
 
     // NOTE: Once we've extracted the faulting address from CR2, we can re-enable interrupts.
     //       However, we only do this *if* they were enabled when the page fault occurred.
-    if (regs.flags() & 0x200) {
+    if (regs.were_interrupts_enabled())
         sti();
-    }
 
     if constexpr (PAGE_FAULT_DEBUG) {
         u32 fault_page_directory = read_cr3();
