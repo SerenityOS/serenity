@@ -26,7 +26,9 @@ public:
 };
 
 inline constexpr auto g_initialization_packet = "\x00\x00\x00\x05\x01\x00\x00\x00\x03"sv;
-inline constexpr auto g_version_packet = "\x00\x00\x00\x05\x02\x00\x00\x00\x03"sv;
+inline constexpr auto g_version_packet = "\x00\x00\x00\x21"                                           // Size
+                                         "\x02\x00\x00\x00\x03"                                       // SSH_FXP_INIT + Version
+                                         "\x00\x00\x00\x13statvfs@openssh.com\x00\x00\x00\x01\x32"sv; // Extensions
 
 inline ErrorOr<void> server_process_data(SSH::SFTP::Server& server, ReadonlyBytes bytes)
 {

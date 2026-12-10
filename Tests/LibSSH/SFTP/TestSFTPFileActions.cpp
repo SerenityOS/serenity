@@ -199,6 +199,17 @@ ErrorOr<void> run_symlink_test(StringView target_path, StringView link_path, Opt
     return server_process_data(server, request);
 }
 
+ErrorOr<ByteBuffer> make_statvfs_packet(StringView path)
+{
+    AllocatingMemoryStream inner;
+    TRY(inner.write_value(SSH::SFTP::FXPMessageID::EXTENDED));
+    TRY(inner.write_value<NetworkOrdered<u32>>(42));
+    TRY(SSH::encode_string(inner, "statvfs@openssh.com"sv));
+    TRY(SSH::encode_string(inner, path));
+    auto payload = TRY(inner.read_until_eof());
+    return make_packet_from_payload(payload);
+}
+
 }
 
 TEST_CASE(real_path)
@@ -288,4 +299,63 @@ TEST_CASE(symlink)
 
     TRY_OR_FAIL(run_symlink_test(file_path, link_path));
     TRY_OR_FAIL(run_symlink_test(file_path, link_path, SSH::SFTP::FXStatus::FAILURE));
+}
+
+TEST_CASE(extended_statvfs)
+{
+    {
+        auto file = TRY_OR_FAIL(FileSystem::TempFile::create_temp_file());
+
+        auto expected_stat = TRY_OR_FAIL(Core::System::statvfs(file->path()));
+        auto compare_statvfs = [](struct statvfs const& expected, struct statvfs const& ssh_provided) {
+            // Given that expected and ssh_provided are not made at the
+            // exact same time, their content could be different.
+            // We only test the most stable flags here.
+
+            if (expected.f_bsize != ssh_provided.f_bsize)
+                return false;
+            if (expected.f_frsize != ssh_provided.f_frsize)
+                return false;
+            if (expected.f_fsid != ssh_provided.f_fsid)
+                return false;
+            if (expected.f_namemax != ssh_provided.f_namemax)
+                return false;
+            return true;
+        };
+
+        auto server = make_initialized_server([&](Message message) -> ErrorOr<void> {
+            FixedMemoryStream stream { message.payload };
+
+            EXPECT_EQ(message.type, SSH::SFTP::FXPMessageID::EXTENDED_REPLY);
+            EXPECT_EQ(42u, TRY(stream.read_value<NetworkOrdered<u32>>()));
+
+            struct statvfs stat {};
+            stat.f_bsize = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_frsize = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_blocks = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_bfree = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_bavail = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_files = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_ffree = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_favail = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_fsid = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_flag = TRY(stream.read_value<NetworkOrdered<u64>>());
+            stat.f_namemax = TRY(stream.read_value<NetworkOrdered<u64>>());
+
+            EXPECT(compare_statvfs(expected_stat, stat));
+            return {};
+        });
+
+        auto statvfs_packet = TRY_OR_FAIL(make_statvfs_packet(file->path()));
+        TRY_OR_FAIL(server_process_data(server, statvfs_packet));
+    }
+
+    {
+        auto server = make_initialized_server([](Message message) -> ErrorOr<void> {
+            return check_status_message(message, SSH::SFTP::FXStatus::NO_SUCH_FILE);
+        });
+
+        auto statvfs_packet = TRY_OR_FAIL(make_statvfs_packet("/tmp/i_do_not_exist"sv));
+        TRY_OR_FAIL(server_process_data(server, statvfs_packet));
+    }
 }
