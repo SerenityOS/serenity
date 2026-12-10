@@ -29,8 +29,7 @@ extern "C" NO_SANITIZE_COVERAGE [[gnu::naked]] void syscall_entry()
 
         // Build RegisterState.
         "    pushq $0x1b \n" // User ss
-        "    pushq %%gs:%c[user_stack] \n" // User rsp
-        "    sti \n" // It's now safe to enable interrupts, but we can't index into gs after this point
+        "    pushq %%gs:%c[user_stack] \n" // User rsp. This has to be read before enabling interrupts.
         "    pushq %%r11 \n" // The CPU preserves the user rflags in r11
         "    pushq $0x23 \n" // User cs
         "    pushq %%rcx \n" // The CPU preserves the user IP in rcx
@@ -58,6 +57,7 @@ extern "C" NO_SANITIZE_COVERAGE [[gnu::naked]] void syscall_entry()
         "    subq $" __STRINGIFY(TRAP_FRAME_SIZE - 8) ", %%rsp \n"
         "    movq %%rsp, %%rdi \n"
         "    call enter_trap_no_irq \n"
+        "    sti \n" // Now that we have registered our trap frame, it's safe to enable interrupts.
         "    movq %%rsp, %%rdi \n"
         "    call syscall_handler \n"
 
