@@ -35,7 +35,6 @@ ErrorOr<void> run_server_with_callback(auto callback, StringView input, SSH::SFT
 
 ErrorOr<void> run_test(StringView input, StringView expected, Function<ErrorOr<ByteString>(StringView)> syscall, SSH::SFTP::FXPMessageID id)
 {
-    ByteBuffer handle;
     auto callback = [&](Message message) -> ErrorOr<void> {
         FixedMemoryStream stream { message.payload };
 
