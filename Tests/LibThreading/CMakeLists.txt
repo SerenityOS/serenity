@@ -1,4 +1,5 @@
 set(TEST_SOURCES
+    TestByteStringMoveThreads.cpp
     TestThread.cpp
 )
 
