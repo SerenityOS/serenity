@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     if: github.repository == 'SerenityOS/serenity'
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions, the deploy step uses its own token
     strategy:
       fail-fast: false
 
@@ -26,20 +29,21 @@ jobs:
           path: libjs-data
           ref: libjs-wasm
           repository: SerenityOS/libjs-data
+          persist-credentials: false
 
       - name: "Set up environment"
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           os: 'Linux'
           arch: 'Lagom'
 
       - name: "Install emscripten"
-        uses: mymindstorm/setup-emsdk@v16
+        uses: emscripten-core/setup-emsdk@v16
         with:
           version: 3.1.61
 
       - name: Restore Caches
-        uses: ./.github/actions/cache-restore
+        uses: $/.github/actions/cache-restore
         id: 'cache-restore'
         with:
           os: 'Linux'
@@ -83,7 +87,7 @@ jobs:
           CCACHE_DIR: ${{ env.SERENITY_CCACHE_DIR }}
 
       - name: Save Caches
-        uses: ./.github/actions/cache-save
+        uses: $/.github/actions/cache-save
         with:
           arch: 'Lagom'
           serenity_ccache_path: ${{ env.SERENITY_CCACHE_DIR }}
@@ -111,7 +115,7 @@ jobs:
           folder: ${{ github.workspace }}/libjs-data
 
       - name: Upload artifact package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: serenity-js-wasm
           path: libjs-wasm.tar.gz

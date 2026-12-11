@@ -15,7 +15,7 @@ jobs:
       actions: write  # required for cache management (see https://github.com/actions/stale/issues/1133)
       pull-requests: write
     steps:
-      - uses: actions/stale@v11
+      - uses: actions/stale@v11.0.0
         with:
           operations-per-run: 30
 

@@ -6,6 +6,7 @@ jobs:
   notify_discord:
     runs-on: ubuntu-24.04
     if: always() && github.repository == 'SerenityOS/serenity' && (github.event_name == 'pull_request_target' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
+    permissions: {} # the webhook URL is the only credential this job uses
 
     steps:
       - name: Discord action notification
