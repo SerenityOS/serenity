@@ -24,17 +24,8 @@ struct GraphicsConnectorProperties {
 
 struct GraphicsHeadModeSetting {
     int horizontal_stride;
-    int pixel_clock_in_khz;
     int horizontal_active;
-    int horizontal_front_porch_pixels;
-    int horizontal_sync_time_pixels;
-    int horizontal_blank_pixels;
     int vertical_active;
-    int vertical_front_porch_lines;
-    int vertical_sync_time_lines;
-    int vertical_blank_lines;
-    int horizontal_offset;
-    int vertical_offset;
 };
 
 struct GraphicsHeadEDID {

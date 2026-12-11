@@ -86,17 +86,8 @@ ALWAYS_INLINE int graphics_connector_get_head_mode_setting(int fd, GraphicsHeadM
     if (auto rc = ioctl(fd, GRAPHICS_IOCTL_GET_HEAD_MODE_SETTING, &head_mode_setting); rc < 0)
         return rc;
     mode_setting->horizontal_stride = head_mode_setting.horizontal_stride;
-    mode_setting->pixel_clock_in_khz = head_mode_setting.pixel_clock_in_khz;
     mode_setting->horizontal_active = head_mode_setting.horizontal_active;
-    mode_setting->horizontal_front_porch_pixels = head_mode_setting.horizontal_front_porch_pixels;
-    mode_setting->horizontal_sync_time_pixels = head_mode_setting.horizontal_sync_time_pixels;
-    mode_setting->horizontal_blank_pixels = head_mode_setting.horizontal_blank_pixels;
     mode_setting->vertical_active = head_mode_setting.vertical_active;
-    mode_setting->vertical_front_porch_lines = head_mode_setting.vertical_front_porch_lines;
-    mode_setting->vertical_sync_time_lines = head_mode_setting.vertical_sync_time_lines;
-    mode_setting->vertical_blank_lines = head_mode_setting.vertical_blank_lines;
-    mode_setting->horizontal_offset = head_mode_setting.horizontal_offset;
-    mode_setting->vertical_offset = head_mode_setting.vertical_offset;
     return 0;
 }
 

@@ -18,20 +18,20 @@ namespace Kernel {
 DisplayConnector::DisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
     , m_capabilities(capabilities)
-    , m_memory_type(memory_type)
-    , m_framebuffer_at_arbitrary_physical_range(false)
     , m_framebuffer_address(framebuffer_address)
     , m_framebuffer_resource_size(framebuffer_resource_size)
+    , m_memory_type(memory_type)
+    , m_framebuffer_at_arbitrary_physical_range(false)
 {
 }
 
 DisplayConnector::DisplayConnector(size_t framebuffer_resource_size, Memory::MemoryType memory_type, Capabilities capabilities)
     : CharacterDevice(MajorAllocation::CharacterDeviceFamily::GPU, GraphicsManagement::the().allocate_minor_device_number())
     , m_capabilities(capabilities)
-    , m_memory_type(memory_type)
-    , m_framebuffer_at_arbitrary_physical_range(true)
     , m_framebuffer_address({})
     , m_framebuffer_resource_size(framebuffer_resource_size)
+    , m_memory_type(memory_type)
+    , m_framebuffer_at_arbitrary_physical_range(true)
 {
 }
 
@@ -133,12 +133,6 @@ ErrorOr<void> DisplayConnector::after_inserting()
     return {};
 }
 
-bool DisplayConnector::console_mode() const
-{
-    VERIFY(m_control_lock.is_locked());
-    return m_console_mode;
-}
-
 void DisplayConnector::enable_console()
 {
     VERIFY(m_control_lock.is_locked());
@@ -203,11 +197,6 @@ ModeSetting DisplayConnector::current_mode_setting() const
     return m_current_mode_setting;
 }
 
-ErrorOr<ByteBuffer> DisplayConnector::get_edid() const
-{
-    return m_edid_bytes.clone();
-}
-
 struct GraphicsIOCtlChecker {
     unsigned ioctl_number;
     StringView name;
@@ -250,41 +239,54 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
 {
     TRY(Process::current().require_promise(Pledge::video));
 
-    // Note: We only allow to set responsibility on a DisplayConnector,
+    // NOTE: We only allow to set responsibility on a DisplayConnector,
     // get the current ModeSetting or the hardware framebuffer properties without the
     // need of having an established responsibility on a DisplayConnector.
-    auto needs_ownership = TRY(ioctl_requires_ownership(request));
-    if (needs_ownership) {
-        auto process = m_responsible_process.strong_ref();
-        if (!process || process.ptr() != &Process::current()) {
-            dbgln("DisplayConnector::ioctl: {} requires ownership over the device", ioctl_to_stringview(request));
-            return Error::from_errno(EPERM);
-        }
+    if (TRY(ioctl_requires_ownership(request))) {
+        TRY(m_responsible_process.with([request](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            if (process.is_null() || process.strong_ref() != &Process::current()) {
+                dbgln("DisplayConnector::ioctl: {} requires ownership over the device", ioctl_to_stringview(request));
+                return EPERM;
+            }
+
+            return {};
+        }));
     }
 
     switch (request) {
-    case GRAPHICS_IOCTL_SET_RESPONSIBLE: {
-        SpinlockLocker locker(m_responsible_process_lock);
-        auto process = m_responsible_process.strong_ref();
-        // Note: If there's already a process being responsible, just return an error.
-        // We could technically return 0 if the requesting process was already
-        // set to be responsible for this DisplayConnector, but it services
-        // no good purpose and should be considered a bug if this happens anyway.
-        if (process)
-            return Error::from_errno(EPERM);
-        m_responsible_process = Process::current();
+    case GRAPHICS_IOCTL_SET_RESPONSIBLE:
+        TRY(m_responsible_process.with([](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            // NOTE: If there's already a process being responsible, just return an error.
+            // We could technically return 0 if the requesting process was already
+            // set to be responsible for this DisplayConnector, but it services
+            // no good purpose and should be considered a bug if this happens anyway.
+            if (!process.is_null())
+                return EPERM;
+
+            process = Process::current();
+            return {};
+        }));
+
         return {};
-    }
-    case GRAPHICS_IOCTL_UNSET_RESPONSIBLE: {
-        SpinlockLocker locker(m_responsible_process_lock);
-        auto process = m_responsible_process.strong_ref();
-        if (!process)
-            return Error::from_errno(ESRCH);
-        if (process.ptr() != &Process::current())
-            return Error::from_errno(EPERM);
-        m_responsible_process.clear();
+
+    case GRAPHICS_IOCTL_UNSET_RESPONSIBLE:
+        TRY(m_responsible_process.with([](LockWeakPtr<Process>& process) -> ErrorOr<void> {
+            // NOTE: If there's already a process being responsible, just return an error.
+            // We could technically return 0 if the requesting process was already
+            // set to be responsible for this DisplayConnector, but it services
+            // no good purpose and should be considered a bug if this happens anyway.
+            if (process.is_null())
+                return ESRCH;
+
+            if (process.strong_ref() != &Process::current())
+                return EPERM;
+
+            process.clear();
+            return {};
+        }));
+
         return {};
-    }
+
     case GRAPHICS_IOCTL_GET_PROPERTIES: {
         VERIFY(m_shared_framebuffer_vmobject);
         auto user_properties = static_ptr_cast<GraphicsConnectorProperties*>(arg);
@@ -304,17 +306,8 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         {
             SpinlockLocker control_locker(m_control_lock);
             head_mode_setting.horizontal_stride = m_current_mode_setting.horizontal_stride;
-            head_mode_setting.pixel_clock_in_khz = m_current_mode_setting.pixel_clock_in_khz;
             head_mode_setting.horizontal_active = m_current_mode_setting.horizontal_active;
-            head_mode_setting.horizontal_front_porch_pixels = m_current_mode_setting.horizontal_front_porch_pixels;
-            head_mode_setting.horizontal_sync_time_pixels = m_current_mode_setting.horizontal_sync_time_pixels;
-            head_mode_setting.horizontal_blank_pixels = m_current_mode_setting.horizontal_blank_pixels;
             head_mode_setting.vertical_active = m_current_mode_setting.vertical_active;
-            head_mode_setting.vertical_front_porch_lines = m_current_mode_setting.vertical_front_porch_lines;
-            head_mode_setting.vertical_sync_time_lines = m_current_mode_setting.vertical_sync_time_lines;
-            head_mode_setting.vertical_blank_lines = m_current_mode_setting.vertical_blank_lines;
-            head_mode_setting.horizontal_offset = m_current_mode_setting.horizontal_offset;
-            head_mode_setting.vertical_offset = m_current_mode_setting.vertical_offset;
         }
         return copy_to_user(user_head_mode_setting, &head_mode_setting);
     }
@@ -324,44 +317,18 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
 
         if (head_mode_setting.horizontal_stride < 0)
             return Error::from_errno(EINVAL);
-        if (head_mode_setting.pixel_clock_in_khz < 0)
-            return Error::from_errno(EINVAL);
         if (head_mode_setting.horizontal_active < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_front_porch_pixels < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_sync_time_pixels < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_blank_pixels < 0)
             return Error::from_errno(EINVAL);
         if (head_mode_setting.vertical_active < 0)
             return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_front_porch_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_sync_time_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_blank_lines < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.horizontal_offset < 0)
-            return Error::from_errno(EINVAL);
-        if (head_mode_setting.vertical_offset < 0)
-            return Error::from_errno(EINVAL);
+
+        ModeSetting requested_mode_setting;
+        requested_mode_setting.horizontal_stride = 0;
+        requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
+        requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
+
         {
             SpinlockLocker control_locker(m_control_lock);
-            ModeSetting requested_mode_setting;
-            requested_mode_setting.horizontal_stride = 0;
-            requested_mode_setting.pixel_clock_in_khz = head_mode_setting.pixel_clock_in_khz;
-            requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
-            requested_mode_setting.horizontal_front_porch_pixels = head_mode_setting.horizontal_front_porch_pixels;
-            requested_mode_setting.horizontal_sync_time_pixels = head_mode_setting.horizontal_sync_time_pixels;
-            requested_mode_setting.horizontal_blank_pixels = head_mode_setting.horizontal_blank_pixels;
-            requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
-            requested_mode_setting.vertical_front_porch_lines = head_mode_setting.vertical_front_porch_lines;
-            requested_mode_setting.vertical_sync_time_lines = head_mode_setting.vertical_sync_time_lines;
-            requested_mode_setting.vertical_blank_lines = head_mode_setting.vertical_blank_lines;
-            requested_mode_setting.horizontal_offset = head_mode_setting.horizontal_offset;
-            requested_mode_setting.vertical_offset = head_mode_setting.vertical_offset;
-
             TRY(set_mode_setting(requested_mode_setting));
         }
         return {};
@@ -376,18 +343,16 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     case GRAPHICS_IOCTL_SET_HEAD_VERTICAL_OFFSET_BUFFER: {
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
-        SpinlockLocker control_locker(m_control_lock);
-        if (console_mode()) {
-            return {};
-        }
-
         auto user_head_vertical_buffer_offset = static_ptr_cast<GraphicsHeadVerticalOffset const*>(arg);
         auto head_vertical_buffer_offset = TRY(copy_typed_from_user(user_head_vertical_buffer_offset));
-
-        SpinlockLocker locker(m_modeset_lock);
-
         if (head_vertical_buffer_offset.offsetted < 0 || head_vertical_buffer_offset.offsetted > 1)
             return Error::from_errno(EINVAL);
+
+        SpinlockLocker control_locker(m_control_lock);
+        if (m_console_mode)
+            return {};
+
+        SpinlockLocker modeset_locker(m_modeset_lock);
         TRY(set_y_offset(head_vertical_buffer_offset.offsetted == 0 ? 0 : m_current_mode_setting.vertical_active));
         if (head_vertical_buffer_offset.offsetted == 0)
             m_vertical_offsetted = false;
@@ -404,24 +369,27 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         return copy_to_user(user_head_vertical_buffer_offset, &head_vertical_buffer_offset);
     }
     case GRAPHICS_IOCTL_FLUSH_HEAD_BUFFERS: {
-        if (console_mode())
-            return {};
         if (!has_flag(m_capabilities, Capabilities::PartialFlushSupport))
             return Error::from_errno(ENOTSUP);
-        MutexLocker locker(m_flushing_lock);
+
         auto user_flush_rects = static_ptr_cast<FBFlushRects const*>(arg);
         auto flush_rects = TRY(copy_typed_from_user(user_flush_rects));
         if (Checked<unsigned>::multiplication_would_overflow(flush_rects.count, sizeof(FBRect)))
             return Error::from_errno(EFAULT);
+
+        SpinlockLocker control_locker(m_control_lock);
+        if (m_console_mode)
+            return {};
+
+        MutexLocker locker(m_flushing_lock);
         if (flush_rects.count > 0) {
             for (unsigned i = 0; i < flush_rects.count; i++) {
                 FBRect user_dirty_rect;
                 TRY(copy_from_user(&user_dirty_rect, &flush_rects.rects[i]));
                 {
-                    SpinlockLocker control_locker(m_control_lock);
-                    if (console_mode()) {
+                    if (m_console_mode)
                         return {};
-                    }
+
                     TRY(flush_rectangle(flush_rects.buffer_index, user_dirty_rect));
                 }
             }
@@ -431,15 +399,14 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     case GRAPHICS_IOCTL_FLUSH_HEAD: {
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
-        MutexLocker locker(m_flushing_lock);
-        SpinlockLocker control_locker(m_control_lock);
-        if (console_mode()) {
-            return {};
-        }
-
         if (!has_flag(m_capabilities, Capabilities::FlushSupport))
             return Error::from_errno(ENOTSUP);
 
+        SpinlockLocker control_locker(m_control_lock);
+        if (m_console_mode)
+            return {};
+
+        MutexLocker locker(m_flushing_lock);
         TRY(flush_first_surface());
         return {};
     }

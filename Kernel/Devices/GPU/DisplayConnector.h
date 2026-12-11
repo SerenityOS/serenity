@@ -6,7 +6,9 @@
 
 #pragma once
 
+#include <AK/Noncopyable.h>
 #include <AK/Types.h>
+#include <AK/WeakPtr.h>
 #include <Kernel/API/Ioctl.h>
 #include <Kernel/Devices/CharacterDevice.h>
 #include <Kernel/Devices/GPU/Console/GenericFramebufferConsole.h>
@@ -22,13 +24,15 @@ class DisplayConnector : public CharacterDevice {
     friend class GraphicsManagement;
     friend class Device;
 
+    AK_MAKE_NONCOPYABLE(DisplayConnector);
+    AK_MAKE_NONMOVABLE(DisplayConnector);
+
 public:
     enum class DisplayMode {
         Graphical,
         Console,
     };
 
-public:
     virtual ~DisplayConnector() = default;
 
     enum class Capabilities {
@@ -42,8 +46,7 @@ public:
     };
     AK_ENUM_BITWISE_FRIEND_OPERATORS(Capabilities);
 
-    bool console_mode() const;
-    ErrorOr<ByteBuffer> get_edid() const;
+    ByteBuffer const& edid() const { return m_edid_bytes; }
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) = 0;
     virtual ErrorOr<void> set_safe_mode_setting() = 0;
@@ -69,7 +72,7 @@ protected:
     virtual ErrorOr<void> flush_first_surface() { return ENOTSUP; }
     virtual ErrorOr<void> flush_rectangle([[maybe_unused]] size_t buffer_index, [[maybe_unused]] FBRect const& rect) { return ENOTSUP; }
 
-    mutable Spinlock<LockRank::None> m_control_lock {};
+    mutable Spinlock<LockRank::None> m_control_lock;
     mutable Mutex m_flushing_lock;
 
     Capabilities m_capabilities {};
@@ -80,11 +83,14 @@ protected:
 
     bool m_vertical_offsetted { false };
 
-    mutable Spinlock<LockRank::None> m_modeset_lock {};
+    mutable Spinlock<LockRank::None> m_modeset_lock;
     ModeSetting m_current_mode_setting {};
 
     Optional<EDID::Parser> m_edid_parser;
     ByteBuffer m_edid_bytes;
+
+    Optional<PhysicalAddress> const m_framebuffer_address;
+    size_t m_framebuffer_resource_size;
 
     u8* framebuffer_data() { return m_framebuffer_data; }
 
@@ -98,10 +104,6 @@ private:
     virtual ErrorOr<VMObjectAndMemoryType> vmobject_and_memory_type_for_mmap(OpenFileDescription&, Memory::VirtualRange const&, u64&, bool) override final;
     virtual ErrorOr<void> ioctl(OpenFileDescription&, unsigned request, Userspace<void*> arg) override final;
     virtual StringView class_name() const override final { return "DisplayConnector"sv; }
-
-    DisplayConnector& operator=(DisplayConnector const&) = delete;
-    DisplayConnector& operator=(DisplayConnector&&) = delete;
-    DisplayConnector(DisplayConnector&&) = delete;
 
     virtual void will_be_destroyed() override;
     virtual ErrorOr<void> after_inserting() override;
@@ -117,15 +119,9 @@ private:
     Memory::MemoryType m_memory_type { Memory::MemoryType::NonCacheable };
     bool const m_framebuffer_at_arbitrary_physical_range { false };
 
-protected:
-    Optional<PhysicalAddress> const m_framebuffer_address;
-    size_t m_framebuffer_resource_size;
-
-private:
     LockRefPtr<Memory::SharedFramebufferVMObject> m_shared_framebuffer_vmobject;
 
-    LockWeakPtr<Process> m_responsible_process;
-    Spinlock<LockRank::None> m_responsible_process_lock {};
+    SpinlockProtected<LockWeakPtr<Process>, LockRank::None> m_responsible_process;
 
     IntrusiveListNode<DisplayConnector, LockRefPtr<DisplayConnector>> m_list_node;
 };

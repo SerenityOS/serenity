@@ -327,17 +327,8 @@ bool Screen::set_resolution(bool initial)
         GraphicsHeadModeSetting requested_mode_setting;
         memset(&requested_mode_setting, 0, sizeof(GraphicsHeadModeSetting));
         requested_mode_setting.horizontal_stride = info.resolution.width() * 4;
-        requested_mode_setting.pixel_clock_in_khz = 0;
         requested_mode_setting.horizontal_active = info.resolution.width();
-        requested_mode_setting.horizontal_front_porch_pixels = 0;
-        requested_mode_setting.horizontal_sync_time_pixels = 0;
-        requested_mode_setting.horizontal_blank_pixels = 0;
         requested_mode_setting.vertical_active = info.resolution.height();
-        requested_mode_setting.vertical_front_porch_lines = 0;
-        requested_mode_setting.vertical_sync_time_lines = 0;
-        requested_mode_setting.vertical_blank_lines = 0;
-        requested_mode_setting.horizontal_offset = 0;
-        requested_mode_setting.vertical_offset = 0;
         return_value = m_backend->set_head_mode_setting(requested_mode_setting);
     }
 

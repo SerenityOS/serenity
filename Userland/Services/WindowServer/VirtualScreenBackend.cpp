@@ -54,17 +54,8 @@ ErrorOr<GraphicsHeadModeSetting> VirtualScreenBackend::get_head_mode_setting()
 {
     return GraphicsHeadModeSetting {
         .horizontal_stride = m_pitch,
-        .pixel_clock_in_khz = 0,
         .horizontal_active = m_width,
-        .horizontal_front_porch_pixels = 0,
-        .horizontal_sync_time_pixels = 0,
-        .horizontal_blank_pixels = 0,
         .vertical_active = m_height,
-        .vertical_front_porch_lines = 0,
-        .vertical_sync_time_lines = 0,
-        .vertical_blank_lines = 0,
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
     };
 }
 
