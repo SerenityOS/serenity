@@ -72,7 +72,7 @@ PICSpuriousInterruptHandler::~PICSpuriousInterruptHandler() = default;
 bool PICSpuriousInterruptHandler::handle_interrupt()
 {
     // Actually check if IRQ7 or IRQ15 are spurious, and if not, call the real handler to handle the IRQ.
-    if (m_pic->get_isr() & (1 << interrupt_number().value())) {
+    if (PIC::get_isr() & (1 << interrupt_number().value())) {
         m_real_irq = true; // remember that we had a real IRQ, when EOI later!
         if (m_real_handler->handle_interrupt()) {
             m_real_handler->increment_call_count();
