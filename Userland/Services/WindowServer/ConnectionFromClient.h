@@ -195,6 +195,12 @@ private:
     virtual void remove_window_stealing(i32) override;
     virtual void set_always_on_top(i32, bool) override;
     virtual Messages::WindowServer::GetColorUnderCursorResponse get_color_under_cursor() override;
+    virtual void set_key_repeat_enabled(bool) override;
+    virtual Messages::WindowServer::IsKeyRepeatEnabledResponse is_key_repeat_enabled() override;
+    virtual void set_key_repeat_initial_delay(int) override;
+    virtual Messages::WindowServer::GetKeyRepeatInitialDelayResponse get_key_repeat_initial_delay() override;
+    virtual void set_key_repeat_delay(int) override;
+    virtual Messages::WindowServer::GetKeyRepeatDelayResponse get_key_repeat_delay() override;
 
     Window* window_from_id(i32 window_id);
 
