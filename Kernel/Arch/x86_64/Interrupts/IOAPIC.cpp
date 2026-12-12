@@ -99,14 +99,6 @@ bool IOAPIC::is_enabled() const
     return !is_hard_disabled();
 }
 
-void IOAPIC::spurious_eoi(GenericInterruptHandler const& handler) const
-{
-    InterruptDisabler disabler;
-    VERIFY(handler.type() == HandlerType::SpuriousInterruptHandler);
-    VERIFY(handler.interrupt_number() == APIC::spurious_interrupt_vector());
-    dbgln("IOAPIC: Spurious interrupt");
-}
-
 void IOAPIC::reset_all_redirection_entries() const
 {
     InterruptDisabler disabler;
