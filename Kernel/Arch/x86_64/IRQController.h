@@ -31,7 +31,6 @@ public:
     virtual bool is_enabled() const = 0;
     bool is_hard_disabled() const { return m_hard_disabled; }
     virtual void eoi(GenericInterruptHandler const&) const = 0;
-    virtual void spurious_eoi(GenericInterruptHandler const&) const = 0;
     virtual size_t interrupt_vectors_count() const = 0;
     virtual u32 gsi_base() const = 0;
     virtual StringView model() const = 0;
