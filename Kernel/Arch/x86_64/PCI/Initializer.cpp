@@ -82,8 +82,7 @@ UNMAP_AFTER_INIT void initialize()
     MUST(PCI::enumerate([&](DeviceIdentifier const& device_identifier) {
         // A simple sanity check to avoid getting a panic in get_interrupt_handler() before setting the IRQ as reserved.
         if (auto irq = device_identifier.interrupt_line().value(); irq < GENERIC_INTERRUPT_HANDLERS_COUNT) {
-            auto& handler = get_interrupt_handler(irq);
-            handler.set_reserved();
+            set_interrupt_reserved(irq, true);
         }
     }));
 

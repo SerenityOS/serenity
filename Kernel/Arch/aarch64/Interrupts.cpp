@@ -151,11 +151,7 @@ static Spinlock<LockRank::None> s_interrupt_handler_lock {};
 //        core at a time. So we might need a different solution for those or possibly altogether.
 // A GICv2 supports a maximum of 1020 interrupts.
 static Array<GenericInterruptHandler*, 1020> s_interrupt_handlers;
-
-static bool is_unused_handler(GenericInterruptHandler* handler_slot)
-{
-    return (handler_slot->type() == HandlerType::UnhandledInterruptHandler) && !handler_slot->reserved();
-}
+static Array<bool, 1020> s_interrupt_handler_reserved;
 
 extern "C" void handle_interrupt(TrapFrame&);
 extern "C" void handle_interrupt(TrapFrame& trap_frame)
@@ -178,6 +174,11 @@ extern "C" void handle_interrupt(TrapFrame& trap_frame)
     }
 
     Processor::current().exit_trap(trap_frame);
+}
+
+void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
+{
+    s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
 }
 
 // FIXME: Share the code below with Arch/x86_64/Interrupts.cpp
@@ -264,28 +265,29 @@ void initialize_interrupts()
 // FIXME: Share the code below with Arch/x86_64/Interrupts.cpp.
 ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
 {
+    auto is_slot_available = [](size_t index) {
+        auto*& handler_slot = s_interrupt_handlers[index];
+        VERIFY(handler_slot != nullptr);
+
+        return (handler_slot->type() == HandlerType::UnhandledInterruptHandler) && !s_interrupt_handler_reserved[index];
+    };
+
     bool found_range = false;
     InterruptNumber first_irq = 0;
     SpinlockLocker locker(s_interrupt_handler_lock);
     for (size_t start_irq = 0; start_irq < s_interrupt_handlers.size(); start_irq++) {
-        auto*& handler_slot = s_interrupt_handlers[start_irq];
-        VERIFY(handler_slot != nullptr);
-
-        if (!is_unused_handler(handler_slot))
+        if (!is_slot_available(start_irq))
             continue;
 
         found_range = true;
         for (size_t off = 1; off < number_of_irqs; off++) {
-            auto*& handler = s_interrupt_handlers[start_irq + off];
-            VERIFY(handler_slot != nullptr);
-
-            if (!is_unused_handler(handler)) {
+            if (!is_slot_available(start_irq + off)) {
                 found_range = false;
                 break;
             }
         }
 
-        if (found_range == true) {
+        if (found_range) {
             first_irq = start_irq;
             break;
         }
@@ -294,10 +296,8 @@ ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
     if (!found_range)
         return Error::from_errno(EAGAIN);
 
-    for (auto irq = first_irq; irq < number_of_irqs; irq++) {
-        auto*& handler_slot = s_interrupt_handlers[irq.value()];
-        handler_slot->set_reserved();
-    }
+    for (auto irq = first_irq; irq < number_of_irqs; irq++)
+        set_interrupt_reserved(irq, true);
 
     return first_irq;
 }

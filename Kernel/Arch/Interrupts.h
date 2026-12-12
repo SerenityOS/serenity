@@ -21,6 +21,7 @@ namespace Kernel {
 
 class GenericInterruptHandler;
 
+void set_interrupt_reserved(InterruptNumber, bool);
 GenericInterruptHandler& get_interrupt_handler(InterruptNumber);
 void register_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
 void unregister_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
