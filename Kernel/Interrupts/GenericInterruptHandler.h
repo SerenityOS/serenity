@@ -14,17 +14,12 @@
 namespace Kernel {
 
 enum class HandlerType : u8 {
-    IRQHandler = 1,
-    SharedIRQHandler = 2,
-    UnhandledInterruptHandler = 3,
-#if ARCH(X86_64)
-    SpuriousInterruptHandler = 4
-#endif
+    IRQHandler,
+    SharedIRQHandler,
 };
 
 class GenericInterruptHandler {
 public:
-    static GenericInterruptHandler& from(InterruptNumber interrupt_number);
     virtual ~GenericInterruptHandler()
     {
         VERIFY(!m_registered);
@@ -51,8 +46,6 @@ public:
 
     virtual bool eoi() = 0;
     void increment_call_count();
-    void set_reserved() { m_reserved = true; }
-    bool reserved() const { return m_reserved; }
 
 protected:
     void change_interrupt_number(InterruptNumber number);
@@ -66,7 +59,6 @@ private:
     InterruptNumber m_interrupt_number { 0 };
     bool m_disable_remap { false };
     bool m_registered { false };
-    bool m_reserved { false };
 
     IntrusiveListNode<GenericInterruptHandler> m_list_node;
 

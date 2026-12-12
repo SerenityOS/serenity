@@ -12,7 +12,6 @@
 #include <Kernel/Arch/aarch64/Registers.h>
 #include <Kernel/Interrupts/GenericInterruptHandler.h>
 #include <Kernel/Interrupts/SharedIRQHandler.h>
-#include <Kernel/Interrupts/UnhandledInterruptHandler.h>
 #include <Kernel/KSyms.h>
 #include <Kernel/Library/Panic.h>
 #include <Kernel/Library/StdLib.h>
@@ -151,11 +150,7 @@ static Spinlock<LockRank::None> s_interrupt_handler_lock {};
 //        core at a time. So we might need a different solution for those or possibly altogether.
 // A GICv2 supports a maximum of 1020 interrupts.
 static Array<GenericInterruptHandler*, 1020> s_interrupt_handlers;
-
-static bool is_unused_handler(GenericInterruptHandler* handler_slot)
-{
-    return (handler_slot->type() == HandlerType::UnhandledInterruptHandler) && !handler_slot->reserved();
-}
+static Array<bool, 1020> s_interrupt_handler_reserved;
 
 extern "C" void handle_interrupt(TrapFrame&);
 extern "C" void handle_interrupt(TrapFrame& trap_frame)
@@ -170,7 +165,10 @@ extern "C" void handle_interrupt(TrapFrame& trap_frame)
                 break;
 
             auto* handler = s_interrupt_handlers[maybe_irq.value().value()];
-            VERIFY(handler);
+
+            if (!handler)
+                PANIC("Interrupts: Unhandled interrupt: {}", maybe_irq.value());
+
             handler->increment_call_count();
             handler->handle_interrupt();
             handler->eoi();
@@ -180,32 +178,22 @@ extern "C" void handle_interrupt(TrapFrame& trap_frame)
     Processor::current().exit_trap(trap_frame);
 }
 
-// FIXME: Share the code below with Arch/x86_64/Interrupts.cpp
-//        While refactoring, the interrupt handlers can also be moved into the InterruptManagement class.
-GenericInterruptHandler& get_interrupt_handler(InterruptNumber interrupt_number)
+void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
-    VERIFY(handler_slot != nullptr);
-    return *handler_slot;
+    s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
 }
 
-static void revert_to_unused_handler(InterruptNumber interrupt_number)
+// FIXME: Share the code below with Arch/x86_64/Interrupts.cpp
+//        While refactoring, the interrupt handlers can also be moved into the InterruptManagement class.
+GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
 {
-    auto handler = new UnhandledInterruptHandler(interrupt_number);
-    handler->register_interrupt_handler();
+    return s_interrupt_handlers[interrupt_number.value()];
 }
 
 void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
     if (handler_slot == nullptr) {
-        handler_slot = &handler;
-        return;
-    }
-    if (handler_slot->type() == HandlerType::UnhandledInterruptHandler) {
-        auto* unhandled_handler = static_cast<UnhandledInterruptHandler*>(handler_slot);
-        unhandled_handler->unregister_interrupt_handler();
-        delete unhandled_handler;
         handler_slot = &handler;
         return;
     }
@@ -231,32 +219,24 @@ void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, Gene
 {
     auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
     VERIFY(handler_slot != nullptr);
-    if (handler_slot->type() == HandlerType::UnhandledInterruptHandler)
-        return;
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
         auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
         shared_handler->unregister_handler(handler);
         if (!shared_handler->sharing_devices_count()) {
             handler_slot = nullptr;
-            revert_to_unused_handler(interrupt_number);
         }
         return;
     }
     if (!handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::IRQHandler);
         handler_slot = nullptr;
-        revert_to_unused_handler(interrupt_number);
         return;
     }
 }
 
 void initialize_interrupts()
 {
-    for (size_t i = 0; i < s_interrupt_handlers.size(); ++i) {
-        auto* handler = new UnhandledInterruptHandler(i);
-        handler->register_interrupt_handler();
-    }
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
@@ -264,28 +244,26 @@ void initialize_interrupts()
 // FIXME: Share the code below with Arch/x86_64/Interrupts.cpp.
 ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
 {
+    auto is_slot_available = [](size_t index) {
+        return !s_interrupt_handlers[index] && !s_interrupt_handler_reserved[index];
+    };
+
     bool found_range = false;
     InterruptNumber first_irq = 0;
     SpinlockLocker locker(s_interrupt_handler_lock);
     for (size_t start_irq = 0; start_irq < s_interrupt_handlers.size(); start_irq++) {
-        auto*& handler_slot = s_interrupt_handlers[start_irq];
-        VERIFY(handler_slot != nullptr);
-
-        if (!is_unused_handler(handler_slot))
+        if (!is_slot_available(start_irq))
             continue;
 
         found_range = true;
         for (size_t off = 1; off < number_of_irqs; off++) {
-            auto*& handler = s_interrupt_handlers[start_irq + off];
-            VERIFY(handler_slot != nullptr);
-
-            if (!is_unused_handler(handler)) {
+            if (!is_slot_available(start_irq + off)) {
                 found_range = false;
                 break;
             }
         }
 
-        if (found_range == true) {
+        if (found_range) {
             first_irq = start_irq;
             break;
         }
@@ -294,10 +272,8 @@ ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
     if (!found_range)
         return Error::from_errno(EAGAIN);
 
-    for (auto irq = first_irq; irq < number_of_irqs; irq++) {
-        auto*& handler_slot = s_interrupt_handlers[irq.value()];
-        handler_slot->set_reserved();
-    }
+    for (auto irq = first_irq; irq < number_of_irqs; irq++)
+        set_interrupt_reserved(irq, true);
 
     return first_irq;
 }

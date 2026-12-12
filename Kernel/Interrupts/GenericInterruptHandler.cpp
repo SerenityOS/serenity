@@ -10,10 +10,6 @@
 #include <Kernel/Library/Assertions.h>
 
 namespace Kernel {
-GenericInterruptHandler& GenericInterruptHandler::from(InterruptNumber interrupt_number)
-{
-    return get_interrupt_handler(interrupt_number);
-}
 
 GenericInterruptHandler::GenericInterruptHandler(InterruptNumber interrupt_number, bool disable_remap)
     : m_interrupt_number(interrupt_number)

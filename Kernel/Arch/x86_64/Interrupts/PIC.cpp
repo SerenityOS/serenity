@@ -71,15 +71,18 @@ UNMAP_AFTER_INIT PIC::PIC()
     initialize();
 }
 
-void PIC::spurious_eoi(GenericInterruptHandler const& handler) const
+void PIC::spurious_eoi(InterruptNumber interrupt_number)
 {
-    VERIFY(handler.type() == HandlerType::SpuriousInterruptHandler);
-    if (handler.interrupt_number() == 7)
+    if (interrupt_number == 7)
         return;
-    if (handler.interrupt_number() == 15) {
+
+    if (interrupt_number == 15) {
         IO::in8(PIC1_CMD); /* dummy read */
         IO::out8(PIC0_CTL, 0x60 | (2));
+        return;
     }
+
+    VERIFY_NOT_REACHED();
 }
 
 bool PIC::is_vector_enabled(InterruptNumber irq) const
@@ -120,10 +123,6 @@ void PIC::eoi(GenericInterruptHandler const& handler) const
     VERIFY(!is_hard_disabled());
     auto irq = handler.interrupt_number();
     VERIFY(irq >= gsi_base() && irq < interrupt_vectors_count());
-    if ((1 << irq.value()) & m_cached_irq_mask) {
-        spurious_eoi(handler);
-        return;
-    }
     eoi_interrupt(irq);
 }
 
@@ -210,7 +209,7 @@ UNMAP_AFTER_INIT void PIC::initialize()
     dmesgln("PIC: Cascading mode, vectors {:#02x}-{:#02x}", IRQ_VECTOR_BASE, IRQ_VECTOR_BASE + 0xf);
 }
 
-u16 PIC::get_isr() const
+u16 PIC::get_isr()
 {
     IO::out8(PIC0_CTL, 0x0b);
     IO::out8(PIC1_CTL, 0x0b);

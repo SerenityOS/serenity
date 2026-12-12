@@ -44,7 +44,6 @@ public:
     virtual void disable(GenericInterruptHandler const&) override;
     virtual void hard_disable() override;
     virtual void eoi(GenericInterruptHandler const&) const override;
-    virtual void spurious_eoi(GenericInterruptHandler const&) const override;
     virtual bool is_vector_enabled(InterruptNumber number) const override;
     virtual bool is_enabled() const override;
     virtual u32 gsi_base() const override { return m_gsi_base; }

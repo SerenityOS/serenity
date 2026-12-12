@@ -24,13 +24,13 @@ public:
     virtual void eoi(GenericInterruptHandler const&) const override;
     virtual bool is_vector_enabled(InterruptNumber number) const override;
     virtual bool is_enabled() const override;
-    virtual void spurious_eoi(GenericInterruptHandler const&) const override;
     virtual u32 gsi_base() const override { return 0; }
     virtual size_t interrupt_vectors_count() const override { return 16; }
     virtual StringView model() const override { return "Dual i8259"sv; }
     virtual IRQControllerType type() const override { return IRQControllerType::i8259; }
 
-    u16 get_isr() const;
+    static u16 get_isr();
+    static void spurious_eoi(InterruptNumber);
 
 private:
     u16 m_cached_irq_mask { 0xffff };

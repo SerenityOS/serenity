@@ -11,7 +11,6 @@
 #include <Kernel/Arch/x86_64/Interrupts/APIC.h>
 #include <Kernel/Arch/x86_64/Interrupts/IOAPIC.h>
 #include <Kernel/Arch/x86_64/Interrupts/PIC.h>
-#include <Kernel/Arch/x86_64/Interrupts/PICSpuriousInterruptHandler.h>
 #include <Kernel/Boot/CommandLine.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
 #include <Kernel/Interrupts/InterruptDisabler.h>
@@ -53,13 +52,14 @@ UNMAP_AFTER_INIT void InterruptManagement::initialize()
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto& handler = get_interrupt_handler(i);
-        if (handler.type() == HandlerType::SharedIRQHandler) {
-            static_cast<SharedIRQHandler&>(handler).enumerate_handlers(callback);
+        auto* handler = get_interrupt_handler(i);
+        if (!handler)
             continue;
-        }
-        if (handler.type() != HandlerType::UnhandledInterruptHandler)
-            callback(handler);
+
+        if (handler->type() == HandlerType::SharedIRQHandler)
+            static_cast<SharedIRQHandler*>(handler)->enumerate_handlers(callback);
+        else
+            callback(*handler);
     }
 }
 
@@ -116,9 +116,9 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_pic_mode()
     m_interrupt_controllers.try_append(adopt_lock_ref(*new PIC())).release_value_but_fixme_should_propagate_errors();
     auto pic = static_ptr_cast<PIC>(m_interrupt_controllers[0]);
 
-    PICSpuriousInterruptHandler::initialize(pic, 7);
-    PICSpuriousInterruptHandler::initialize(pic, 15);
     dbgln("Interrupts: Detected {}", pic->model());
+
+    m_using_pic_mode = true;
 }
 
 UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
@@ -148,9 +148,6 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
 
             pic->hard_disable();
             dbgln("Interrupts: Detected {} - Disabled", pic->model());
-
-            PICSpuriousInterruptHandler::initialize_for_disabled_master_pic(pic);
-            PICSpuriousInterruptHandler::initialize_for_disabled_slave_pic(pic);
         } else {
             dbgln("Interrupts: Detected {}", irq_controller->model());
         }
