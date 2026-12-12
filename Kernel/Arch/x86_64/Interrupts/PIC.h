@@ -30,7 +30,7 @@ public:
     virtual IRQControllerType type() const override { return IRQControllerType::i8259; }
 
     u16 get_isr() const;
-    void spurious_eoi(GenericInterruptHandler const&) const;
+    static void spurious_eoi(GenericInterruptHandler const&);
 
 private:
     u16 m_cached_irq_mask { 0xffff };
