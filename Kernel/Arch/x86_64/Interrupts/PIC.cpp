@@ -120,10 +120,6 @@ void PIC::eoi(GenericInterruptHandler const& handler) const
     VERIFY(!is_hard_disabled());
     auto irq = handler.interrupt_number();
     VERIFY(irq >= gsi_base() && irq < interrupt_vectors_count());
-    if ((1 << irq.value()) & m_cached_irq_mask) {
-        spurious_eoi(handler);
-        return;
-    }
     eoi_interrupt(irq);
 }
 
