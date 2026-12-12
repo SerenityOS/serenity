@@ -29,7 +29,7 @@ public:
     virtual StringView model() const override { return "Dual i8259"sv; }
     virtual IRQControllerType type() const override { return IRQControllerType::i8259; }
 
-    u16 get_isr() const;
+    static u16 get_isr();
     static void spurious_eoi(GenericInterruptHandler const&);
 
 private:

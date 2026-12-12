@@ -210,7 +210,7 @@ UNMAP_AFTER_INIT void PIC::initialize()
     dmesgln("PIC: Cascading mode, vectors {:#02x}-{:#02x}", IRQ_VECTOR_BASE, IRQ_VECTOR_BASE + 0xf);
 }
 
-u16 PIC::get_isr() const
+u16 PIC::get_isr()
 {
     IO::out8(PIC0_CTL, 0x0b);
     IO::out8(PIC1_CTL, 0x0b);
