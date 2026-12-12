@@ -38,6 +38,5 @@ extern "C" void interrupt_common_asm_entry();
 
 void register_interrupt_handler(InterruptNumber number, void (*handler)());
 void register_user_callable_interrupt_handler(InterruptNumber number, void (*handler)());
-void register_disabled_interrupt_handler(InterruptNumber number, GenericInterruptHandler& handler);
 
 }

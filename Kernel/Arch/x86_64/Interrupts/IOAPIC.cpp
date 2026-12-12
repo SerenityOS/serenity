@@ -224,7 +224,6 @@ void IOAPIC::eoi(GenericInterruptHandler const& handler) const
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
     VERIFY(handler.interrupt_number() >= gsi_base() && handler.interrupt_number() < gsi_base() + interrupt_vectors_count());
-    VERIFY(handler.type() != HandlerType::SpuriousInterruptHandler);
     APIC::the().eoi();
 }
 

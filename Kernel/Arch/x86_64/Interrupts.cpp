@@ -5,13 +5,13 @@
  */
 
 #include <AK/Format.h>
+#include <AK/GenericShorthands.h>
 #include <AK/RefPtr.h>
 #include <AK/Types.h>
 
 #include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/x86_64/InterruptManagement.h>
 #include <Kernel/Arch/x86_64/Interrupts/PIC.h>
-#include <Kernel/Arch/x86_64/Interrupts/PICSpuriousInterruptHandler.h>
 #include <Kernel/Interrupts/GenericInterruptHandler.h>
 #include <Kernel/Interrupts/IRQHandler.h>
 #include <Kernel/Interrupts/SharedIRQHandler.h>
@@ -54,8 +54,6 @@ static Spinlock<LockRank::None> s_interrupt_handler_lock {};
 //        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
 //        core at a time. So we might need a different solution for those or possibly altogether.
 static GenericInterruptHandler* s_interrupt_handler[GENERIC_INTERRUPT_HANDLERS_COUNT];
-static GenericInterruptHandler* s_disabled_interrupt_handler[2];
-
 static Array<bool, GENERIC_INTERRUPT_HANDLERS_COUNT> s_interrupt_handler_reserved;
 
 static EntropySource s_entropy_source_interrupts { EntropySource::Static::Interrupts };
@@ -312,17 +310,27 @@ void handle_interrupt(TrapFrame* trap)
     // IRQs to a different interrupt handlers at different location.
     if (regs.isr_number >= pic_disabled_vector_base && regs.isr_number <= pic_disabled_vector_end) {
         InterruptNumber irq = (InterruptNumber)(regs.isr_number - pic_disabled_vector_base);
-        if (irq == 7) {
-            handler = s_disabled_interrupt_handler[0];
-        } else if (irq == 15) {
-            handler = s_disabled_interrupt_handler[1];
-        }
-    } else {
-        VERIFY(regs.isr_number >= IRQ_VECTOR_BASE && regs.isr_number <= (IRQ_VECTOR_BASE + GENERIC_INTERRUPT_HANDLERS_COUNT));
-        InterruptNumber irq = (InterruptNumber)(regs.isr_number - IRQ_VECTOR_BASE);
-        s_entropy_source_interrupts.add_random_event(irq);
-        handler = s_interrupt_handler[irq.value()];
+
+        VERIFY(first_is_one_of(irq, 7, 15));
+
+        dbgln("PIC: Spurious interrupt! (IRQ {})", irq.value());
+        PIC::spurious_eoi(irq);
+        return;
     }
+
+    VERIFY(regs.isr_number >= IRQ_VECTOR_BASE && regs.isr_number <= (IRQ_VECTOR_BASE + GENERIC_INTERRUPT_HANDLERS_COUNT));
+    InterruptNumber irq = (InterruptNumber)(regs.isr_number - IRQ_VECTOR_BASE);
+    s_entropy_source_interrupts.add_random_event(irq);
+
+    if (InterruptManagement::the().is_using_pic_mode() && first_is_one_of(irq, 7, 15)) {
+        if ((PIC::get_isr() & (1u << irq.value())) == 0) {
+            dbgln("PIC: Spurious interrupt! (IRQ {})", irq.value());
+            PIC::spurious_eoi(irq);
+            return;
+        }
+    }
+
+    handler = s_interrupt_handler[irq.value()];
 
     if (!handler)
         PANIC("Interrupts: Unhandled interrupt vector: {}", regs.isr_number);
@@ -390,18 +398,6 @@ ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
     return first_irq;
 }
 
-void register_disabled_interrupt_handler(InterruptNumber number, GenericInterruptHandler& handler)
-{
-    if (number == 15) {
-        s_disabled_interrupt_handler[0] = &handler;
-        return;
-    } else if (number == 7) {
-        s_disabled_interrupt_handler[1] = &handler;
-        return;
-    }
-    VERIFY_NOT_REACHED();
-}
-
 void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     VERIFY(interrupt_number < GENERIC_INTERRUPT_HANDLERS_COUNT);
@@ -416,16 +412,6 @@ void register_generic_interrupt_handler(InterruptNumber interrupt_number, Generi
         return;
     }
     if (!handler_slot->is_shared_handler()) {
-        if (handler_slot->type() == HandlerType::SpuriousInterruptHandler) {
-            auto controller = InterruptManagement::the().get_responsible_irq_controller(interrupt_number);
-
-            // Only PICs should ever have spurious interrupts that are shared with real interrupts.
-            VERIFY(controller->type() == IRQControllerType::i8259);
-            static_cast<PICSpuriousInterruptHandler*>(handler_slot)->register_handler(handler);
-
-            return;
-        }
-
         VERIFY(handler_slot->type() == HandlerType::IRQHandler);
         auto& previous_handler = *handler_slot;
 

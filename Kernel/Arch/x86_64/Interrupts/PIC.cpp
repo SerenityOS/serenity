@@ -71,13 +71,12 @@ UNMAP_AFTER_INIT PIC::PIC()
     initialize();
 }
 
-void PIC::spurious_eoi(GenericInterruptHandler const& handler)
+void PIC::spurious_eoi(InterruptNumber interrupt_number)
 {
-    VERIFY(handler.type() == HandlerType::SpuriousInterruptHandler);
-    if (handler.interrupt_number() == 7)
+    if (interrupt_number == 7)
         return;
 
-    if (handler.interrupt_number() == 15) {
+    if (interrupt_number == 15) {
         IO::in8(PIC1_CMD); /* dummy read */
         IO::out8(PIC0_CTL, 0x60 | (2));
         return;
