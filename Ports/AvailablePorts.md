@@ -345,6 +345,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`tree`](tree/)                                 | tree                                                          | 2.3.2                 | https://github.com/Old-Man-Programmer/tree                           |
 | [`tree-sitter`](tree-sitter/)                   | tree-sitter                                                   | 0.27.2                | https://tree-sitter.github.io/                                       |
 | [`tree-sitter-c`](tree-sitter-c/)               | C grammar for tree-sitter                                     | 0.24.2                | https://github.com/tree-sitter/tree-sitter-c                         |
+| [`tree-sitter-diff`](tree-sitter-diff/)         | A tree-sitter grammar for `diff` output                       | 0.2.0                 | https://github.com/tree-sitter-grammars/tree-sitter-diff             |
 | [`tree-sitter-lua`](tree-sitter-lua/)           | Lua grammar for tree-sitter                                   | 0.5.0                 | https://github.com/tree-sitter-grammars/tree-sitter-lua              |
 | [`tree-sitter-markdown`](tree-sitter-markdown/) | Markdown grammar tree-sitter                                  | 0.5.4                 | https://github.com/tree-sitter-grammars/tree-sitter-markdown         |
 | [`tree-sitter-query`](tree-sitter-query/)       | TS query grammar for tree-sitter                              | 0.8.0                 | https://github.com/tree-sitter-grammars/tree-sitter-query            |
