@@ -71,7 +71,7 @@ UNMAP_AFTER_INIT PIC::PIC()
     initialize();
 }
 
-void PIC::spurious_eoi(GenericInterruptHandler const& handler) const
+void PIC::spurious_eoi(GenericInterruptHandler const& handler)
 {
     VERIFY(handler.type() == HandlerType::SpuriousInterruptHandler);
     if (handler.interrupt_number() == 7)

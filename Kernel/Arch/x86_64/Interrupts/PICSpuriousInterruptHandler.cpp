@@ -50,7 +50,7 @@ bool PICSpuriousInterruptHandler::eoi()
         m_real_irq = false; // return to default state!
         return true;
     }
-    m_pic->spurious_eoi(*this);
+    PIC::spurious_eoi(*this);
     return false;
 }
 
