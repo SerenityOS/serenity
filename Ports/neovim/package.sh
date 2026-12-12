@@ -1,8 +1,8 @@
 #!/usr/bin/env -S bash ../.port_include.sh
 port='neovim'
-version='0.12.6'
+version='0.13.0'
 files=(
-    "https://github.com/neovim/neovim/archive/refs/tags/v${version}.tar.gz#8629fdc5eb951daf89a76f68cad12f2f1e03fab0d539150ba3fe6d177d254b7f"
+    "https://github.com/neovim/neovim/archive/refs/tags/v${version}.tar.gz#1f2ca24d1286b611400d6db83edf46d98d67c0a52fa67d17929d5af3436e55e3"
 )
 useconfigure='true'
 launcher_name='Neovim'
@@ -15,7 +15,6 @@ depends=(
     'libiconv'
     'libuv'
     'luv'
-    'LPeg'
     'tree-sitter'
     'gettext'
     'unibilium'
@@ -24,6 +23,7 @@ depends=(
     # These tree-sitter parsers are required by the current Nvim version.
     # When updating these, make sure to also add new symlinks in the install step.
     'tree-sitter-c'
+    'tree-sitter-diff'
     'tree-sitter-lua'
     'tree-sitter-markdown'
     'tree-sitter-query'
@@ -56,9 +56,6 @@ configure() {
 
 build() {
     run cmake --build build --parallel "${MAKEJOBS}"
-
-    # The nvim binary DT_NEEDED entry for LPeg contains a host path for some reason.
-    run patchelf --replace-needed "${SERENITY_INSTALL_ROOT}/usr/local/lib/lua/5.1/lpeg.so" '/usr/local/lib/lua/5.1/lpeg.so' build/bin/nvim
 }
 
 install() {
@@ -69,7 +66,7 @@ install() {
 
     mkdir -p "${parser_dir}"
 
-    for parser in c lua markdown query vim vimdoc; do
+    for parser in c diff lua markdown query vim vimdoc; do
         run_nocd ln -sf "/usr/local/lib/libtree-sitter-${parser}.so" "${parser_dir}/${parser}.so"
     done
 }
