@@ -76,10 +76,14 @@ void PIC::spurious_eoi(GenericInterruptHandler const& handler)
     VERIFY(handler.type() == HandlerType::SpuriousInterruptHandler);
     if (handler.interrupt_number() == 7)
         return;
+
     if (handler.interrupt_number() == 15) {
         IO::in8(PIC1_CMD); /* dummy read */
         IO::out8(PIC0_CTL, 0x60 | (2));
+        return;
     }
+
+    VERIFY_NOT_REACHED();
 }
 
 bool PIC::is_vector_enabled(InterruptNumber irq) const
