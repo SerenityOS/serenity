@@ -247,3 +247,20 @@ TEST_CASE(namestring_target)
     auto result = TRY_OR_FAIL(interpreter->evaluate("\\TEST"sv, arguments));
     EXPECT_EQ(MUST(result.as<u64>()), 0x45ul);
 }
+
+TEST_CASE(conditional_reference)
+{
+    auto interpreter = TRY_OR_FAIL(load_test_table("conditional_reference.aml"sv));
+
+    auto present = TRY_OR_FAIL(interpreter->evaluate("\\PRES"sv));
+    EXPECT_EQ(MUST(present.as<u64>()), 1ul);
+
+    auto referenced_value = TRY_OR_FAIL(interpreter->evaluate("\\PREF"sv));
+    EXPECT_EQ(MUST(referenced_value.as<u64>()), 0x43ul);
+
+    auto missing = TRY_OR_FAIL(interpreter->evaluate("\\MISS"sv));
+    EXPECT_EQ(MUST(missing.as<u64>()), 0ul);
+
+    auto unchanged = TRY_OR_FAIL(interpreter->evaluate("\\MPRV"sv));
+    EXPECT_EQ(MUST(unchanged.as<u64>()), 0x55ul);
+}
