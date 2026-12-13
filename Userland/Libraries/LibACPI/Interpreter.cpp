@@ -949,8 +949,13 @@ ErrorOr<Object*> Interpreter::resolve_reference(Object& reference)
         return &top_scope_frame.local(local_index);
     }
 
-    if (reference.is<NodeReference>())
-        INTERPRETER_ERROR("Resolving node references is not supported!", EINVAL, "Resolving node references is not supported yet!");
+    if (reference.is<NodeReference>()) {
+        auto node = MUST(reference.as<NodeReference>()).node();
+        if (node->type() == NodeType::Name)
+            return &static_ptr_cast<NameNode>(node)->data();
+
+        INTERPRETER_ERROR("Unsupported node reference", EINVAL, "Only name nodes can be resolved from node references for now");
+    }
 
     return &reference;
 }
