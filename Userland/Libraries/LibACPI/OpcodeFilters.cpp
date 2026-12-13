@@ -31,7 +31,7 @@ bool named_object_filter(Opcode opcode)
 
     // FieldOp missing from 6.6 docs, but given the presence of the DefXYZField
     // opcodes here, I'm adding it in here.
-    // DeviceOp, MethodOp MutexOp, FieldOp and IndexFieldOp are also missing. Adding them here too because they also create an object.
+    // DeviceOp, EventOp, MethodOp, MutexOp, FieldOp and IndexFieldOp are also missing. Adding them here too because they also create an object.
 
     // ProcessorOp found here in 6.3 docs.
     switch (opcode) {
@@ -44,6 +44,7 @@ bool named_object_filter(Opcode opcode)
     case Opcode::CreateWordFieldOp:
     case Opcode::DataRegionOp:
     case Opcode::DeviceOp:
+    case Opcode::EventOp:
     case Opcode::ExternalOp:
     case Opcode::FieldOp:
     case Opcode::IndexFieldOp:
