@@ -71,6 +71,11 @@ constexpr static auto MUTEX_OPERANDS = to_array({
     OperandType::End,
 });
 
+constexpr static auto EVENT_OPERANDS = to_array({
+    OperandType::NameString,
+    OperandType::End,
+});
+
 constexpr static auto OP_REGION_OPERANDS = to_array({
     OperandType::NameString,
     OperandType::ByteData,
@@ -193,6 +198,8 @@ static ErrorOr<ReadonlySpan<OperandType>> get_opcode_operand_template(Opcode opc
         return METHOD_OPERANDS.span();
     case Opcode::MutexOp:
         return MUTEX_OPERANDS.span();
+    case Opcode::EventOp:
+        return EVENT_OPERANDS.span();
     case Opcode::OpRegionOp:
         return OP_REGION_OPERANDS.span();
     case Opcode::FieldOp:
