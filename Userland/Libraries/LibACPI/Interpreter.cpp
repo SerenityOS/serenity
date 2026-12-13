@@ -998,8 +998,16 @@ ErrorOr<void> Interpreter::store(Object const& target, Object value)
         return {};
     }
 
-    if (target.is<NodeReference>())
-        INTERPRETER_ERROR("Setting node values is not supported!", EINVAL, "Setting node values is not supported yet!");
+    if (target.is<NodeReference>()) {
+        auto node = MUST(target.as<NodeReference>()).node();
+        if (node->type() == NodeType::Name) {
+            auto name_node = static_ptr_cast<NameNode>(node);
+            name_node->set_data(move(value));
+            return {};
+        }
+
+        INTERPRETER_ERROR("Setting some node values is not supported!", EINVAL, "Setting node values of type {} is not yet supported!", node->kind());
+    }
 
     INTERPRETER_ERROR("Unsupported target type!", EINVAL, "Unsupported target type!");
 }
