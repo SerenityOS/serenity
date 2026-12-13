@@ -237,3 +237,13 @@ TEST_CASE(event_and_thermal_zone)
     auto sibling_value = TRY_OR_FAIL(interpreter->evaluate("\\VAL1"sv));
     EXPECT_EQ(MUST(sibling_value.as<u64>()), 0x5678ul);
 }
+
+TEST_CASE(namestring_target)
+{
+    auto interpreter = TRY_OR_FAIL(load_test_table("namestring_target.aml"sv));
+
+    Vector<ACPI::AML::Object> arguments;
+    MUST(arguments.try_append(ACPI::AML::Object(u64(0x42))));
+    auto result = TRY_OR_FAIL(interpreter->evaluate("\\TEST"sv, arguments));
+    EXPECT_EQ(MUST(result.as<u64>()), 0x45ul);
+}
