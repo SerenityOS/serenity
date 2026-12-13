@@ -308,6 +308,24 @@ ErrorOr<Object> Interpreter::finalize_value_opcode(OpcodeFrame& frame)
     case Opcode::Arg0Op... Opcode::Arg6Op:
         return ArgumentReference(to_underlying(frame.opcode()) - to_underlying(Opcode::Arg0Op));
 
+    case Opcode::CondRefOfOp: {
+        // FIXME: This is not fully implemented, cases like locals won't work
+        auto node = move(frame.operand(0));
+        auto target = move(frame.operand(1));
+
+        if (!node.is<NodeReference>() && !node.is_empty())
+            INTERPRETER_ERROR("Unsupported operand for CondRefOfOp", EINVAL, "Unsupported operand for CondRefOfOp");
+
+        bool is_present = !node.is_empty();
+
+        if (is_present) {
+            TRY(store(target, move(node)));
+            return u64(1);
+        }
+
+        return u64(0);
+    }
+
     case Opcode::StoreOp: {
         auto value = move(frame.operand(0));
         TRY(store(frame.operand(1), TRY(value.clone())));
@@ -673,12 +691,19 @@ ErrorOr<void> Interpreter::read_operand(TableStream& stream, OperandType operand
         return {};
 
     case OperandType::SuperName:
+    case OperandType::OptionalSuperName:
     case OperandType::Target:
         DEBUG_LOG("Reading target...");
 
         if (is_namestring_start(TRY(stream.peek_byte()))) {
             auto name_string = TRY(stream.read_name_string());
-            TRY(top_opcode_frame.finish_operand(NodeReference(TRY(find_node(name_string, top_scope_frame.scope()))), stream.offset()));
+            auto maybe_node = find_node(name_string, top_scope_frame.scope());
+            if (maybe_node.is_error() && operand == OperandType::OptionalSuperName) {
+                TRY(top_opcode_frame.finish_operand(Object(), stream.offset()));
+                return {};
+            }
+
+            TRY(top_opcode_frame.finish_operand(NodeReference(TRY(maybe_node)), stream.offset()));
             return {};
         }
 
