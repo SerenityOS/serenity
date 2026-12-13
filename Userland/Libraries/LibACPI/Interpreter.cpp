@@ -117,6 +117,11 @@ ErrorOr<NonnullRefPtr<Node>> Interpreter::find_node(NameString const& path, Nonn
     return resolve_alias(current_scope.release_nonnull());
 }
 
+ErrorOr<NonnullRefPtr<Node>> Interpreter::find_node_in_root(NameString const& path)
+{
+    return find_node(path, m_namespace_root);
+}
+
 ErrorOr<void> Interpreter::walk_tree(NonnullRefPtr<Node> tree_root, Function<ErrorOr<void>(NonnullRefPtr<Node>, u32)> callback) const
 {
     struct Entry {
