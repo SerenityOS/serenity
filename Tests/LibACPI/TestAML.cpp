@@ -216,3 +216,24 @@ TEST_CASE(alias)
     auto result = TRY_OR_FAIL(interpreter->evaluate("\\_SB_.TST0"sv));
     EXPECT_EQ(MUST(result.as<u64>()), 0x1234ul);
 }
+
+TEST_CASE(event_and_thermal_zone)
+{
+    auto interpreter = TRY_OR_FAIL(load_test_table("event_and_thermal_zone.aml"sv));
+
+    auto event_path = TRY_OR_FAIL(ACPI::AML::NameString::from_string_view("\\EVT0"sv));
+    auto event = TRY_OR_FAIL(interpreter->find_node_in_root(event_path));
+    EXPECT(event->type() == ACPI::AML::NodeType::Event);
+
+    auto zone_path = TRY_OR_FAIL(ACPI::AML::NameString::from_string_view("\\THM0"sv));
+    auto zone = TRY_OR_FAIL(interpreter->find_node_in_root(zone_path));
+    EXPECT(zone->type() == ACPI::AML::NodeType::ThermalZone);
+
+    auto nested_event = TRY_OR_FAIL(zone->find_child("EVT1"sv));
+    EXPECT(nested_event->type() == ACPI::AML::NodeType::Event);
+
+    auto nested_value = TRY_OR_FAIL(interpreter->evaluate("\\THM0.VAL0"sv));
+    EXPECT_EQ(MUST(nested_value.as<u64>()), 0x1234ul);
+    auto sibling_value = TRY_OR_FAIL(interpreter->evaluate("\\VAL1"sv));
+    EXPECT_EQ(MUST(sibling_value.as<u64>()), 0x5678ul);
+}
