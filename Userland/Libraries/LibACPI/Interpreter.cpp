@@ -213,7 +213,7 @@ ErrorOr<Object> Interpreter::finalize_value_opcode(OpcodeFrame& frame)
 
     case Opcode::PackageOp:
     case Opcode::VarPackageOp: {
-        auto num_elements = TRY(frame.operand(1).release_as<u64>());
+        auto num_elements = TRY(resolve_operand_as<u64>(frame.operand(1)));
 
         auto operands = frame.release_operands();
         operands.remove(0, 2);
@@ -260,8 +260,8 @@ ErrorOr<Object> Interpreter::finalize_value_opcode(OpcodeFrame& frame)
             }
         };
 
-        auto left = TRY(TRY(resolve_references(frame.operand(0)))->as<u64>());
-        auto right = TRY(TRY(resolve_references(frame.operand(1)))->as<u64>());
+        auto left = TRY(resolve_operand_as<u64>(frame.operand(0)));
+        auto right = TRY(resolve_operand_as<u64>(frame.operand(1)));
         auto& target = frame.operand(2);
 
         auto result = Object(calculate(frame.opcode(), left, right) & top_scope_frame.number_mask());
@@ -292,14 +292,14 @@ ErrorOr<Object> Interpreter::finalize_value_opcode(OpcodeFrame& frame)
             }
         };
 
-        auto left = TRY(TRY(resolve_references(frame.operand(0)))->as<u64>());
-        auto right = TRY(TRY(resolve_references(frame.operand(1)))->as<u64>());
+        auto left = TRY(resolve_operand_as<u64>(frame.operand(0)));
+        auto right = TRY(resolve_operand_as<u64>(frame.operand(1)));
 
         return Object(calculate(frame.opcode(), left, right));
     }
 
     case Opcode::LNotOp: {
-        auto operand = TRY(TRY(resolve_references(frame.operand(0)))->as<u64>());
+        auto operand = TRY(resolve_operand_as<u64>(frame.operand(0)));
         return Object(static_cast<u64>(!operand));
     }
 
@@ -398,8 +398,8 @@ ErrorOr<void> Interpreter::finalize_term_opcode(OpcodeFrame& frame, TableStream&
     case Opcode::OpRegionOp: {
         auto path = TRY(frame.operand(0).release_as<NameString>());
         auto region_space = TRY(frame.operand(1).release_as<u64>());
-        auto region_offset = TRY(frame.operand(2).release_as<u64>());
-        auto region_length = TRY(frame.operand(3).release_as<u64>());
+        auto region_offset = TRY(resolve_operand_as<u64>(frame.operand(2)));
+        auto region_length = TRY(resolve_operand_as<u64>(frame.operand(3)));
 
         auto node = TRY(try_make_ref_counted<OperationRegionNode>(region_space, region_offset, region_length));
         TRY(top_scope_frame.insert_node(path, node));
@@ -455,7 +455,7 @@ ErrorOr<void> Interpreter::finalize_term_opcode(OpcodeFrame& frame, TableStream&
 
     case Opcode::IfOp: {
         auto body_end = frame.start() + TRY(frame.operand(0).release_as<u64>());
-        auto condition = TRY(TRY(resolve_references(frame.operand(1)))->release_as<u64>());
+        auto condition = TRY(resolve_operand_as<u64>(frame.operand(1)));
 
         auto current_offset = stream.offset();
         TRY(stream.seek(body_end, SeekMode::SetPosition));
