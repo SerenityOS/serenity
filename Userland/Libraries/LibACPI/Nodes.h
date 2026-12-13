@@ -50,6 +50,7 @@ public:
     virtual StringView kind() const override { return "Name"sv; }
 
     Object& data() { return m_data; }
+    void set_data(Object value) { m_data = move(value); }
 
 protected:
     Object m_data;
