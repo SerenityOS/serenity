@@ -33,6 +33,7 @@ enum class NodeType : u8 {
     Device,
     Processor,
     PowerResource,
+    ThermalZone,
 };
 
 class Node : public AtomicRefCounted<Node>

@@ -244,4 +244,10 @@ private:
     u16 m_resource_order { 0 };
 };
 
+class ThermalZoneNode : public Node {
+public:
+    virtual NodeType type() const override { return NodeType::ThermalZone; }
+    virtual StringView kind() const override { return "Thermal Zone"sv; }
+};
+
 }
