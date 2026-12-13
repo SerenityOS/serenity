@@ -453,6 +453,18 @@ ErrorOr<void> Interpreter::finalize_term_opcode(OpcodeFrame& frame, TableStream&
         return {};
     }
 
+    case Opcode::ThermalZoneOp: {
+        auto length = TRY(frame.operand(0).release_as<u64>());
+        auto path = TRY(frame.operand(1).release_as<NameString>());
+
+        auto node = TRY(try_make_ref_counted<ThermalZoneNode>());
+        TRY(top_scope_frame.insert_node(path, node));
+
+        auto scope_frame = ScopeFrame(m_namespace_root, node, frame.start(), frame.start() + length, m_loaded_tables.size() - 1, top_scope_frame.number_mask());
+        TRY(top_frame.scope_frames.try_append(move(scope_frame)));
+        return {};
+    }
+
     case Opcode::IfOp: {
         auto body_end = frame.start() + TRY(frame.operand(0).release_as<u64>());
         auto condition = TRY(resolve_operand_as<u64>(frame.operand(1)));

@@ -117,6 +117,12 @@ constexpr static auto POWER_RESOURCE_OPERANDS = to_array({
     OperandType::End,
 });
 
+constexpr static auto THERMAL_ZONE_OPERANDS = to_array({
+    OperandType::PackageLength,
+    OperandType::NameString,
+    OperandType::End,
+});
+
 constexpr static auto INDEX_FIELD_OPERANDS = to_array({
     OperandType::MarkAsCount,
     OperandType::PackageLength,
@@ -210,6 +216,8 @@ static ErrorOr<ReadonlySpan<OperandType>> get_opcode_operand_template(Opcode opc
         return PROCESSOR_OPERANDS.span();
     case Opcode::PowerResOp:
         return POWER_RESOURCE_OPERANDS.span();
+    case Opcode::ThermalZoneOp:
+        return THERMAL_ZONE_OPERANDS.span();
     case Opcode::IndexFieldOp:
         return INDEX_FIELD_OPERANDS.span();
 
