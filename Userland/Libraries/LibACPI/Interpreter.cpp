@@ -676,8 +676,11 @@ ErrorOr<void> Interpreter::read_operand(TableStream& stream, OperandType operand
     case OperandType::Target:
         DEBUG_LOG("Reading target...");
 
-        if (is_namestring_start(TRY(stream.peek_byte())))
-            INTERPRETER_ERROR("Unsupported target!", ENOTSUP, "Reading name strings as targets is not yet supported!");
+        if (is_namestring_start(TRY(stream.peek_byte()))) {
+            auto name_string = TRY(stream.read_name_string());
+            TRY(top_opcode_frame.finish_operand(NodeReference(TRY(find_node(name_string, top_scope_frame.scope()))), stream.offset()));
+            return {};
+        }
 
         if (operand == OperandType::Target && TRY(stream.peek_byte()) == 0x00) {
             TRY(stream.read_value<u8>());
