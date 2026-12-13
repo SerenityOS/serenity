@@ -127,8 +127,8 @@ public:
     }
 
     template<IsNodeData T>
-    constexpr Object(T&& value)
-        : m_data(forward<T>(value))
+    constexpr Object(T value)
+        : m_data(move(value))
     {
     }
 
