@@ -26,6 +26,7 @@ enum class NodeType : u8 {
     Name,
     Method,
     Mutex,
+    Event,
     OperationRegion,
     Field,
     IndexField,

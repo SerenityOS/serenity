@@ -106,6 +106,12 @@ private:
     u8 m_sync_flags { 0 };
 };
 
+class EventNode : public Node {
+public:
+    virtual NodeType type() const override { return NodeType::Event; }
+    virtual StringView kind() const override { return "Event"sv; }
+};
+
 class OperationRegionNode : public Node {
 public:
     OperationRegionNode(u8 region_space, u64 region_offset, u64 region_length)

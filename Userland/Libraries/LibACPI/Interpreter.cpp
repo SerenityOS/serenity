@@ -387,6 +387,14 @@ ErrorOr<void> Interpreter::finalize_term_opcode(OpcodeFrame& frame, TableStream&
         return {};
     }
 
+    case Opcode::EventOp: {
+        auto path = TRY(frame.operand(0).release_as<NameString>());
+
+        auto node = TRY(try_make_ref_counted<EventNode>());
+        TRY(top_scope_frame.insert_node(path, node));
+        return {};
+    }
+
     case Opcode::OpRegionOp: {
         auto path = TRY(frame.operand(0).release_as<NameString>());
         auto region_space = TRY(frame.operand(1).release_as<u64>());
