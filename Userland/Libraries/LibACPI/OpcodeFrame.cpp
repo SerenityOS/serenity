@@ -152,6 +152,12 @@ constexpr static auto UNARY_OPERANDS = to_array({
     OperandType::End,
 });
 
+constexpr static auto COND_REF_OF_OPERANDS = to_array({
+    OperandType::OptionalSuperName,
+    OperandType::Target,
+    OperandType::End,
+});
+
 constexpr static auto STORE_OPERANDS = to_array({
     OperandType::TermArg,
     OperandType::SuperName,
@@ -249,6 +255,9 @@ static ErrorOr<ReadonlySpan<OperandType>> get_opcode_operand_template(Opcode opc
     case Opcode::LNotOp:
         return UNARY_OPERANDS.span();
 
+    case Opcode::CondRefOfOp:
+        return COND_REF_OF_OPERANDS.span();
+
     case Opcode::StoreOp:
         return STORE_OPERANDS.span();
 
@@ -327,6 +336,7 @@ bool OpcodeFrame::filter_opcode_for_next_operand(Opcode opcode)
     case OperandType::PackageElement:
         return package_element_filter(opcode);
     case OperandType::SuperName:
+    case OperandType::OptionalSuperName:
         return super_name_filter(opcode);
     case OperandType::Target:
         return target_filter(opcode);
