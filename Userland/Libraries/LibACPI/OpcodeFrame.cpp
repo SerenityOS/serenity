@@ -158,6 +158,12 @@ constexpr static auto STORE_OPERANDS = to_array({
     OperandType::End,
 });
 
+constexpr static auto TO_INTEGER_OPERANDS = to_array({
+    OperandType::TermArg,
+    OperandType::Target,
+    OperandType::End,
+});
+
 constexpr static auto IF_OPERANDS = to_array({
     OperandType::PackageLength,
     OperandType::TermArg,
@@ -245,6 +251,9 @@ static ErrorOr<ReadonlySpan<OperandType>> get_opcode_operand_template(Opcode opc
 
     case Opcode::StoreOp:
         return STORE_OPERANDS.span();
+
+    case Opcode::ToIntegerOp:
+        return TO_INTEGER_OPERANDS.span();
 
     case Opcode::IfOp:
         return IF_OPERANDS.span();

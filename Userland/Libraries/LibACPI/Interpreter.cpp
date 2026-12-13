@@ -314,6 +314,15 @@ ErrorOr<Object> Interpreter::finalize_value_opcode(OpcodeFrame& frame)
         return value;
     }
 
+    case Opcode::ToIntegerOp: {
+        auto* value = TRY(resolve_references(frame.operand(0)));
+        if (!value->is<u64>())
+            INTERPRETER_ERROR("Unsupported ToIntegerOp", EINVAL, "ToIntegerOp on not integer operands is not support yet");
+
+        TRY(store(frame.operand(1), TRY(value->clone())));
+        return value->clone();
+    }
+
     case Opcode::NodeEvaluation: {
         auto name = TRY(frame.operand(0).release_as<NameString>());
         auto node = TRY(find_node(name, top_scope_frame.scope()));
