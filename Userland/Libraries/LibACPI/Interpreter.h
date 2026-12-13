@@ -71,6 +71,8 @@ public:
     ErrorOr<void> load(ReadonlyBytes bytes);
     ErrorOr<void> print_namespace() const;
 
+    ErrorOr<NonnullRefPtr<Node>> find_node_in_root(NameString const& path);
+
     ErrorOr<Object> evaluate(StringView path, ReadonlySpan<Object> arguments = {});
     ErrorOr<Object> evaluate(NameString const& path, ReadonlySpan<Object> arguments = {});
 
