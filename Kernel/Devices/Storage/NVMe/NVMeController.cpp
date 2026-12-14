@@ -8,7 +8,6 @@
 #include <AK/Format.h>
 #include <AK/Types.h>
 #include <Kernel/Arch/Delay.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/MemoryFences.h>
 #include <Kernel/Arch/SafeMem.h>
 #include <Kernel/Boot/CommandLine.h>

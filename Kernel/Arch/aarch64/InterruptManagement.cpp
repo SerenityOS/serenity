@@ -7,7 +7,6 @@
 
 #include <AK/GenericShorthands.h>
 #include <AK/NeverDestroyed.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/aarch64/InterruptManagement.h>
 #include <Kernel/Arch/aarch64/Interrupts/GICv2.h>
 #include <Kernel/Arch/aarch64/Interrupts/GICv3.h>
@@ -19,18 +18,6 @@ namespace Kernel {
 
 static NeverDestroyed<Vector<NonnullLockRefPtr<IRQController>>> s_interrupt_controllers;
 static InterruptManagement* s_interrupt_management;
-
-// This spinlock is used to reserve IRQs that can be later used by interrupt mechanism such as MSIx
-static Spinlock<LockRank::None> s_interrupt_handler_lock {};
-
-// FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
-//        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
-//        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
-//        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
-//        core at a time. So we might need a different solution for those or possibly altogether.
-// A GICv2 supports a maximum of 1020 interrupts.
-static Array<GenericInterruptHandler*, 1020> s_interrupt_handlers;
-static Array<bool, 1020> s_interrupt_handler_reserved;
 
 bool InterruptManagement::initialized()
 {
@@ -232,7 +219,7 @@ void InterruptManagement::handle_interrupt()
             if (!maybe_irq.has_value())
                 break;
 
-            auto* handler = s_interrupt_handlers[maybe_irq.value().value()];
+            auto* handler = m_interrupt_handlers[maybe_irq.value().value()];
 
             if (!handler)
                 PANIC("Interrupts: Unhandled interrupt: {}", maybe_irq.value());
@@ -244,14 +231,14 @@ void InterruptManagement::handle_interrupt()
     }
 }
 
-void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
+void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
 }
 
-void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
     if (handler_slot == nullptr) {
         handler_slot = &handler;
         return;
@@ -274,9 +261,9 @@ void register_generic_interrupt_handler(InterruptNumber interrupt_number, Generi
     VERIFY_NOT_REACHED();
 }
 
-void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
     VERIFY(handler_slot != nullptr);
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
@@ -297,16 +284,16 @@ void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, Gene
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
 // a contiguous range.
 // FIXME: Share the code below with Arch/x86_64/InterruptManagement.cpp.
-ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
+ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
-    auto is_slot_available = [](size_t index) {
-        return !s_interrupt_handlers[index] && !s_interrupt_handler_reserved[index];
+    auto is_slot_available = [this](size_t index) {
+        return !m_interrupt_handlers[index] && !m_interrupt_handler_reserved[index];
     };
 
     bool found_range = false;
     InterruptNumber first_irq = 0;
-    SpinlockLocker locker(s_interrupt_handler_lock);
-    for (size_t start_irq = 0; start_irq < s_interrupt_handlers.size(); start_irq++) {
+    SpinlockLocker locker(m_interrupt_handler_lock);
+    for (size_t start_irq = 0; start_irq < m_interrupt_handlers.size(); start_irq++) {
         if (!is_slot_available(start_irq))
             continue;
 

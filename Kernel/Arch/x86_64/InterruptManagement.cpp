@@ -7,7 +7,6 @@
 #include <AK/ByteReader.h>
 #include <AK/GenericShorthands.h>
 #include <Kernel/API/Syscall.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/x86_64/InterruptManagement.h>
 #include <Kernel/Arch/x86_64/Interrupts/APIC.h>
 #include <Kernel/Arch/x86_64/Interrupts/IOAPIC.h>
@@ -26,19 +25,6 @@
 namespace Kernel {
 
 static InterruptManagement* s_interrupt_management;
-
-// This spinlock is used to reserve IRQs that can be later used by interrupt mechanism such as MSIx
-static Spinlock<LockRank::None> s_interrupt_handler_lock {};
-
-// FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
-//        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
-//        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
-//        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
-//        core at a time. So we might need a different solution for those or possibly altogether.
-static GenericInterruptHandler* s_interrupt_handler[GENERIC_INTERRUPT_HANDLERS_COUNT];
-static Array<bool, GENERIC_INTERRUPT_HANDLERS_COUNT> s_interrupt_handler_reserved;
-
-static EntropySource s_entropy_source_interrupts { EntropySource::Static::Interrupts };
 
 bool InterruptManagement::initialized()
 {
@@ -67,7 +53,7 @@ UNMAP_AFTER_INIT void InterruptManagement::initialize()
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = s_interrupt_handler[i];
+        auto* handler = m_interrupt_handler[i];
         if (!handler)
             continue;
 
@@ -96,7 +82,7 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
 
     VERIFY(interrupt_vector >= IRQ_VECTOR_BASE && interrupt_vector <= (IRQ_VECTOR_BASE + GENERIC_INTERRUPT_HANDLERS_COUNT));
     InterruptNumber irq = static_cast<InterruptNumber>(interrupt_vector - IRQ_VECTOR_BASE);
-    s_entropy_source_interrupts.add_random_event(irq);
+    m_entropy_source.add_random_event(irq);
 
     if (m_using_pic_mode && first_is_one_of(irq, 7, 15)) {
         if ((PIC::get_isr() & (1u << irq.value())) == 0) {
@@ -106,7 +92,7 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
         }
     }
 
-    handler = s_interrupt_handler[irq.value()];
+    handler = m_interrupt_handler[irq.value()];
 
     if (!handler)
         PANIC("Interrupts: Unhandled interrupt vector: {}", interrupt_vector);
@@ -238,22 +224,22 @@ UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt
     }
 }
 
-void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
+void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
 // a contiguous range.
-ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
+ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
-    auto is_slot_available = [](size_t index) {
-        return !s_interrupt_handler[index] && !s_interrupt_handler_reserved[index];
+    auto is_slot_available = [this](size_t index) {
+        return !m_interrupt_handler[index] && !m_interrupt_handler_reserved[index];
     };
 
     bool found_range = false;
     InterruptNumber first_irq = 0;
-    SpinlockLocker locker(s_interrupt_handler_lock);
+    SpinlockLocker locker(m_interrupt_handler_lock);
     for (int start_irq = 0; start_irq < GENERIC_INTERRUPT_HANDLERS_COUNT; start_irq++) {
         if (!is_slot_available(start_irq))
             continue;
@@ -281,10 +267,10 @@ ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
     return first_irq;
 }
 
-void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     VERIFY(interrupt_number < GENERIC_INTERRUPT_HANDLERS_COUNT);
-    auto*& handler_slot = s_interrupt_handler[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
     if (handler_slot == nullptr) {
         handler_slot = &handler;
         return;
@@ -307,9 +293,9 @@ void register_generic_interrupt_handler(InterruptNumber interrupt_number, Generi
     VERIFY_NOT_REACHED();
 }
 
-void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = s_interrupt_handler[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
     VERIFY(handler_slot != nullptr);
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);

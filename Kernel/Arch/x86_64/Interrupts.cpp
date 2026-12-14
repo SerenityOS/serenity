@@ -8,7 +8,6 @@
 #include <AK/RefPtr.h>
 #include <AK/Types.h>
 
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/x86_64/InterruptManagement.h>
 #include <Kernel/Library/Panic.h>
 #include <Kernel/Sections.h>

@@ -8,7 +8,6 @@
 #include <AK/Format.h>
 #include <AK/Vector.h>
 
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/MemoryFences.h>
 #include <Kernel/Arch/Processor.h>
 #include <Kernel/Arch/TrapFrame.h>
