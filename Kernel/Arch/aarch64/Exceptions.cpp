@@ -5,7 +5,6 @@
  */
 
 #include <Kernel/Arch/CPU.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/PageFault.h>
 #include <Kernel/Arch/TrapFrame.h>
 #include <Kernel/Arch/aarch64/InterruptManagement.h>

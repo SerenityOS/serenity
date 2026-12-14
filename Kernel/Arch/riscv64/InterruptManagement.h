@@ -8,6 +8,7 @@
 
 #include <AK/Vector.h>
 #include <Kernel/Arch/riscv64/IRQController.h>
+#include <Kernel/Arch/riscv64/Interrupts.h>
 #include <Kernel/Library/LockRefPtr.h>
 
 #include <AK/Platform.h>
@@ -30,10 +31,22 @@ public:
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
+    ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs);
+    void register_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
+    void unregister_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
+
     void handle_interrupt();
 
 private:
     InterruptManagement() = default;
+
+    // FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
+    //        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
+    //        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
+    //        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
+    //        core at a time. So we might need a different solution for those or possibly altogether.
+    // FIXME: Share this array with x86_64/aarch64 somehow and consider if this really needs to use raw pointers and not OwnPtrs
+    Array<GenericInterruptHandler*, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handlers {};
 };
 
 }

@@ -5,7 +5,7 @@
  */
 
 #include <AK/AnyOf.h>
-#include <Kernel/Arch/Interrupts.h>
+#include <Kernel/Arch/InterruptManagement.h>
 #include <Kernel/Arch/PCIMSI.h>
 #if ARCH(X86_64)
 #    include <Kernel/Arch/x86_64/Interrupts/APIC.h>
@@ -109,7 +109,7 @@ ErrorOr<InterruptType> Device::reserve_irqs(size_t number_of_irqs, AllowedInterr
 {
     // Let us not allow partial allocation of IRQs for MSIx.
     if (has_flag(allowed_interrupt_types, AllowedInterruptTypes::MSIX) && is_msix_capable()) {
-        m_interrupt_range.m_start_irq = TRY(reserve_interrupt_handlers(number_of_irqs));
+        m_interrupt_range.m_start_irq = TRY(InterruptManagement::the().reserve_interrupt_handlers(number_of_irqs));
         m_interrupt_range.m_irq_count = number_of_irqs;
         m_interrupt_range.m_type = InterruptType::MSIX;
         // If MSIx is available, disable the pin based interrupts
@@ -121,7 +121,7 @@ ErrorOr<InterruptType> Device::reserve_irqs(size_t number_of_irqs, AllowedInterr
     if (has_flag(allowed_interrupt_types, AllowedInterruptTypes::MSI) && is_msi_capable()
         && number_of_irqs == 1 // TODO: Add MME support. Fallback to pin-based until this support is added.
     ) {
-        m_interrupt_range.m_start_irq = TRY(reserve_interrupt_handlers(number_of_irqs));
+        m_interrupt_range.m_start_irq = TRY(InterruptManagement::the().reserve_interrupt_handlers(number_of_irqs));
         m_interrupt_range.m_irq_count = number_of_irqs;
         m_interrupt_range.m_type = InterruptType::MSI;
         disable_pin_based_interrupts();

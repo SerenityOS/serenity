@@ -5,7 +5,6 @@
  */
 
 #include <Kernel/API/RISCVExtensionBitmask.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/Processor.h>
 #include <Kernel/Arch/TrapFrame.h>
 #include <Kernel/Firmware/DeviceTree/DeviceTree.h>

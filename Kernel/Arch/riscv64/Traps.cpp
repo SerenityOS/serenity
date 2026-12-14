@@ -9,7 +9,6 @@
 
 #include <Kernel/API/POSIX/signal_numbers.h>
 #include <Kernel/Arch/CPU.h>
-#include <Kernel/Arch/Interrupts.h>
 #include <Kernel/Arch/PageFault.h>
 #include <Kernel/Arch/TrapFrame.h>
 #include <Kernel/Arch/riscv64/InterruptManagement.h>
