@@ -60,9 +60,6 @@ public:
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
-protected:
-    virtual ~InterruptManagement() = default;
-
 private:
     InterruptManagement();
     void locate_apic_data(PhysicalAddress madt_physical_address);
