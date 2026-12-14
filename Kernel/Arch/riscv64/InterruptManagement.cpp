@@ -17,6 +17,14 @@ namespace Kernel {
 static NeverDestroyed<Vector<NonnullLockRefPtr<IRQController>>> s_interrupt_controllers;
 static InterruptManagement* s_interrupt_management;
 
+// FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
+//        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
+//        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
+//        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
+//        core at a time. So we might need a different solution for those or possibly altogether.
+// FIXME: Share this array with x86_64/aarch64 somehow and consider if this really needs to use raw pointers and not OwnPtrs
+static Array<GenericInterruptHandler*, GENERIC_INTERRUPT_HANDLERS_COUNT> s_interrupt_handlers;
+
 bool InterruptManagement::initialized()
 {
     return s_interrupt_management != nullptr;
@@ -171,6 +179,85 @@ void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInte
             static_cast<SharedIRQHandler*>(handler)->enumerate_handlers(callback);
         else
             callback(*handler);
+    }
+}
+void InterruptManagement::handle_interrupt()
+{
+    for (auto& interrupt_controller : InterruptManagement::the().controllers()) {
+        for (;;) {
+            auto maybe_interrupt_number = interrupt_controller->pending_interrupt();
+            if (!maybe_interrupt_number.has_value())
+                break;
+
+            auto* handler = s_interrupt_handlers[maybe_interrupt_number.value().value()];
+
+            if (!handler)
+                PANIC("Interrupts: Unhandled interrupt: {}", maybe_interrupt_number.value());
+
+            handler->increment_call_count();
+            handler->handle_interrupt();
+            handler->eoi();
+        }
+    }
+}
+
+// FIXME: Share the code below with Arch/x86_64/InterruptManagement.cpp.
+GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
+{
+    return s_interrupt_handlers[interrupt_number.value()];
+}
+
+// Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
+// a contiguous range.
+ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t)
+{
+    TODO_RISCV64();
+}
+
+// FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
+void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+{
+    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
+    if (handler_slot == nullptr) {
+        handler_slot = &handler;
+        return;
+    }
+    if (handler_slot->is_shared_handler()) {
+        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
+        static_cast<SharedIRQHandler*>(handler_slot)->register_handler(handler);
+        return;
+    }
+    if (!handler_slot->is_shared_handler()) {
+        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
+        auto& previous_handler = *handler_slot;
+
+        auto* shared_handler = SharedIRQHandler::initialize(interrupt_number, previous_handler, handler);
+        handler_slot = shared_handler;
+        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
+
+        return;
+    }
+    VERIFY_NOT_REACHED();
+}
+
+// FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
+void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
+{
+    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
+    VERIFY(handler_slot != nullptr);
+    if (handler_slot->is_shared_handler()) {
+        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
+        auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
+        shared_handler->unregister_handler(handler);
+        if (shared_handler->sharing_devices_count() == 0) {
+            handler_slot = nullptr;
+        }
+        return;
+    }
+    if (!handler_slot->is_shared_handler()) {
+        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
+        handler_slot = nullptr;
+        return;
     }
 }
 
