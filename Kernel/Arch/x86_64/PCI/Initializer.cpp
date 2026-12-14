@@ -80,7 +80,7 @@ UNMAP_AFTER_INIT void initialize()
     // IRQ from pin-based interrupt should be set as reserved as soon as possible so that the PCI device
     // that chooses to use MSI(x) based interrupt can avoid sharing the IRQ with other devices.
     MUST(PCI::enumerate([&](DeviceIdentifier const& device_identifier) {
-        // A simple sanity check to avoid getting a panic in get_interrupt_handler() before setting the IRQ as reserved.
+        // A simple sanity check to avoid getting a panic when setting the IRQ as reserved.
         if (auto irq = device_identifier.interrupt_line().value(); irq < GENERIC_INTERRUPT_HANDLERS_COUNT) {
             set_interrupt_reserved(irq, true);
         }
