@@ -8,13 +8,14 @@
 
 #include <AK/Vector.h>
 #include <Kernel/Arch/riscv64/IRQController.h>
-#include <Kernel/Arch/riscv64/Interrupts.h>
 #include <Kernel/Library/LockRefPtr.h>
 
 #include <AK/Platform.h>
 VALIDATE_IS_RISCV64()
 
 namespace Kernel {
+
+static constexpr size_t GENERIC_INTERRUPT_HANDLERS_COUNT = 256;
 
 class InterruptManagement {
 public:
