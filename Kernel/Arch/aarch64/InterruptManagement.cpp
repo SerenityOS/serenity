@@ -249,12 +249,6 @@ void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
     s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
 }
 
-// FIXME: Share the code below with Arch/x86_64/Interrupts.cpp.
-GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
-{
-    return s_interrupt_handlers[interrupt_number.value()];
-}
-
 void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];

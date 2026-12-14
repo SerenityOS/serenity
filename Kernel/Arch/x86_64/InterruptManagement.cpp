@@ -67,7 +67,7 @@ UNMAP_AFTER_INIT void InterruptManagement::initialize()
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = get_interrupt_handler(i);
+        auto* handler = s_interrupt_handler[i];
         if (!handler)
             continue;
 
@@ -241,11 +241,6 @@ UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt
 void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
     s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
-}
-
-GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
-{
-    return s_interrupt_handler[interrupt_number.value()];
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
