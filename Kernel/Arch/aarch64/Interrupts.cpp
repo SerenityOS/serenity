@@ -10,10 +10,7 @@
 #include <Kernel/Arch/TrapFrame.h>
 #include <Kernel/Arch/aarch64/InterruptManagement.h>
 #include <Kernel/Arch/aarch64/Registers.h>
-#include <Kernel/Interrupts/GenericInterruptHandler.h>
-#include <Kernel/Interrupts/SharedIRQHandler.h>
 #include <Kernel/KSyms.h>
-#include <Kernel/Library/Panic.h>
 #include <Kernel/Library/StdLib.h>
 #include <Kernel/Tasks/Process.h>
 #include <Kernel/Tasks/Thread.h>
@@ -140,142 +137,18 @@ extern "C" void exception_common(Kernel::TrapFrame* trap_frame)
     Processor::current().exit_trap(*trap_frame);
 }
 
-// This spinlock is used to reserve IRQs that can be later used by interrupt mechanism such as MSIx
-static Spinlock<LockRank::None> s_interrupt_handler_lock {};
-
-// FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
-//        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
-//        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
-//        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
-//        core at a time. So we might need a different solution for those or possibly altogether.
-// A GICv2 supports a maximum of 1020 interrupts.
-static Array<GenericInterruptHandler*, 1020> s_interrupt_handlers;
-static Array<bool, 1020> s_interrupt_handler_reserved;
-
 extern "C" void handle_interrupt(TrapFrame&);
 extern "C" void handle_interrupt(TrapFrame& trap_frame)
 {
     Processor::current().enter_trap(trap_frame, true);
 
-    for (auto& interrupt_controller : InterruptManagement::the().controllers()) {
-        // TODO: Add these interrupts as a source of entropy for randomness.
-        for (;;) {
-            auto maybe_irq = interrupt_controller->pending_interrupt();
-            if (!maybe_irq.has_value())
-                break;
-
-            auto* handler = s_interrupt_handlers[maybe_irq.value().value()];
-
-            if (!handler)
-                PANIC("Interrupts: Unhandled interrupt: {}", maybe_irq.value());
-
-            handler->increment_call_count();
-            handler->handle_interrupt();
-            handler->eoi();
-        }
-    }
+    InterruptManagement::the().handle_interrupt();
 
     Processor::current().exit_trap(trap_frame);
 }
 
-void set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
-{
-    s_interrupt_handler_reserved[interrupt_number.value()] = reserved;
-}
-
-// FIXME: Share the code below with Arch/x86_64/Interrupts.cpp
-//        While refactoring, the interrupt handlers can also be moved into the InterruptManagement class.
-GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
-{
-    return s_interrupt_handlers[interrupt_number.value()];
-}
-
-void register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
-{
-    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
-    if (handler_slot == nullptr) {
-        handler_slot = &handler;
-        return;
-    }
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        static_cast<SharedIRQHandler*>(handler_slot)->register_handler(handler);
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        auto& previous_handler = *handler_slot;
-
-        auto* shared_handler = SharedIRQHandler::initialize(interrupt_number, previous_handler, handler);
-        handler_slot = shared_handler;
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-
-        return;
-    }
-    VERIFY_NOT_REACHED();
-}
-
-void unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
-{
-    auto*& handler_slot = s_interrupt_handlers[interrupt_number.value()];
-    VERIFY(handler_slot != nullptr);
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
-        shared_handler->unregister_handler(handler);
-        if (!shared_handler->sharing_devices_count()) {
-            handler_slot = nullptr;
-        }
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        handler_slot = nullptr;
-        return;
-    }
-}
-
 void initialize_interrupts()
 {
-}
-
-// Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
-// a contiguous range.
-// FIXME: Share the code below with Arch/x86_64/Interrupts.cpp.
-ErrorOr<InterruptNumber> reserve_interrupt_handlers(size_t number_of_irqs)
-{
-    auto is_slot_available = [](size_t index) {
-        return !s_interrupt_handlers[index] && !s_interrupt_handler_reserved[index];
-    };
-
-    bool found_range = false;
-    InterruptNumber first_irq = 0;
-    SpinlockLocker locker(s_interrupt_handler_lock);
-    for (size_t start_irq = 0; start_irq < s_interrupt_handlers.size(); start_irq++) {
-        if (!is_slot_available(start_irq))
-            continue;
-
-        found_range = true;
-        for (size_t off = 1; off < number_of_irqs; off++) {
-            if (!is_slot_available(start_irq + off)) {
-                found_range = false;
-                break;
-            }
-        }
-
-        if (found_range) {
-            first_irq = start_irq;
-            break;
-        }
-    }
-
-    if (!found_range)
-        return Error::from_errno(EAGAIN);
-
-    for (auto irq = first_irq; irq < number_of_irqs; irq++)
-        set_interrupt_reserved(irq, true);
-
-    return first_irq;
 }
 
 }

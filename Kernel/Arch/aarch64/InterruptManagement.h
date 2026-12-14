@@ -27,6 +27,8 @@ public:
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
+    void handle_interrupt();
+
 private:
     InterruptManagement() = default;
 };
