@@ -60,6 +60,8 @@ public:
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
+    void handle_interrupt(u16 interrupt_vector);
+
 private:
     InterruptManagement();
     void locate_apic_data(PhysicalAddress madt_physical_address);
