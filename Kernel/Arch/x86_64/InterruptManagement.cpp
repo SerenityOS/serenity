@@ -118,10 +118,6 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
 
 InterruptNumber InterruptManagement::acquire_mapped_interrupt_number(InterruptNumber original_irq)
 {
-    if (!InterruptManagement::initialized()) {
-        // This is necessary, because we install UnhandledInterruptHandlers before we actually initialize the Interrupt Management object...
-        return original_irq;
-    }
     return InterruptManagement::the().get_mapped_interrupt_vector(original_irq);
 }
 
