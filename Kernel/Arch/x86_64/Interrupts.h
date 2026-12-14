@@ -17,6 +17,8 @@ namespace Kernel {
 
 class GenericInterruptHandler;
 
+void initialize_interrupts();
+
 extern "C" void interrupt_common_asm_entry();
 
 #define INTERRUPT_HANDLER_PUSH_PADDING "pushw $0\npushw $0\n"
