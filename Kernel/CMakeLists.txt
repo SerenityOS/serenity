@@ -505,9 +505,9 @@ elseif("${SERENITY_ARCH}" STREQUAL "aarch64")
         Arch/aarch64/CPUID.cpp
         Arch/aarch64/DebugOutput.cpp
         Arch/aarch64/Delay.cpp
+        Arch/aarch64/Exceptions.cpp
         Arch/aarch64/FPUState.S
         Arch/aarch64/InterruptManagement.cpp
-        Arch/aarch64/Interrupts.cpp
         Arch/aarch64/Interrupts/GICv2.cpp
         Arch/aarch64/Interrupts/GICv3.cpp
         Arch/aarch64/MainIdRegister.cpp
