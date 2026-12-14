@@ -171,7 +171,7 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = get_interrupt_handler(i);
+        auto* handler = s_interrupt_handlers[i];
         if (!handler)
             continue;
 
@@ -199,12 +199,6 @@ void InterruptManagement::handle_interrupt()
             handler->eoi();
         }
     }
-}
-
-// FIXME: Share the code below with Arch/x86_64/InterruptManagement.cpp.
-GenericInterruptHandler* get_interrupt_handler(InterruptNumber interrupt_number)
-{
-    return s_interrupt_handlers[interrupt_number.value()];
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
