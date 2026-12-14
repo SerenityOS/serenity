@@ -85,7 +85,7 @@ void write_cr3(FlatPtr);
 void write_cr4(FlatPtr);
 void write_xcr0(u64);
 
-void flush_idt();
+void flush_interrupt_descriptor_table();
 
 ALWAYS_INLINE void load_task_register(u16 selector)
 {
