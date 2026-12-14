@@ -17,7 +17,7 @@ namespace Kernel {
 
 class GenericInterruptHandler;
 
-void initialize_interrupts();
+void initialize_interrupt_descriptor_table();
 
 extern "C" void interrupt_common_asm_entry();
 
