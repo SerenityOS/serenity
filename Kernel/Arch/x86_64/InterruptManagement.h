@@ -59,7 +59,6 @@ public:
     InterruptNumber get_irq_vector(InterruptNumber mapped_interrupt_vector);
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
-    IRQController& get_interrupt_controller(size_t index);
 
 protected:
     virtual ~InterruptManagement() = default;

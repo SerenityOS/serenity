@@ -63,11 +63,6 @@ void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInte
     }
 }
 
-IRQController& InterruptManagement::get_interrupt_controller(size_t index)
-{
-    return *m_interrupt_controllers[index];
-}
-
 InterruptNumber InterruptManagement::acquire_mapped_interrupt_number(InterruptNumber original_irq)
 {
     if (!InterruptManagement::initialized()) {
@@ -136,7 +131,7 @@ UNMAP_AFTER_INIT void InterruptManagement::switch_to_ioapic_mode()
     dbgln("Interrupts: MADT @ {}", madt_physical_address.value());
     locate_apic_data(*madt_physical_address);
     if (m_interrupt_controllers.size() == 1) {
-        if (get_interrupt_controller(0).type() == IRQControllerType::i8259) {
+        if (m_interrupt_controllers[0]->type() == IRQControllerType::i8259) {
             dmesgln("Interrupts: NO IOAPIC detected, Reverting to PIC mode.");
             return;
         }
