@@ -306,7 +306,7 @@ UNMAP_AFTER_INIT void flush_idt()
     asm("lidt %0" ::"m"(s_idtr));
 }
 
-UNMAP_AFTER_INIT void initialize_interrupts()
+UNMAP_AFTER_INIT void initialize_interrupt_descriptor_table()
 {
     s_idtr.address = s_idt;
     s_idtr.limit = 256 * sizeof(IDTEntry) - 1;

@@ -674,7 +674,7 @@ UNMAP_AFTER_INIT void ProcessorBase::initialize(u32 cpu)
         dmesgln("CPU[{}]: Doesn't support CLFUSH, Processor::flush_data_cache() won't work", current_id());
 
     if (cpu == 0)
-        initialize_interrupts();
+        initialize_interrupt_descriptor_table();
     else
         flush_idt();
 
