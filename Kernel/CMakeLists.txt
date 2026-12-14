@@ -490,7 +490,7 @@ elseif("${SERENITY_ARCH}" STREQUAL "aarch64")
         Arch/aarch64/RPi/Watchdog.cpp
     )
     set(SOURCES_RUNNING_WITHOUT_MMU
-        Arch/aarch64/Exceptions.cpp
+        Arch/aarch64/ExceptionLevelSetup.cpp
         Arch/aarch64/MMU.cpp
         Arch/aarch64/pre_init.cpp
         Arch/aarch64/RPi/MMIO.cpp
