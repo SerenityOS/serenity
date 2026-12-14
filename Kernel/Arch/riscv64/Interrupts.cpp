@@ -148,8 +148,4 @@ extern "C" void trap_handler(TrapFrame& trap_frame)
     }
 }
 
-void initialize_interrupts()
-{
-}
-
 }

@@ -206,8 +206,6 @@ void ProcessorBase::initialize(u32)
     self->m_info.emplace();
 
     RISCV64::CSR::write<RISCV64::CSR::Address::STVEC>(bit_cast<FlatPtr>(+asm_trap_handler));
-
-    initialize_interrupts();
 }
 
 [[noreturn]] void ProcessorBase::halt()

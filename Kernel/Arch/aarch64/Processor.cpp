@@ -72,8 +72,6 @@ void ProcessorBase::initialize(u32)
     Aarch64::Asm::set_pan();
 
     Aarch64::Asm::load_el1_vector_table(+vector_table_el1);
-
-    initialize_interrupts();
 }
 
 [[noreturn]] void ProcessorBase::halt()
