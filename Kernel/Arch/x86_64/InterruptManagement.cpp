@@ -98,7 +98,7 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
     InterruptNumber irq = static_cast<InterruptNumber>(interrupt_vector - IRQ_VECTOR_BASE);
     s_entropy_source_interrupts.add_random_event(irq);
 
-    if (InterruptManagement::the().is_using_pic_mode() && first_is_one_of(irq, 7, 15)) {
+    if (m_using_pic_mode && first_is_one_of(irq, 7, 15)) {
         if ((PIC::get_isr() & (1u << irq.value())) == 0) {
             dbgln("PIc: Spurious interrupt! (IRQ {})", irq.value());
             PIC::spurious_eoi(irq);
