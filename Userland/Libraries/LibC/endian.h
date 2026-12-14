@@ -15,6 +15,10 @@
 
 __BEGIN_DECLS
 
+#define __bswap16 __builtin_bswap16
+#define __bswap32 __builtin_bswap32
+#define __bswap64 __builtin_bswap64
+
 // "BYTE_ORDER
 //      This macro shall have a value equal to one of the *_ENDIAN macros in this header."
 #define BYTE_ORDER __BYTE_ORDER__
