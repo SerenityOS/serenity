@@ -301,7 +301,7 @@ UNMAP_AFTER_INIT void register_user_callable_interrupt_handler(InterruptNumber i
     s_idt[index.value()] = IDTEntry((FlatPtr)handler, GDT_SELECTOR_CODE0, IDTEntryType::InterruptGate32, 3);
 }
 
-UNMAP_AFTER_INIT void flush_idt()
+UNMAP_AFTER_INIT void flush_interrupt_descriptor_table()
 {
     asm("lidt %0" ::"m"(s_idtr));
 }
@@ -557,7 +557,7 @@ UNMAP_AFTER_INIT void initialize_interrupt_descriptor_table()
     register_interrupt_handler(0xfe, interrupt_254_asm_entry);
     register_interrupt_handler(0xff, interrupt_255_asm_entry);
 
-    flush_idt();
+    flush_interrupt_descriptor_table();
 }
 
 }
