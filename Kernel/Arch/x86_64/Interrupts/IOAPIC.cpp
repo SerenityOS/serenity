@@ -219,11 +219,11 @@ void IOAPIC::enable(GenericInterruptHandler const& handler)
     unmask_redirection_entry(found_index.value());
 }
 
-void IOAPIC::eoi(GenericInterruptHandler const& handler) const
+void IOAPIC::eoi(InterruptNumber interrupt_number) const
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    VERIFY(handler.interrupt_number() >= gsi_base() && handler.interrupt_number() < gsi_base() + interrupt_vectors_count());
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < gsi_base() + interrupt_vectors_count());
     APIC::the().eoi();
 }
 

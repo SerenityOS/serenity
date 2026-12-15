@@ -25,7 +25,7 @@ bool IRQHandler::eoi()
 {
     dbgln_if(IRQ_DEBUG, "EOI IRQ {}", interrupt_number());
     if (!m_shared_with_others) {
-        m_responsible_irq_controller->eoi(*this);
+        m_responsible_irq_controller->eoi(interrupt_number());
         return true;
     }
     return false;

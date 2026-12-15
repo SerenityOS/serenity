@@ -40,7 +40,7 @@ void SharedIRQHandler::unregister_handler(GenericInterruptHandler& handler)
 bool SharedIRQHandler::eoi()
 {
     dbgln_if(INTERRUPT_DEBUG, "EOI IRQ {}", interrupt_number());
-    m_responsible_irq_controller->eoi(*this);
+    m_responsible_irq_controller->eoi(interrupt_number());
     return true;
 }
 
