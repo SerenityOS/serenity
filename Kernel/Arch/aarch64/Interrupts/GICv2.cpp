@@ -120,9 +120,8 @@ void GICv2::disable(GenericInterruptHandler const& handler)
     m_distributor_registers->interrupt_clear_enable[interrupt_number.value() / 32] = 1 << (interrupt_number.value() % 32);
 }
 
-void GICv2::eoi(GenericInterruptHandler const& handler)
+void GICv2::eoi(InterruptNumber interrupt_number)
 {
-    auto interrupt_number = handler.interrupt_number();
     m_cpu_interface_registers->end_of_interrupt = interrupt_number.value();
 }
 

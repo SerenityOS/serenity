@@ -117,13 +117,12 @@ void PIC::enable_vector(InterruptNumber irq)
     m_cached_irq_mask &= ~(1 << irq.value());
 }
 
-void PIC::eoi(GenericInterruptHandler const& handler) const
+void PIC::eoi(InterruptNumber interrupt_number) const
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    auto irq = handler.interrupt_number();
-    VERIFY(irq >= gsi_base() && irq < interrupt_vectors_count());
-    eoi_interrupt(irq);
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < interrupt_vectors_count());
+    eoi_interrupt(interrupt_number);
 }
 
 void PIC::eoi_interrupt(InterruptNumber irq) const
