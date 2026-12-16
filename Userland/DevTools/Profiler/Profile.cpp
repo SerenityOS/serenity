@@ -478,6 +478,7 @@ ErrorOr<NonnullOwnPtr<Profile>> Profile::load_from_perfcore_file(StringView path
         auto stack = perf_event.get_array("stack"sv);
         VERIFY(stack.has_value());
         auto const& stack_array = stack.value();
+        DeprecatedFlyString kernel_name = "Kernel"sv;
         for (ssize_t i = stack_array.values().size() - 1; i >= 0; --i) {
             auto const& frame = stack_array.at(i);
             auto ptr = frame.as_integer<u64>();
@@ -491,6 +492,7 @@ ErrorOr<NonnullOwnPtr<Profile>> Profile::load_from_perfcore_file(StringView path
                 } else {
                     symbol = ByteString::formatted("?? <{:p}>", ptr);
                 }
+                object_name = kernel_name;
             } else {
                 auto it = current_processes.find(event.pid);
                 // FIXME: This logic is kinda gnarly, find a way to clean it up.
