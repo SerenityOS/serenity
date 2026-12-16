@@ -21,11 +21,9 @@ public:
         size_t num_samples { 0 };
     };
 
-    static constexpr StringView source_root_path = "/usr/src/serenity/"sv;
-
     SourceFile(StringView filename)
     {
-        ByteString source_file_name = filename.replace("../../"sv, source_root_path, ReplaceMode::FirstOnly);
+        ByteString source_file_name = filename;
 
         auto try_read_lines = [&]() -> ErrorOr<void> {
             auto unbuffered_file = TRY(Core::File::open(source_file_name, Core::File::OpenMode::Read));
