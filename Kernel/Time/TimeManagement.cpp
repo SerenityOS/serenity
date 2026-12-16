@@ -280,7 +280,7 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
 
     if (m_profile_timer) {
         m_profile_timer->set_callback(PerformanceManager::timer_tick);
-        MUST(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+        m_profile_timer->disable();
     }
 
     if (APIC::initialized()) {
@@ -360,7 +360,7 @@ ErrorOr<void> TimeManagement::disable_profile_timer()
         return ENOTSUP;
 
     if (m_profile_enable_count.fetch_sub(1) == 1)
-        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+        m_profile_timer->disable();
 
     return {};
 }
