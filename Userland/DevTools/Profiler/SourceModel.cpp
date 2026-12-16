@@ -14,6 +14,8 @@
 
 namespace Profiler {
 
+static constexpr StringView g_source_root_path = "/usr/src/serenity/"sv;
+
 class SourceFile final {
 public:
     struct Line {
@@ -104,10 +106,14 @@ SourceModel::SourceModel(Profile& profile, ProfileNode& node)
         for (auto const& line_iterator : file_iterator.value.lines()) {
             line_number++;
 
+            auto relative_location = file_iterator.key;
+            if (relative_location.starts_with(g_source_root_path))
+                relative_location = relative_location.substring_view(g_source_root_path.length());
+
             m_source_lines.append({
                 (u32)line_iterator.num_samples,
                 line_iterator.num_samples * 100.0f / node.event_count(),
-                file_iterator.key,
+                relative_location,
                 line_number,
                 line_iterator.content,
             });
