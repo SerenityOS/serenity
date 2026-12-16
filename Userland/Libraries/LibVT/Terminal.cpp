@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2018-2020, Andreas Kling <kling@serenityos.org>
  * Copyright (c) 2021, Daniel Bertalan <dani@danielbertalan.dev>
+ * Copyright (c) 2026, Sam Atkins <atkinssj@serenityos.org>
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -141,6 +142,21 @@ void Terminal::alter_private_mode(bool should_set, Parameters params)
             clear();
             break;
         }
+        case 9:
+            // https://toppk.github.io/revenant/tdn/input/mouse/#tracking-modes
+            // X10: Button press only, no modifiers, no release
+#ifndef KERNEL
+            if (should_set) {
+                dbgln_if(TERMINAL_DEBUG, "Enabling mouse click events");
+                m_reported_mouse_events = { .button_press = true };
+            } else {
+                dbgln_if(TERMINAL_DEBUG, "Disabling mouse events");
+                m_reported_mouse_events = {};
+            }
+#else
+            dbgln("Mouse events are not supported");
+#endif
+            break;
         case 12:
             if (should_set) {
                 // Start blinking cursor
@@ -159,6 +175,85 @@ void Terminal::alter_private_mode(bool should_set, Parameters params)
                 m_client.set_cursor_hidden(true);
             }
             break;
+#ifndef KERNEL
+        case 1000:
+            // https://toppk.github.io/revenant/tdn/input/mouse/#tracking-modes
+            // Normal: Press and release
+            if (should_set) {
+                dbgln_if(TERMINAL_DEBUG, "Enabling mouse press+release events");
+                m_reported_mouse_events = {
+                    .button_press = true,
+                    .button_release = true,
+                    .scroll_wheel = true,
+                    .include_modifiers = true,
+                };
+            } else {
+                dbgln_if(TERMINAL_DEBUG, "Disabling mouse events");
+                m_reported_mouse_events = {};
+            }
+            break;
+        case 1001:
+            // https://toppk.github.io/revenant/tdn/input/mouse/#tracking-modes
+            // Highlight: Press, release, and a highlight-tracking handshake; the terminal blocks until the application
+            // answers
+            if (should_set) {
+                dbgln_if(TERMINAL_DEBUG, "Enabling mouse highlight mode");
+                dbgln("FIXME: Implement mouse highlight mode!");
+                m_reported_mouse_events = {
+                    .button_press = true,
+                    .button_release = true,
+                    .scroll_wheel = true,
+                    .enable_highlight = true,
+                    .include_modifiers = true,
+                };
+            } else {
+                dbgln_if(TERMINAL_DEBUG, "Disabling mouse events");
+                m_reported_mouse_events = {};
+            }
+            break;
+        case 1002:
+            // https://toppk.github.io/revenant/tdn/input/mouse/#tracking-modes
+            // Button-event: Normal plus motion while a button is held
+            if (should_set) {
+                dbgln_if(TERMINAL_DEBUG, "Enabling mouse click and drag events");
+                m_reported_mouse_events = {
+                    .button_press = true,
+                    .button_release = true,
+                    .scroll_wheel = true,
+                    .movement_while_dragging = true,
+                    .include_modifiers = true,
+                };
+            } else {
+                dbgln_if(TERMINAL_DEBUG, "Disabling mouse events");
+                m_reported_mouse_events = {};
+            }
+            break;
+        case 1003:
+            // https://toppk.github.io/revenant/tdn/input/mouse/#tracking-modes
+            // Any-event: Button-event plus motion with no button held
+            if (should_set) {
+                dbgln_if(TERMINAL_DEBUG, "Enabling all mouse events");
+                m_reported_mouse_events = {
+                    .button_press = true,
+                    .button_release = true,
+                    .scroll_wheel = true,
+                    .movement_while_dragging = true,
+                    .movement_while_not_dragging = true,
+                    .include_modifiers = true,
+                };
+            } else {
+                dbgln_if(TERMINAL_DEBUG, "Disabling mouse events");
+                m_reported_mouse_events = {};
+            }
+            break;
+#else
+        case 1000:
+        case 1001:
+        case 1002:
+        case 1003:
+            dbgln("Mouse events are not supported");
+            break;
+#endif
         case 1047:
 #ifndef KERNEL
             if (should_set) {
@@ -1608,6 +1703,84 @@ void Terminal::handle_key_press(KeyCode key, u32 code_point, u8 flags)
     sb.try_append_code_point(code_point).release_value_but_fixme_should_propagate_errors();
     emit_string(sb.string_view());
 }
+
+#ifndef KERNEL
+void Terminal::handle_mouse_down(MouseButton button, u8 modifiers, unsigned row, unsigned column)
+{
+    if (!m_reported_mouse_events.button_press)
+        return;
+    emit_mouse_event(button, modifiers, MouseIsPressed::Yes, MouseMoved::No, row, column);
+}
+
+void Terminal::handle_mouse_up(MouseButton button, u8 modifiers, unsigned row, unsigned column)
+{
+    if (!m_reported_mouse_events.button_release)
+        return;
+
+    // https://toppk.github.io/revenant/tdn/input/mouse/#encodings
+    // In the legacy and urxvt forms the release event sets the button field to 3. In the SGR form the final byte
+    // distinguishes press (M) from release (m) and the button field keeps its value. Coordinates are 1-based.
+    if (m_mouse_event_format != MouseEventEncoding::Sgr)
+        button = MouseButton::Released;
+
+    emit_mouse_event(button, modifiers, MouseIsPressed::No, MouseMoved::No, row, column);
+}
+
+void Terminal::handle_mouse_move(MouseButton button, u8 modifiers, unsigned row, unsigned column)
+{
+    if (button == MouseButton::Released && !m_reported_mouse_events.movement_while_not_dragging)
+        return;
+    if (button != MouseButton::Released && !m_reported_mouse_events.movement_while_dragging)
+        return;
+
+    emit_mouse_event(button, modifiers, button == MouseButton::Released ? MouseIsPressed::No : MouseIsPressed::Yes, MouseMoved::Yes, row, column);
+}
+
+void Terminal::emit_mouse_event(MouseButton button, u8 modifiers, MouseIsPressed, MouseMoved moved, unsigned row, unsigned column)
+{
+    u8 const encoded_button_value = [&] {
+        u8 encoded_value = to_underlying(button);
+
+        if (m_reported_mouse_events.include_modifiers) {
+            if (modifiers & KeyModifier::Mod_Shift)
+                encoded_value |= 4u;
+            if (modifiers & KeyModifier::Mod_Alt)
+                encoded_value |= 8u;
+            if (modifiers & KeyModifier::Mod_Ctrl)
+                encoded_value |= 16u;
+        }
+
+        if (moved == MouseMoved::Yes)
+            encoded_value |= 32u;
+
+        return encoded_value;
+    }();
+
+    switch (m_mouse_event_format) {
+    case MouseEventEncoding::Default: {
+        auto encode_number = [](u8 input) -> u8 {
+            // Numbers are encoded by adding 32. If this brings them out of the 0-255 range, 0 is returned instead.
+            if (input > 223)
+                return 0;
+            return input + 32;
+        };
+
+        auto string = ByteString::formatted("\e[M{:c}{:c}{:c}", encode_number(encoded_button_value), encode_number(column), encode_number(row));
+        emit_string(string.view());
+        break;
+    }
+    case MouseEventEncoding::Utf8:
+        dbgln("Unimplemented mouse event format: 1005 (UTF8)");
+        break;
+    case MouseEventEncoding::Sgr:
+        dbgln("Unimplemented mouse event format: 1006 (SGR)");
+        break;
+    case MouseEventEncoding::Urxvt:
+        dbgln("Unimplemented mouse event format: 1015 (URXVT)");
+        break;
+    }
+}
+#endif
 
 void Terminal::unimplemented_control_code(u8 code)
 {
