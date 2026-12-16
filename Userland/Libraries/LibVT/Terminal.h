@@ -2,6 +2,7 @@
  * Copyright (c) 2018-2020, Andreas Kling <kling@serenityos.org>
  * Copyright (c) 2021, Daniel Bertalan <dani@danielbertalan.dev>
  * Copyright (c) 2022, the SerenityOS developers.
+ * Copyright (c) 2026, Sam Atkins <atkinssj@serenityos.org>
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -47,6 +48,47 @@ enum class ProgressState {
     Error = 2,
     Indeterminate = 3,
     Paused = 4,
+};
+
+struct ReportedMouseEvents {
+    bool button_press : 1 { false };
+    bool button_release : 1 { false };
+    bool scroll_wheel : 1 { false };
+    bool movement_while_dragging : 1 { false };
+    bool movement_while_not_dragging : 1 { false };
+
+    bool enable_highlight : 1 { false };
+    bool include_modifiers : 1 { false };
+};
+
+// https://toppk.github.io/revenant/tdn/input/mouse/#encodings
+enum class MouseEventEncoding : u8 {
+    Default,
+    Utf8,
+    Sgr,
+    Urxvt,
+};
+
+// https://toppk.github.io/revenant/tdn/input/mouse/#button-field
+enum class MouseButton : u8 {
+    Left = 0,
+    Middle = 1,
+    Right = 2,
+    Released = 3,
+    WheelUp = 64,
+    WheelDown = 65,
+    WheelLeft = 66,
+    WheelRight = 67,
+    // FIXME: Additional buttons: 128–131 for buttons 8–11
+};
+
+enum class MouseIsPressed : u8 {
+    No,
+    Yes,
+};
+enum class MouseMoved : u8 {
+    No,
+    Yes,
 };
 
 class TerminalClient {
@@ -189,6 +231,10 @@ public:
     void handle_key_press(KeyCode, u32, u8 flags);
 
 #ifndef KERNEL
+    void handle_mouse_down(MouseButton, u8 modifiers, unsigned row, unsigned column);
+    void handle_mouse_up(MouseButton, u8 modifiers, unsigned row, unsigned column);
+    void handle_mouse_move(MouseButton, u8 modifiers, unsigned row, unsigned column);
+
     Attribute attribute_at(Position const&) const;
 #endif
 
@@ -244,6 +290,10 @@ protected:
     void unimplemented_osc_sequence(OscParameters, u8 last_byte);
 
     void emit_string(StringView);
+
+#ifndef KERNEL
+    void emit_mouse_event(MouseButton, u8 modifiers, MouseIsPressed, MouseMoved, unsigned row, unsigned column);
+#endif
 
     void alter_ansi_mode(bool should_set, Parameters);
     void alter_private_mode(bool should_set, Parameters);
@@ -422,6 +472,9 @@ protected:
 #endif
 
     bool m_use_alternate_screen_buffer { false };
+
+    ReportedMouseEvents m_reported_mouse_events;
+    MouseEventEncoding m_mouse_event_format { MouseEventEncoding::Default };
 
     size_t m_scroll_region_top { 0 };
     size_t m_scroll_region_bottom { 0 };

@@ -2,6 +2,7 @@
  * Copyright (c) 2018-2021, Andreas Kling <kling@serenityos.org>
  * Copyright (c) 2022, the SerenityOS developers.
  * Copyright (c) 2023, networkException <networkexception@serenityos.org>
+ * Copyright (c) 2026, Sam Atkins <atkinssj@serenityos.org>
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -40,6 +41,38 @@
 #include <unistd.h>
 
 namespace VT {
+
+static Optional<MouseButton> gui_mouse_button_to_vt(GUI::MouseButton gui_mouse_button)
+{
+    switch (gui_mouse_button) {
+    case GUI::None:
+        return MouseButton::Released;
+    case GUI::Primary:
+        return MouseButton::Left;
+    case GUI::Secondary:
+        return MouseButton::Right;
+    case GUI::Middle:
+        return MouseButton::Middle;
+    default:
+        return {};
+    }
+}
+
+static Optional<MouseButton> gui_mouse_buttons_to_vt(u8 buttons)
+{
+    if (!buttons)
+        return MouseButton::Released;
+
+    // When multiple buttons are pressed, the lowest is reported.
+    if (buttons & GUI::MouseButton::Primary)
+        return MouseButton::Left;
+    if (buttons & GUI::MouseButton::Secondary)
+        return MouseButton::Right;
+    if (buttons & GUI::MouseButton::Middle)
+        return MouseButton::Middle;
+
+    return {};
+}
 
 void TerminalWidget::set_pty_master_fd(int fd)
 {
@@ -838,6 +871,11 @@ void TerminalWidget::mouseup_event(GUI::MouseEvent& event)
 
         set_auto_scroll_direction(AutoScrollDirection::None);
     }
+
+    if (auto button = gui_mouse_button_to_vt(event.button()); button.has_value()) {
+        auto position = buffer_position_at(event.position());
+        m_terminal.handle_mouse_up(*button, event.modifiers(), position.row(), position.column());
+    }
 }
 
 void TerminalWidget::mousedown_event(GUI::MouseEvent& event)
@@ -874,11 +912,20 @@ void TerminalWidget::mousedown_event(GUI::MouseEvent& event)
         update_copy_action();
         update();
     }
+
+    if (auto button = gui_mouse_button_to_vt(event.button()); button.has_value()) {
+        auto position = buffer_position_at(event.position());
+        m_terminal.handle_mouse_down(*button, event.modifiers(), position.row(), position.column());
+    }
 }
 
 void TerminalWidget::mousemove_event(GUI::MouseEvent& event)
 {
     auto position = buffer_position_at(event.position());
+
+    if (auto button = gui_mouse_buttons_to_vt(event.buttons()); button.has_value()) {
+        m_terminal.handle_mouse_move(*button, event.modifiers(), position.row(), position.column());
+    }
 
     auto attribute = m_terminal.attribute_at(position);
 
@@ -986,11 +1033,15 @@ void TerminalWidget::leave_event(Core::Event&)
 
 void TerminalWidget::mousewheel_event(GUI::MouseEvent& event)
 {
-    if (!is_scrollable())
-        return;
-    set_auto_scroll_direction(AutoScrollDirection::None);
-    m_scrollbar->increase_slider_by(event.wheel_delta_y() * scroll_length());
-    GUI::Frame::mousewheel_event(event);
+    if (is_scrollable()) {
+        set_auto_scroll_direction(AutoScrollDirection::None);
+        m_scrollbar->increase_slider_by(event.wheel_delta_y() * scroll_length());
+        GUI::Frame::mousewheel_event(event);
+    }
+
+    auto button = event.wheel_delta_y() > 0 ? MouseButton::WheelDown : MouseButton::WheelUp;
+    auto position = buffer_position_at(event.position());
+    m_terminal.handle_mouse_down(button, event.modifiers(), position.row(), position.column());
 }
 
 bool TerminalWidget::is_scrollable() const
