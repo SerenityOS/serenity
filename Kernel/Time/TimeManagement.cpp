@@ -176,6 +176,8 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
     m_system_timer->set_callback([this]() { system_timer_callback(); });
 
     dbgln("TimeManagement: System timer: {}", m_system_timer->model());
+    if (m_profile_timer)
+        dbgln("TimeManagement: Profile timer: {}", m_profile_timer->model());
     dbgln("TimeManagement: Time source: {}", m_time_source->model());
 
     for (auto& timer : m_hardware_timers) {
