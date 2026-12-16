@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2021, Peter Elliott <pelliott@serenityos.org>
+ * Copyright (c) 2026, Sam Atkins <atkinssj@serenityos.org>
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -36,8 +37,8 @@ static ErrorOr<void> setup_tty(bool switch_buffer)
     TRY(Core::System::tcsetattr(STDOUT_FILENO, TCSAFLUSH, raw));
 
     if (switch_buffer) {
-        // Save cursor and switch to alternate buffer.
-        out("\e[s\e[?1047h");
+        // Save cursor and switch to alternate buffer, with mouse scroll events enabled.
+        out("\e[s\e[?1047h\e[?1001h");
         g_restore_buffer_on_close = true;
     }
 
@@ -51,7 +52,7 @@ static void teardown_tty()
         warnln("Failed to reset original terminal state: {}", strerror(maybe_error.error().code()));
 
     if (g_restore_buffer_on_close.exchange(false))
-        out("\e[?1047l\e[u");
+        out("\e[?1003l\e[?1047l\e[u");
 }
 
 static Vector<StringView> wrap_line(ByteString const& string, size_t width)
@@ -531,6 +532,7 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     bool quit_if_one_screen = false;
     bool emulate_more = false;
     bool show_line_numbers = false;
+    size_t mouse_scroll_distance = 3;
 
     if (LexicalPath::basename(arguments.strings[0]) == "more"sv)
         emulate_more = true;
@@ -543,6 +545,7 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     args_parser.add_option(quit_at_eof, "Exit when the end of the file is reached", "quit-at-eof", 'e');
     args_parser.add_option(quit_if_one_screen, "Exit immediately if the entire file can be displayed on one screen", "quit-if-one-screen", 'F');
     args_parser.add_option(emulate_more, "Pretend that we are more(1)", "emulate-more", 'm');
+    args_parser.add_option(mouse_scroll_distance, "Mouse wheel scrolls this many lines at a time", "wheel-lines", 0, "N");
     args_parser.parse(arguments);
 
     FILE* file;
@@ -658,6 +661,14 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
                 pager.down_half_page();
             } else if (sequence == "u" && !emulate_more) {
                 pager.up_half_page();
+            } else if (sequence.starts_with("\e[M"sv) && sequence.length() == 6) {
+                // Mouse events. We only care about scrolling.
+                u8 const button = sequence[3] - 32;
+                if (button == 64) {
+                    pager.up_n(mouse_scroll_distance);
+                } else if (button == 65) {
+                    pager.down_n(mouse_scroll_distance);
+                }
             }
 
             modifier_buffer.clear();
