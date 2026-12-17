@@ -867,7 +867,12 @@ public:
     [[nodiscard]] bool is_initialized() const { return m_initialized; }
     void set_initialized(bool initialized) { m_initialized = initialized; }
 
-    void send_urgent_signal_to_self(u8 signal);
+    struct SignalFaultInfo {
+        int code;
+        u64 address;
+    };
+
+    void send_urgent_signal_to_self(u8 signal, Optional<SignalFaultInfo> info = {});
     void send_signal(u8 signal, Process* sender);
 
     u32 update_signal_mask(u32 signal_mask);
@@ -881,7 +886,7 @@ public:
     void set_dump_backtrace_on_finalization() { m_dump_backtrace_on_finalization = true; }
 
     DispatchSignalResult dispatch_one_pending_signal();
-    DispatchSignalResult dispatch_signal(u8 signal);
+    DispatchSignalResult dispatch_signal(u8 signal, Optional<SignalFaultInfo> info = {});
     void check_dispatch_pending_signal();
     [[nodiscard]] bool has_unmasked_pending_signals() const { return m_have_any_unmasked_pending_signals.load(AK::memory_order_consume); }
     [[nodiscard]] bool should_ignore_signal(u8 signal) const;

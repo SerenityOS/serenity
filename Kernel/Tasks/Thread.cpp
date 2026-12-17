@@ -758,13 +758,13 @@ void Thread::reset_signals_for_exec()
 // This function should be used in an exception handler to
 // ensure that when the thread resumes, it's executing in
 // the appropriate signal handler.
-void Thread::send_urgent_signal_to_self(u8 signal)
+void Thread::send_urgent_signal_to_self(u8 signal, Optional<SignalFaultInfo> info)
 {
     VERIFY(Thread::current() == this);
     DispatchSignalResult result;
     {
         SpinlockLocker lock(g_scheduler_lock);
-        result = dispatch_signal(signal);
+        result = dispatch_signal(signal, info);
     }
     if (result == DispatchSignalResult::Terminate) {
         Thread::current()->die_if_needed();
@@ -896,7 +896,7 @@ void Thread::resume_from_stopped()
     set_state(Thread::State::Runnable, 0);
 }
 
-DispatchSignalResult Thread::dispatch_signal(u8 signal)
+DispatchSignalResult Thread::dispatch_signal(u8 signal, Optional<SignalFaultInfo> info)
 {
     VERIFY_INTERRUPTS_DISABLED();
     VERIFY(g_scheduler_lock.is_locked_by_current_processor());
@@ -1021,6 +1021,12 @@ DispatchSignalResult Thread::dispatch_signal(u8 signal)
         copy_kernel_registers_into_ptrace_registers(static_cast<PtraceRegisters&>(ucontext.uc_mcontext), state);
 
         auto fill_signal_info_for_signal = [&](siginfo& signal_info) {
+            if (info.has_value()) {
+                signal_info.si_code = info->code;
+                signal_info.si_addr = reinterpret_cast<void*>(info->address);
+                return;
+            }
+
             if (signal == SIGCHLD) {
                 if (!sender) {
                     signal_info.si_code = CLD_EXITED;
