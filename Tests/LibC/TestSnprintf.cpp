@@ -15,6 +15,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #pragma GCC diagnostic ignored "-Wformat-nonliteral"
 
@@ -410,4 +411,21 @@ TEST_CASE(a_format)
     EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxx"), "|%a|", 42, 10, LITERAL("|0x1.5p+5|\0") }));
     EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxx"), "|%a|", 420, 11, LITERAL("|0x1.a4p+8|\0") }));
     EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxxxx"), "|%a|", 4200, 13, LITERAL("|0x1.068p+12|\0") }));
+}
+
+TEST_CASE(star_width_and_precision)
+{
+    char buffer[32];
+
+    EXPECT_EQ(snprintf(buffer, sizeof(buffer), "[%8.*f]", 2, 3.14), 10);
+    EXPECT(strcmp(buffer, "[    3.14]") == 0);
+
+    EXPECT_EQ(snprintf(buffer, sizeof(buffer), "[%*d]", -6, 42), 8);
+    EXPECT(strcmp(buffer, "[42    ]") == 0);
+
+    EXPECT_EQ(snprintf(buffer, sizeof(buffer), "[%.*f]", -1, 3.14), 10);
+    EXPECT(strcmp(buffer, "[3.140000]") == 0);
+
+    EXPECT_EQ(snprintf(buffer, sizeof(buffer), "[%.*d]", 3, 5), 5);
+    EXPECT(strcmp(buffer, "[005]") == 0);
 }
