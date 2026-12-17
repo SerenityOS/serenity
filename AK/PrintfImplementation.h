@@ -657,11 +657,23 @@ ALWAYS_INLINE int printf_internal(PutChFunc putch, IdentityType<CharType>* buffe
                 }
             }
             if (*p == '*') {
+                int value = NextArgument<int>()(ap);
+
                 if (state.dot) {
-                    state.zero_pad = true;
-                    state.precision = NextArgument<int>()(ap);
+                    if (value < 0) {
+                        // A negative precision is treated as if it was not given.
+                        state.dot = false;
+                        state.has_precision = false;
+                        state.precision = ModifierState {}.precision;
+                    } else {
+                        state.precision = value;
+                    }
+                } else if (value < 0) {
+                    // A negative width means left alignment.
+                    state.left_pad = true;
+                    state.field_width = -static_cast<i64>(value);
                 } else {
-                    state.field_width = NextArgument<int>()(ap);
+                    state.field_width = value;
                 }
 
                 if (*(p + 1))
