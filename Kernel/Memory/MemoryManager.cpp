@@ -1167,7 +1167,7 @@ PageFaultResponse MemoryManager::handle_page_fault(PageFault const& fault)
         });
     }
     if (!region)
-        return PageFaultResponse::ShouldCrash;
+        return PageFaultResponse::NotMapped;
 
     auto response = region->handle_fault(fault);
     region->finish_handling_page_fault({});
