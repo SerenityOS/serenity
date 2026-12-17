@@ -71,7 +71,11 @@ void PageFault::handle(RegisterState& regs)
 
         if (response != PageFaultResponse::OutOfMemory && current_thread) {
             if (current_thread->has_signal_handler(SIGSEGV)) {
-                current_thread->send_urgent_signal_to_self(SIGSEGV);
+                Thread::SignalFaultInfo info {
+                    .code = response == PageFaultResponse::NotMapped ? SEGV_MAPERR : SEGV_ACCERR,
+                    .address = fault_address,
+                };
+                current_thread->send_urgent_signal_to_self(SIGSEGV, info);
                 return;
             }
         }
