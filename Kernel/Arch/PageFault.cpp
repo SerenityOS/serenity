@@ -56,7 +56,7 @@ void PageFault::handle(RegisterState& regs)
 
     auto response = MM.handle_page_fault(*this);
 
-    if (response == PageFaultResponse::ShouldCrash || response == PageFaultResponse::OutOfMemory || response == PageFaultResponse::BusError) {
+    if (response == PageFaultResponse::ShouldCrash || response == PageFaultResponse::OutOfMemory || response == PageFaultResponse::BusError || response == PageFaultResponse::NotMapped) {
         if (faulted_in_kernel && handle_safe_access_fault(regs, fault_address)) {
             // If this would be a ring0 (kernel) fault and the fault was triggered by
             // safe_memcpy, safe_strnlen, or safe_memset then we resume execution at
@@ -65,13 +65,22 @@ void PageFault::handle(RegisterState& regs)
         }
 
         if (response == PageFaultResponse::BusError && current_thread->has_signal_handler(SIGBUS)) {
-            current_thread->send_urgent_signal_to_self(SIGBUS);
+            Thread::SignalFaultInfo info {
+                // FIXME: Ensure that the code here is always the most accurate
+                .code = BUS_ADRERR,
+                .address = fault_address,
+            };
+            current_thread->send_urgent_signal_to_self(SIGBUS, info);
             return;
         }
 
         if (response != PageFaultResponse::OutOfMemory && current_thread) {
             if (current_thread->has_signal_handler(SIGSEGV)) {
-                current_thread->send_urgent_signal_to_self(SIGSEGV);
+                Thread::SignalFaultInfo info {
+                    .code = response == PageFaultResponse::NotMapped ? SEGV_MAPERR : SEGV_ACCERR,
+                    .address = fault_address,
+                };
+                current_thread->send_urgent_signal_to_self(SIGSEGV, info);
                 return;
             }
         }

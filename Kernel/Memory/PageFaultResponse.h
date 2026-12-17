@@ -12,6 +12,7 @@ enum class PageFaultResponse {
     ShouldCrash,
     BusError,
     OutOfMemory,
+    NotMapped,
     Continue,
 };
 
