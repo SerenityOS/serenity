@@ -9,10 +9,12 @@ jobs:
   lint_commits:
     runs-on: ubuntu-24.04
     if: always() && github.repository == 'SerenityOS/serenity'
+    permissions:
+      pull-requests: read # the commit list, the comment is posted with BUGGIEBOT_TOKEN
 
     steps:
       - name: Lint PR commits
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const excludedBotIds = [

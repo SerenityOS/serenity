@@ -10,6 +10,10 @@ jobs:
   SerenityOS:
     if: github.repository == 'SerenityOS/serenity'
 
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions
+
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +46,10 @@ jobs:
 
   Lagom:
     if: github.repository == 'SerenityOS/serenity'
+
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions
 
     strategy:
       fail-fast: false
