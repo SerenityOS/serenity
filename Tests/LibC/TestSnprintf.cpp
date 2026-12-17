@@ -385,6 +385,29 @@ TEST_CASE(g_format)
     EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%g|", -1.12, 7, LITERAL("|-1.12|\0") }));
     EXPECT(test_single<double>({ LITERAL("xxxxx"), "|%g|", 10.0000001, 4, LITERAL("|10|\0") }));
     EXPECT(test_single<double>({ LITERAL("xxxxx"), "|%g|", 10.0000000001, 4, LITERAL("|10|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxx"), "|%.0g|", 2.5, 3, LITERAL("|2|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxx"), "|%.3g|", 12.34567, 6, LITERAL("|12.3|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxx"), "|%.4g|", 10.1, 6, LITERAL("|10.1|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxx"), "|%.3g|", 1234.567, 10, LITERAL("|1.23e+03|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxx"), "|%.3g|", 0.0000123456, 10, LITERAL("|1.23e-05|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%.3g|", 999.9, 7, LITERAL("|1e+03|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxx"), "|%g|", 0.0001, 8, LITERAL("|0.0001|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%g|", 1000000.0, 7, LITERAL("|1e+06|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxx"), "|%.20g|", 1.5, 5, LITERAL("|1.5|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%.3g|", -12.34567, 7, LITERAL("|-12.3|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxx"), "|%.3g|", 0.0, 3, LITERAL("|0|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%.0g|", 12.0, 7, LITERAL("|1e+01|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxx"), "|%g|", 0.00001, 7, LITERAL("|1e-05|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxx"), "|%#.3g|", 1.0, 6, LITERAL("|1.00|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxxx"), "|%10.3g|", 12.34567, 12, LITERAL("|      12.3|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxxx"), "|%010.3g|", -12.34567, 12, LITERAL("|-0000012.3|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxxxxx"), "|%g|", 5e-324, 14, LITERAL("|4.94066e-324|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxx"), "|%.3g|", 12.25, 6, LITERAL("|12.2|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxx"), "|%.3g|", 85.75, 6, LITERAL("|85.8|\0") }));
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxx"), "|%g|", 253823.5, 8, LITERAL("|253824|\0") }));
+#if ARCH(X86_64)
+    EXPECT(test_single<double>({ LITERAL("xxxxxxxxxxxxxxxxxxxxxx"), "|%.17g|", 0.1, 21, LITERAL("|0.10000000000000001|\0") }));
+#endif
 
     EXPECT(test_single<long double>({ LITERAL("xxxxx"), "|%Lg|", 10L, 4, LITERAL("|10|\0") }));
     EXPECT(test_single<long double>({ LITERAL("xxxxxx"), "|%Lg|", -10L, 5, LITERAL("|-10|\0") }));
