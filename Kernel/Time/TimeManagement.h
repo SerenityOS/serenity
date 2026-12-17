@@ -16,6 +16,7 @@
 #include <Kernel/API/TimePage.h>
 #include <Kernel/Forward.h>
 #include <Kernel/Library/LockRefPtr.h>
+#include <Kernel/Locking/SequenceCounterProtected.h>
 #include <Kernel/Time/RealTimeClock.h>
 #include <Kernel/Time/TimeSource.h>
 #include <Kernel/UnixTypes.h>
@@ -62,10 +63,18 @@ public:
     u64 uptime_ms();
     static UnixDateTime now();
 
-    // FIXME: Most likely broken, because it does not check m_update[12] for in-progress updates.
-    Duration remaining_epoch_time_adjustment() const { return m_remaining_epoch_time_adjustment; }
-    // FIXME: Most likely broken, because it does not check m_update[12] for in-progress updates.
-    void set_remaining_epoch_time_adjustment(Duration adjustment) { m_remaining_epoch_time_adjustment = adjustment; }
+    Duration remaining_epoch_time_adjustment() const
+    {
+        return m_time_data.read([](ProtectedData const& data) {
+            return data.remaining_epoch_time_adjustment;
+        });
+    }
+    void set_remaining_epoch_time_adjustment(Duration adjustment)
+    {
+        m_time_data.write([&adjustment](ProtectedData& data) {
+            data.remaining_epoch_time_adjustment = adjustment;
+        });
+    }
 
     Memory::VMObject& time_page_vmobject();
 
@@ -88,14 +97,13 @@ private:
 
     bool m_initialized { false };
 
-    // Variables between m_update1 and m_update2 are synchronized
-    // FIXME: Replace m_update1 and m_update2 with a SpinlockLocker
-    Atomic<u32> m_update1 { 0 };
-    u32 m_ticks_this_second { 0 };
-    u64 m_seconds_since_boot { 0 };
-    UnixDateTime m_epoch_time {};
-    Duration m_remaining_epoch_time_adjustment {};
-    Atomic<u32> m_update2 { 0 };
+    struct ProtectedData {
+        u32 ticks_this_second { 0 };
+        u64 seconds_since_boot { 0 };
+        UnixDateTime epoch_time {};
+        Duration remaining_epoch_time_adjustment {};
+    };
+    SequenceCounterProtected<ProtectedData, LockRank::Interrupts> m_time_data;
 
     Vector<NonnullLockRefPtr<HardwareTimerBase>> m_hardware_timers;
     Vector<NonnullLockRefPtr<TimeSource>> m_time_sources;
