@@ -1081,7 +1081,6 @@ DispatchSignalResult Thread::dispatch_signal(u8 signal, Optional<SignalFaultInfo
             .si_pid = sender_pid.value(),
             .si_uid = sender ? sender->credentials()->uid().value() : 0,
             // Set for SIGILL, SIGFPE, SIGSEGV and SIGBUS
-            // FIXME: We don't generate these signals in a way that can be handled.
             .si_addr = 0,
             // Set for SIGCHLD.
             .si_status = 0,
