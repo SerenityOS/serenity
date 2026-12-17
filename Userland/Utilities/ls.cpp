@@ -223,22 +223,21 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     return status;
 }
 
-static int print_escaped(StringView name)
+static size_t print_escaped(StringView name)
 {
-    int printed = 0;
+    size_t printed = 0;
+    Utf8View utf8_name = Utf8View(name);
+    for (auto it = utf8_name.begin(); it != utf8_name.end(); ++it) {
+        auto code_point = it.underlying_code_point();
+        if (!code_point.is_error() && !is_unicode_control(code_point.value())) {
+            out("{}", StringView(it.underlying_code_point_bytes()));
+            printed += 1;
+            continue;
+        }
 
-    Utf8View utf8_name(name);
-    if (utf8_name.validate()) {
-        out("{}", name);
-        return utf8_name.length();
-    }
-
-    for (auto c : name) {
-        if (is_ascii_printable(c)) {
-            putchar(c);
-            printed++;
-        } else {
-            printed += printf("\\%03d", c);
+        for (u8 byte : it.underlying_code_point_bytes()) {
+            out("\\{:03o}", byte);
+            printed += 4;
         }
     }
 

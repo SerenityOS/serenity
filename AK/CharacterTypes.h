@@ -118,7 +118,7 @@ constexpr bool is_unicode(u32 code_point)
 
 constexpr bool is_unicode_control(u32 code_point)
 {
-    return is_ascii_c0_control(code_point) || (code_point >= 0x7E && code_point <= 0x9F);
+    return is_ascii_c0_control(code_point) || (code_point >= 0x7F && code_point <= 0x9F);
 }
 
 constexpr bool is_unicode_surrogate(u32 code_point)
