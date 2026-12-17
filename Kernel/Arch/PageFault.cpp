@@ -65,7 +65,12 @@ void PageFault::handle(RegisterState& regs)
         }
 
         if (response == PageFaultResponse::BusError && current_thread->has_signal_handler(SIGBUS)) {
-            current_thread->send_urgent_signal_to_self(SIGBUS);
+            Thread::SignalFaultInfo info {
+                // FIXME: Ensure that the code here is always the most accurate
+                .code = BUS_ADRERR,
+                .address = fault_address,
+            };
+            current_thread->send_urgent_signal_to_self(SIGBUS, info);
             return;
         }
 
