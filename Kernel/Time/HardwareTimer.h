@@ -114,7 +114,6 @@ public:
         return previous_callback;
     }
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView controller() const override { return {}; }
 
 protected:
