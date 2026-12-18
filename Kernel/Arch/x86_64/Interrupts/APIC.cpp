@@ -558,7 +558,7 @@ void APIC::broadcast_ipi()
 {
     dbgln_if(APIC_SMP_DEBUG, "SMP: Broadcast IPI from CPU #{}", Processor::current_id());
     wait_for_pending_icr();
-    write_icr({ IRQ_APIC_IPI + IRQ_VECTOR_BASE, 0xffffffff, ICRReg::Fixed, ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::AllExcludingSelf });
+    write_icr({ IRQ_APIC_IPI.value() + IRQ_VECTOR_BASE, 0xffffffff, ICRReg::Fixed, ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::AllExcludingSelf });
 }
 
 void APIC::send_ipi(u32 cpu)
@@ -567,7 +567,7 @@ void APIC::send_ipi(u32 cpu)
     VERIFY(cpu != Processor::current_id());
     VERIFY(cpu < Processor::count());
     wait_for_pending_icr();
-    write_icr({ IRQ_APIC_IPI + IRQ_VECTOR_BASE, m_is_x2.was_set() ? Processor::by_id(cpu).info().apic_id() : cpu, ICRReg::Fixed, m_is_x2.was_set() ? ICRReg::Physical : ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::NoShorthand });
+    write_icr({ IRQ_APIC_IPI.value() + IRQ_VECTOR_BASE, m_is_x2.was_set() ? Processor::by_id(cpu).info().apic_id() : cpu, ICRReg::Fixed, m_is_x2.was_set() ? ICRReg::Physical : ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::NoShorthand });
 }
 
 UNMAP_AFTER_INIT APICTimer* APIC::initialize_timers(TimeSource& calibration_timer)
@@ -599,7 +599,7 @@ void APIC::setup_local_timer(u32 ticks, TimerMode timer_mode, bool enable)
     }
     if (!enable)
         flags |= APIC_LVT_MASKED;
-    write_register(APIC_REG_LVT_TIMER, APIC_LVT(IRQ_APIC_TIMER + IRQ_VECTOR_BASE, 0) | flags);
+    write_register(APIC_REG_LVT_TIMER, APIC_LVT(IRQ_APIC_TIMER.value() + IRQ_VECTOR_BASE, 0) | flags);
 
     u32 config = read_register(APIC_REG_TIMER_CONFIGURATION);
     config &= ~0xf; // clear divisor (bits 0-3)
