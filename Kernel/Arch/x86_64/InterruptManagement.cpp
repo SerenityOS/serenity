@@ -53,7 +53,7 @@ UNMAP_AFTER_INIT void InterruptManagement::initialize()
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = m_interrupt_handler[i];
+        auto* handler = m_interrupt_handlers[i].handler;
         if (!handler)
             continue;
 
@@ -92,7 +92,7 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
         }
     }
 
-    handler = m_interrupt_handler[irq.value()];
+    handler = m_interrupt_handlers[irq.value()].handler;
 
     if (!handler)
         PANIC("Interrupts: Unhandled interrupt vector: {}", interrupt_vector);
@@ -226,7 +226,7 @@ UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt
 
 void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handlers[interrupt_number.value()].reserved = reserved;
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
@@ -234,7 +234,7 @@ void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_numbe
 ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
     auto is_slot_available = [this](size_t index) {
-        return !m_interrupt_handler[index] && !m_interrupt_handler_reserved[index];
+        return !m_interrupt_handlers[index].handler && !m_interrupt_handlers[index].reserved;
     };
 
     bool found_range = false;
@@ -270,7 +270,7 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t 
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     VERIFY(interrupt_number < GENERIC_INTERRUPT_HANDLERS_COUNT);
-    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     if (handler_slot == nullptr) {
         handler_slot = &handler;
         return;
@@ -295,7 +295,7 @@ void InterruptManagement::register_generic_interrupt_handler(InterruptNumber int
 
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     VERIFY(handler_slot != nullptr);
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);

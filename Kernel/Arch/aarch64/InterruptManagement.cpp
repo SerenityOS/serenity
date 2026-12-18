@@ -219,7 +219,7 @@ void InterruptManagement::handle_interrupt()
             if (!maybe_irq.has_value())
                 break;
 
-            auto* handler = m_interrupt_handlers[maybe_irq.value().value()];
+            auto* handler = m_interrupt_handlers[maybe_irq.value().value()].handler;
 
             if (!handler)
                 PANIC("Interrupts: Unhandled interrupt: {}", maybe_irq.value());
@@ -233,12 +233,12 @@ void InterruptManagement::handle_interrupt()
 
 void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handlers[interrupt_number.value()].reserved = reserved;
 }
 
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     if (handler_slot == nullptr) {
         handler_slot = &handler;
         return;
@@ -263,7 +263,7 @@ void InterruptManagement::register_generic_interrupt_handler(InterruptNumber int
 
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     VERIFY(handler_slot != nullptr);
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
@@ -287,7 +287,7 @@ void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber i
 ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
     auto is_slot_available = [this](size_t index) {
-        return !m_interrupt_handlers[index] && !m_interrupt_handler_reserved[index];
+        return !m_interrupt_handlers[index].handler && !m_interrupt_handlers[index].reserved;
     };
 
     bool found_range = false;
