@@ -8,7 +8,6 @@
 #include <Kernel/Arch/riscv64/InterruptManagement.h>
 #include <Kernel/Arch/riscv64/Interrupts/PLIC.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
-#include <Kernel/Interrupts/SharedIRQHandler.h>
 #include <Kernel/Library/Panic.h>
 
 namespace Kernel {
@@ -162,14 +161,11 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = m_interrupt_handlers[i].handler;
-        if (!handler)
-            continue;
+        auto& handler = m_interrupt_handlers[i];
 
-        if (handler->type() == HandlerType::SharedIRQHandler)
-            static_cast<SharedIRQHandler*>(handler)->enumerate_handlers(callback);
-        else
-            callback(*handler);
+        handler.handlers.for_each([&callback](auto& handler) {
+            callback(handler);
+        });
     }
 }
 void InterruptManagement::handle_interrupt()
@@ -179,15 +175,21 @@ void InterruptManagement::handle_interrupt()
             auto maybe_interrupt_number = interrupt_controller->pending_interrupt();
             if (!maybe_interrupt_number.has_value())
                 break;
+            auto interrupt_number = maybe_interrupt_number.release_value();
 
-            auto* handler = m_interrupt_handlers[maybe_interrupt_number.value().value()].handler;
+            m_interrupt_handlers[interrupt_number.value()].handlers.with([interrupt_number](auto& handlers) {
+                if (handlers.is_empty())
+                    PANIC("Interrupts: Unhandled interrupt: {}", interrupt_number);
 
-            if (!handler)
-                PANIC("Interrupts: Unhandled interrupt: {}", maybe_interrupt_number.value());
+                for (auto& handler : handlers) {
+                    if (handler.handle_interrupt()) {
+                        handler.increment_call_count();
+                    }
+                }
+            });
 
-            handler->increment_call_count();
-            handler->handle_interrupt();
-            handler->eoi();
+            auto interrupt_controller = InterruptManagement::the().get_responsible_irq_controller(interrupt_number);
+            interrupt_controller->eoi(interrupt_number);
         }
     }
 }
@@ -202,48 +204,17 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t)
 // FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
-    if (handler_slot == nullptr) {
-        handler_slot = &handler;
-        return;
-    }
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        static_cast<SharedIRQHandler*>(handler_slot)->register_handler(handler);
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        auto& previous_handler = *handler_slot;
-
-        auto* shared_handler = SharedIRQHandler::initialize(interrupt_number, previous_handler, handler);
-        handler_slot = shared_handler;
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-
-        return;
-    }
-    VERIFY_NOT_REACHED();
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler](auto& handlers) {
+        handlers.append(handler);
+    });
 }
 
 // FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
-    VERIFY(handler_slot != nullptr);
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
-        shared_handler->unregister_handler(handler);
-        if (shared_handler->sharing_devices_count() == 0) {
-            handler_slot = nullptr;
-        }
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        handler_slot = nullptr;
-        return;
-    }
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler](auto& handlers) {
+        handlers.remove(handler);
+    });
 }
 
 }
