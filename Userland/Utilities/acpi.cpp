@@ -12,6 +12,7 @@
 #include <LibCore/MappedFile.h>
 #include <LibCore/System.h>
 #include <LibFileSystem/FileSystem.h>
+#include <LibLine/Editor.h>
 #include <LibMain/Main.h>
 
 ErrorOr<int> serenity_main(Main::Arguments arguments)
@@ -44,6 +45,70 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
         TRY(interpreter->load(input_file->bytes()));
     }
 
-    TRY(interpreter->print_namespace());
+    auto line_editor = Line::Editor::construct();
+    for (;;) {
+        auto result = line_editor->get_line("> ");
+        if (result.is_error())
+            exit(0);
+
+        auto line = result.release_value();
+        auto args = line.split_view(' ');
+
+        if (args.size() == 0)
+            continue;
+
+        line_editor->add_to_history(line);
+
+        auto command = args[0];
+
+        if (command.is_one_of("h", "help")) {
+            warnln("Commands:");
+            warnln("- [q]uit: Quit this program");
+            warnln("- [n]amespace: Print namespace");
+            warnln("- [e]valuate <path> [arguments...]: Evaluate object or method at <path>");
+        } else if (command.is_one_of("q", "quit")) {
+            exit(0);
+        } else if (command.is_one_of("n", "namespace")) {
+            auto result = interpreter->print_namespace();
+            if (result.is_error())
+                warnln("Error while printing namespace: {}", result.release_error());
+        } else if (command.is_one_of("e", "evaluate")) {
+            if (args.size() < 2) {
+                warnln("Usage: [e]valuate <path> [arguments...]");
+                continue;
+            }
+
+            auto path = args[1];
+            auto argument_count = args.size() - 2;
+
+            bool argument_parsing_failed = false;
+
+            Vector<ACPI::AML::Object> arguments;
+            arguments.resize(argument_count);
+            for (size_t i = 0; i < argument_count; i++) {
+                auto raw_argument = args[i + 2];
+                if (auto number = raw_argument.to_number<u64>(); number.has_value()) {
+                    arguments[i] = ACPI::AML::Object { number.release_value() };
+                } else {
+                    // FIXME: Support parsing other argument types.
+                    warnln("Unknown argument type: \"{}\"", raw_argument);
+                    argument_parsing_failed = true;
+                    break;
+                }
+            }
+
+            if (argument_parsing_failed)
+                continue;
+
+            auto result = interpreter->evaluate(path, arguments);
+            if (result.is_error())
+                warnln("Error while evaluating \"{}\": {}", path, result.release_error());
+            else
+                warnln("Return value: {}", result.release_value());
+        } else {
+            warnln("Unknown command: \"{}\"", command);
+        }
+    }
+
     return 0;
 }
