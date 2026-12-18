@@ -39,7 +39,7 @@ private:
     InterruptManagement() = default;
 
     // This spinlock is used to reserve IRQs that can be later used by interrupt mechanism such as MSIx
-    Spinlock<LockRank::None> m_interrupt_handler_lock {};
+    Spinlock<LockRank::None> m_interrupt_handler_lock;
 
     // FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
     //        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
