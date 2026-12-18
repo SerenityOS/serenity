@@ -204,9 +204,13 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
     return (*s_interrupt_controllers)[0];
 }
 
-void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>)
+void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
-    TODO_AARCH64();
+    for (auto& handler : m_interrupt_handlers) {
+        handler.handlers.for_each([&callback](auto& handler) {
+            callback(handler);
+        });
+    }
 }
 
 void InterruptManagement::handle_interrupt()
