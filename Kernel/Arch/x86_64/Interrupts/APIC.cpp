@@ -75,7 +75,6 @@ public:
 
     virtual bool handle_interrupt() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "IPI Handler"sv; }
     virtual StringView controller() const override { return {}; }
 };
@@ -98,7 +97,6 @@ public:
 
     virtual bool handle_interrupt() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "SMP Error Handler"sv; }
     virtual StringView controller() const override { return {}; }
 };
@@ -118,7 +116,6 @@ public:
 
     virtual bool handle_interrupt() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "APIC Spurious Interrupt Handler"sv; }
     virtual StringView controller() const override { return {}; }
 };
