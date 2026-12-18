@@ -162,7 +162,7 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
     for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = m_interrupt_handlers[i];
+        auto* handler = m_interrupt_handlers[i].handler;
         if (!handler)
             continue;
 
@@ -180,7 +180,7 @@ void InterruptManagement::handle_interrupt()
             if (!maybe_interrupt_number.has_value())
                 break;
 
-            auto* handler = m_interrupt_handlers[maybe_interrupt_number.value().value()];
+            auto* handler = m_interrupt_handlers[maybe_interrupt_number.value().value()].handler;
 
             if (!handler)
                 PANIC("Interrupts: Unhandled interrupt: {}", maybe_interrupt_number.value());
@@ -202,7 +202,7 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t)
 // FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     if (handler_slot == nullptr) {
         handler_slot = &handler;
         return;
@@ -228,7 +228,7 @@ void InterruptManagement::register_generic_interrupt_handler(InterruptNumber int
 // FIXME: Share the code below with Arch/{x86_64,aarch64}/InterruptManagement.cpp
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
+    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()].handler;
     VERIFY(handler_slot != nullptr);
     if (handler_slot->is_shared_handler()) {
         VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
