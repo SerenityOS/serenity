@@ -23,11 +23,6 @@
 #include <Kernel/Tasks/Scheduler.h>
 #include <Kernel/Tasks/Thread.h>
 
-#define IRQ_APIC_TIMER (0xfc - IRQ_VECTOR_BASE)
-#define IRQ_APIC_IPI (0xfd - IRQ_VECTOR_BASE)
-#define IRQ_APIC_ERR (0xfe - IRQ_VECTOR_BASE)
-#define IRQ_APIC_SPURIOUS (0xff - IRQ_VECTOR_BASE)
-
 #define APIC_ICR_DELIVERY_PENDING (1 << 12)
 
 #define APIC_ENABLED (1 << 8)
