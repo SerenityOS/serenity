@@ -103,6 +103,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`gettext`](gettext/)                           | GNU gettext                                                   | 1.0                   | https://www.gnu.org/software/gettext/                                |
 | [`giflib`](giflib/)                             | GIFLib                                                        | 6.1.3                 | https://sourceforge.net/projects/giflib/                             |
 | [`git`](git/)                                   | Git                                                           | 2.56.1                | https://git-scm.com/                                                 |
+| [`glfw`](glfw/)                                 | GLFW                                                          | 3.5.1                 | https://www.glfw.org/                                                |
 | [`glib`](glib/)                                 | GLib                                                          | 2.90.1                | https://wiki.gnome.org/Projects/GLib                                 |
 | [`glm`](glm/)                                   | OpenGL Mathematics (GLM)                                      | 1.0.3                 | https://github.com/g-truc/glm                                        |
 | [`gltron`](gltron/)                             | GLTron                                                        | 0.70                  | http://gltron.org                                                    |
