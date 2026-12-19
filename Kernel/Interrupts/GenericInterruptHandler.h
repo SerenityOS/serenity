@@ -13,11 +13,6 @@
 
 namespace Kernel {
 
-enum class HandlerType : u8 {
-    IRQHandler,
-    SharedIRQHandler,
-};
-
 class GenericInterruptHandler {
 public:
     virtual ~GenericInterruptHandler()
@@ -37,10 +32,6 @@ public:
 
     ReadonlySpan<u32> per_cpu_call_counts() const;
 
-    virtual size_t sharing_devices_count() const = 0;
-    virtual bool is_shared_handler() const = 0;
-
-    virtual HandlerType type() const = 0;
     virtual StringView purpose() const = 0;
     virtual StringView controller() const = 0;
 

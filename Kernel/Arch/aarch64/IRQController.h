@@ -21,7 +21,7 @@ public:
     virtual void enable(GenericInterruptHandler const&) = 0;
     virtual void disable(GenericInterruptHandler const&) = 0;
 
-    virtual void eoi(GenericInterruptHandler const&) = 0;
+    virtual void eoi(InterruptNumber) = 0;
 
     virtual Optional<InterruptNumber> pending_interrupt() const = 0;
 

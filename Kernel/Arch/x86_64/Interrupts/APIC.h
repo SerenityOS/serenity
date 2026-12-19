@@ -14,6 +14,11 @@
 
 namespace Kernel {
 
+static constexpr InterruptNumber IRQ_APIC_TIMER = 0xfc - IRQ_VECTOR_BASE;
+static constexpr InterruptNumber IRQ_APIC_IPI = 0xfd - IRQ_VECTOR_BASE;
+static constexpr InterruptNumber IRQ_APIC_ERR = 0xfe - IRQ_VECTOR_BASE;
+static constexpr InterruptNumber IRQ_APIC_SPURIOUS = 0xff - IRQ_VECTOR_BASE;
+
 class APICTimer;
 
 struct LocalAPIC {

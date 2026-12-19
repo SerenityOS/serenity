@@ -74,15 +74,15 @@ private:
     bool m_using_pic_mode { false };
 
     // This spinlock is used to reserve IRQs that can be later used by interrupt mechanism such as MSIx
-    Spinlock<LockRank::None> m_interrupt_handler_lock {};
+    Spinlock<LockRank::None> m_interrupt_handler_lock;
 
-    // FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
-    //        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
-    //        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
-    //        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
-    //        core at a time. So we might need a different solution for those or possibly altogether.
-    Array<GenericInterruptHandler*, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handler {};
-    Array<bool, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handler_reserved {};
+    struct InterruptHandler {
+        // FIXME: Using a spinlock here prevents core-local interrupt handlers to run on multiple cores at once.
+        SpinlockProtected<GenericInterruptHandler::List, LockRank::None> handlers;
+        bool reserved { false };
+    };
+
+    Array<InterruptHandler, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handlers {};
 
     EntropySource m_entropy_source { EntropySource::Static::Interrupts };
 };

@@ -130,9 +130,8 @@ void GICv3::disable(GenericInterruptHandler const& handler)
         m_distributor_registers->interrupt_clear_enable[interrupt_number.value() / 32] = 1 << (interrupt_number.value() % 32);
 }
 
-void GICv3::eoi(GenericInterruptHandler const& handler)
+void GICv3::eoi(InterruptNumber interrupt_number)
 {
-    auto interrupt_number = handler.interrupt_number();
     Aarch64::ICC_EOIR1_EL1::write({ .INTID = interrupt_number.value() });
 }
 

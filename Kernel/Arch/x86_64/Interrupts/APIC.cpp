@@ -23,11 +23,6 @@
 #include <Kernel/Tasks/Scheduler.h>
 #include <Kernel/Tasks/Thread.h>
 
-#define IRQ_APIC_TIMER (0xfc - IRQ_VECTOR_BASE)
-#define IRQ_APIC_IPI (0xfd - IRQ_VECTOR_BASE)
-#define IRQ_APIC_ERR (0xfe - IRQ_VECTOR_BASE)
-#define IRQ_APIC_SPURIOUS (0xff - IRQ_VECTOR_BASE)
-
 #define APIC_ICR_DELIVERY_PENDING (1 << 12)
 
 #define APIC_ENABLED (1 << 8)
@@ -77,14 +72,8 @@ public:
 
     virtual bool eoi() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "IPI Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
-
-private:
 };
 
 class APICErrInterruptHandler final : public GenericInterruptHandler {
@@ -107,14 +96,8 @@ public:
 
     virtual bool eoi() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "SMP Error Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
-
-private:
 };
 
 class APICSpuriousInterruptHandler final : public GenericInterruptHandler {
@@ -134,12 +117,8 @@ public:
 
     virtual bool eoi() override;
 
-    virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "APIC Spurious Interrupt Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
 };
 
 bool APIC::initialized()
@@ -563,7 +542,7 @@ void APIC::broadcast_ipi()
 {
     dbgln_if(APIC_SMP_DEBUG, "SMP: Broadcast IPI from CPU #{}", Processor::current_id());
     wait_for_pending_icr();
-    write_icr({ IRQ_APIC_IPI + IRQ_VECTOR_BASE, 0xffffffff, ICRReg::Fixed, ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::AllExcludingSelf });
+    write_icr({ IRQ_APIC_IPI.value() + IRQ_VECTOR_BASE, 0xffffffff, ICRReg::Fixed, ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::AllExcludingSelf });
 }
 
 void APIC::send_ipi(u32 cpu)
@@ -572,7 +551,7 @@ void APIC::send_ipi(u32 cpu)
     VERIFY(cpu != Processor::current_id());
     VERIFY(cpu < Processor::count());
     wait_for_pending_icr();
-    write_icr({ IRQ_APIC_IPI + IRQ_VECTOR_BASE, m_is_x2.was_set() ? Processor::by_id(cpu).info().apic_id() : cpu, ICRReg::Fixed, m_is_x2.was_set() ? ICRReg::Physical : ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::NoShorthand });
+    write_icr({ IRQ_APIC_IPI.value() + IRQ_VECTOR_BASE, m_is_x2.was_set() ? Processor::by_id(cpu).info().apic_id() : cpu, ICRReg::Fixed, m_is_x2.was_set() ? ICRReg::Physical : ICRReg::Logical, ICRReg::Assert, ICRReg::TriggerMode::Edge, ICRReg::NoShorthand });
 }
 
 UNMAP_AFTER_INIT APICTimer* APIC::initialize_timers(TimeSource& calibration_timer)
@@ -604,7 +583,7 @@ void APIC::setup_local_timer(u32 ticks, TimerMode timer_mode, bool enable)
     }
     if (!enable)
         flags |= APIC_LVT_MASKED;
-    write_register(APIC_REG_LVT_TIMER, APIC_LVT(IRQ_APIC_TIMER + IRQ_VECTOR_BASE, 0) | flags);
+    write_register(APIC_REG_LVT_TIMER, APIC_LVT(IRQ_APIC_TIMER.value() + IRQ_VECTOR_BASE, 0) | flags);
 
     u32 config = read_register(APIC_REG_TIMER_CONFIGURATION);
     config &= ~0xf; // clear divisor (bits 0-3)

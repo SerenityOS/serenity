@@ -51,9 +51,9 @@ void PLIC::disable(GenericInterruptHandler const& handler)
     m_registers->interrupt_enable_bitmap[m_boot_hart_supervisor_mode_context_id][interrupt_number.value() >> 5] &= ~(1u << (interrupt_number.value() & 0x1F));
 }
 
-void PLIC::eoi(GenericInterruptHandler const& handler)
+void PLIC::eoi(InterruptNumber interrupt_number)
 {
-    m_registers->contexts[m_boot_hart_supervisor_mode_context_id].claim_complete = handler.interrupt_number().value();
+    m_registers->contexts[m_boot_hart_supervisor_mode_context_id].claim_complete = interrupt_number.value();
 }
 
 Optional<InterruptNumber> PLIC::pending_interrupt() const

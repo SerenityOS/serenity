@@ -30,7 +30,7 @@ bool IRQHandler::eoi()
     if (m_shared_with_others)
         return false;
     if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->eoi(*this);
+        m_responsible_irq_controller->eoi(interrupt_number());
     else
         msi_signal_eoi();
     return true;

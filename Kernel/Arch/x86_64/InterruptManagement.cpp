@@ -14,7 +14,6 @@
 #include <Kernel/Boot/CommandLine.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
 #include <Kernel/Interrupts/InterruptDisabler.h>
-#include <Kernel/Interrupts/SharedIRQHandler.h>
 #include <Kernel/Library/Panic.h>
 #include <Kernel/Memory/TypedMapping.h>
 #include <Kernel/Sections.h>
@@ -52,21 +51,15 @@ UNMAP_AFTER_INIT void InterruptManagement::initialize()
 
 void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
-    for (size_t i = 0; i < GENERIC_INTERRUPT_HANDLERS_COUNT; i++) {
-        auto* handler = m_interrupt_handler[i];
-        if (!handler)
-            continue;
-
-        if (handler->type() == HandlerType::SharedIRQHandler)
-            static_cast<SharedIRQHandler*>(handler)->enumerate_handlers(callback);
-        else
-            callback(*handler);
+    for (auto& handler : m_interrupt_handlers) {
+        handler.handlers.for_each([&callback](auto& handler) {
+            callback(handler);
+        });
     }
 }
 
 void InterruptManagement::handle_interrupt(u16 interrupt_vector)
 {
-    GenericInterruptHandler* handler = nullptr;
     // Note: we declare interrupt service routine offset 0x20 to 0x2f as
     // reserved for when the PIC is disabled, so we can still route spurious
     // IRQs to a different interrupt handlers at different location.
@@ -92,14 +85,25 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
         }
     }
 
-    handler = m_interrupt_handler[irq.value()];
+    m_interrupt_handlers[irq.value()].handlers.with([irq](auto& handlers) {
+        if (handlers.is_empty())
+            PANIC("Interrupts: Unhandled interrupt: {}", irq);
 
-    if (!handler)
-        PANIC("Interrupts: Unhandled interrupt vector: {}", interrupt_vector);
+        for (auto& handler : handlers) {
+            if (handler.handle_interrupt()) {
+                handler.increment_call_count();
+            }
+        }
+    });
 
-    handler->increment_call_count();
-    handler->handle_interrupt();
-    handler->eoi();
+    bool is_local_apic_interrupt = first_is_one_of(irq, IRQ_APIC_TIMER, IRQ_APIC_IPI, IRQ_APIC_ERR, IRQ_APIC_SPURIOUS);
+    if (is_local_apic_interrupt) {
+        // APIC isn't an IRQController, so InterruptManagement doesn't have a responsible controller for these APIC-local interrupts.
+        APIC::the().eoi();
+    } else {
+        auto interrupt_controller = InterruptManagement::the().get_responsible_irq_controller(irq);
+        interrupt_controller->eoi(irq);
+    }
 }
 
 InterruptNumber InterruptManagement::acquire_mapped_interrupt_number(InterruptNumber original_irq)
@@ -226,7 +230,7 @@ UNMAP_AFTER_INIT void InterruptManagement::locate_apic_data(PhysicalAddress madt
 
 void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handlers[interrupt_number.value()].reserved = reserved;
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
@@ -234,7 +238,7 @@ void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_numbe
 ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
     auto is_slot_available = [this](size_t index) {
-        return !m_interrupt_handler[index] && !m_interrupt_handler_reserved[index];
+        return m_interrupt_handlers[index].handlers.with([](auto& handlers) { return handlers.is_empty(); }) && !m_interrupt_handlers[index].reserved;
     };
 
     bool found_range = false;
@@ -270,49 +274,16 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t 
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
     VERIFY(interrupt_number < GENERIC_INTERRUPT_HANDLERS_COUNT);
-    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
-    if (handler_slot == nullptr) {
-        handler_slot = &handler;
-        return;
-    }
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        static_cast<SharedIRQHandler*>(handler_slot)->register_handler(handler);
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        auto& previous_handler = *handler_slot;
-
-        auto* shared_handler = SharedIRQHandler::initialize(interrupt_number, previous_handler, handler);
-        handler_slot = shared_handler;
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-
-        return;
-    }
-    VERIFY_NOT_REACHED();
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler](auto& handlers) {
+        handlers.append(handler);
+    });
 }
 
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handler[interrupt_number.value()];
-    VERIFY(handler_slot != nullptr);
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
-        shared_handler->unregister_handler(handler);
-        if (!shared_handler->sharing_devices_count()) {
-            handler_slot = nullptr;
-        }
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        static_cast<IRQHandler*>(handler_slot)->set_shared_with_others(false);
-        handler_slot = nullptr;
-        return;
-    }
-    VERIFY_NOT_REACHED();
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler](auto& handlers) {
+        handlers.remove(handler);
+    });
 }
 
 }
