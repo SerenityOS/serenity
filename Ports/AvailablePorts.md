@@ -208,6 +208,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`luarocks`](luarocks/)                         | LuaRocks                                                      | 3.13.0                | https://luarocks.org/                                                |
 | [`lure`](lure/)                                 | Lure of the Temptress                                         | 1.1                   | https://www.scummvm.org/games/#games-lure                            |
 | [`luv`](luv/)                                   | Bare libuv bindings for lua                                   | 1.53.0-1              | https://github.com/luvit/luv                                         |
+| [`lwjgl3`](lwjgl3/)                             | Lightweight Java Game Library                                 | 3.3.6                 | https://www.lwjgl.org/                                               |
 | [`lxt`](lxt/)                                   | linuXtree - an XTree Gold clone                               | 1.3c                  | http://stahlke.org/dan/lxt/                                          |
 | [`lynx`](lynx/)                                 | Lynx web browser                                              | 2.9.3                 | https://lynx.invisible-island.net/                                   |
 | [`lz4`](lz4/)                                   | lz4 - Extremely Fast Compression algorithm                    | 1.11.1                | https://github.com/lz4/lz4                                           |

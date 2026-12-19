@@ -1,0 +1,28 @@
+From 72c53c045f56920736b7264a407ae5bd12c5572d Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:03:25 +0100
+Subject: [PATCH 4/5] Fix a bug when some OpenGL functions are missing
+
+This would cause LWJGL to not evaulate some function lookups which
+caused a single missing function from a certain version to make a bunch
+of others end up also missing.
+---
+ modules/lwjgl/opengl/src/templates/kotlin/opengl/GLBinding.kt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/modules/lwjgl/opengl/src/templates/kotlin/opengl/GLBinding.kt b/modules/lwjgl/opengl/src/templates/kotlin/opengl/GLBinding.kt
+index d5d10db1d..ffbd67820 100644
+--- a/modules/lwjgl/opengl/src/templates/kotlin/opengl/GLBinding.kt
++++ b/modules/lwjgl/opengl/src/templates/kotlin/opengl/GLBinding.kt
+@@ -198,7 +198,7 @@ val GLBinding = Generator.register(object : APIBinding(
+             printCheckFunctions(nativeClass, dependencies) {
+                 it has DeprecatedGL && !it.has<DependsOn>()
+             }
+-            print(") && ")
++            print(") & ")
+         }
+         printCheckFunctions(nativeClass, dependencies, if (hasDeprecated)
+             { it -> (!it.has(DeprecatedGL) || it.has<DependsOn>()) && !it.has(IgnoreMissing) }
+-- 
+2.53.0
+
