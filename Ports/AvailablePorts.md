@@ -250,7 +250,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`oksh`](oksh/)                                 | oksh                                                          | 7.9                   | https://github.com/ibara/oksh                                        |
 | [`oniguruma`](oniguruma/)                       | oniguruma                                                     | 6.9.10                | https://github.com/kkos/oniguruma/                                   |
 | [`open-adventure`](open-adventure/)             | Open Adventure                                                | 1.22                  | https://gitlab.com/esr/open-adventure/                               |
-| [`OpenJDK`](OpenJDK/)                           | OpenJDK                                                       | 17.0.6                | https://openjdk.java.net/                                            |
+| [`OpenJDK`](OpenJDK/)                           | OpenJDK                                                       | 17.0.22               | https://openjdk.java.net/                                            |
 | [`openjpeg`](openjpeg/)                         | OpenJPEG                                                      | 2.5.4                 | https://www.openjpeg.org/                                            |
 | [`openrct2`](openrct2/)                         | OpenRCT2                                                      | 0.5.7                 | https://openrct2.org/                                                |
 | [`openssh`](openssh/)                           | OpenSSH                                                       | 10.6p2                | https://github.com/openssh/openssh-portable                          |

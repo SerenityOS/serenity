@@ -1,0 +1,175 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:44:56 +0100
+Subject: [PATCH] Allow the server hotspot to compile on serenity
+
+---
+ src/hotspot/os_cpu/bsd_x86/bytes_bsd_x86.hpp  |  4 +++
+ src/hotspot/os_cpu/bsd_x86/os_bsd_x86.cpp     | 29 ++++++++++++++++++-
+ .../gc/shenandoah/shenandoahNumberSeq.cpp     |  4 +--
+ .../share/interpreter/templateInterpreter.cpp |  2 +-
+ .../share/interpreter/templateInterpreter.hpp |  2 +-
+ 5 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/src/hotspot/os_cpu/bsd_x86/bytes_bsd_x86.hpp b/src/hotspot/os_cpu/bsd_x86/bytes_bsd_x86.hpp
+index f496c125a680d139c928426c412f5b9d8bd3e09c..4b98472bf8c6c93aa213ac90b32970c27553eec0 100644
+--- a/src/hotspot/os_cpu/bsd_x86/bytes_bsd_x86.hpp
++++ b/src/hotspot/os_cpu/bsd_x86/bytes_bsd_x86.hpp
+@@ -29,6 +29,10 @@
+ #include <libkern/OSByteOrder.h>
+ #endif
+ 
++#ifdef __serenity__
++#include <endian.h>
++#endif
++
+ #if defined(AMD64)
+ #  if defined(__APPLE__)
+ #    define bswap_16(x) OSSwapInt16(x)
+diff --git a/src/hotspot/os_cpu/bsd_x86/os_bsd_x86.cpp b/src/hotspot/os_cpu/bsd_x86/os_bsd_x86.cpp
+index 14f5cf5de4a774a1933bdcf7c53d319e5161fcea..6aee9135f6ee0bd122ee97a68092ee34cf4d3254 100644
+--- a/src/hotspot/os_cpu/bsd_x86/os_bsd_x86.cpp
++++ b/src/hotspot/os_cpu/bsd_x86/os_bsd_x86.cpp
+@@ -74,10 +74,14 @@
+ # include <ucontext.h>
+ #endif
+ 
+-#if !defined(__APPLE__) && !defined(__NetBSD__)
++#if !defined(__APPLE__) && !defined(__NetBSD__) && !defined(__serenity__)
+ # include <pthread_np.h>
+ #endif
+ 
++#ifdef __serenity__
++#  include <serenity.h>
++#endif
++
+ // needed by current_stack_region() workaround for Mavericks
+ #if defined(__APPLE__)
+ # include <errno.h>
+@@ -275,6 +279,12 @@
+ # endif
+ #endif
+ 
++#ifdef __serenity__
++#  define context_pc uc_mcontext.rip
++#  define context_sp uc_mcontext.rsp
++#  define context_fp uc_mcontext.rbp
++#endif
++
+ address os::current_stack_pointer() {
+ #if defined(__clang__) || defined(__llvm__)
+   void *esp;
+@@ -644,6 +654,7 @@ bool os::supports_sse() {
+ 
+ juint os::cpu_microcode_revision() {
+   juint result = 0;
++#ifndef __serenity__
+   char data[8];
+   size_t sz = sizeof(data);
+   int ret = sysctlbyname("machdep.cpu.microcode_version", data, &sz, NULL, 0);
+@@ -651,6 +662,7 @@ juint os::cpu_microcode_revision() {
+     if (sz == 4) result = *((juint*)data);
+     if (sz == 8) result = *((juint*)data + 1); // upper 32-bits
+   }
++#endif
+   return result;
+ }
+ 
+@@ -754,6 +766,13 @@ static void current_stack_region(address * bottom, size_t * size) {
+ 
+   *bottom = (address)((char *)ss.ss_sp - ss.ss_size);
+   *size   = ss.ss_size;
++#elif defined(__serenity__)
++  uintptr_t _bottom;
++  size_t _size;
++  if (get_stack_bounds(&_bottom, &_size) < 0)
++    fatal("get_stack_bounds failed for Serenity");
++  *bottom = (address)_bottom;
++  *size = _size;
+ #else
+   pthread_attr_t attr;
+ 
+@@ -803,6 +822,9 @@ void os::print_context(outputStream *st, const void *context) {
+   const ucontext_t *uc = (const ucontext_t*)context;
+ 
+   st->print_cr("Registers:");
++#ifdef __serenity__
++  st->print("Registers for Serenity are not available\n");
++#else
+ #ifdef AMD64
+   st->print(  "RAX=" INTPTR_FORMAT, (intptr_t)uc->context_rax);
+   st->print(", RBX=" INTPTR_FORMAT, (intptr_t)uc->context_rbx);
+@@ -843,6 +865,7 @@ void os::print_context(outputStream *st, const void *context) {
+   st->print(  "EIP=" INTPTR_FORMAT, (intptr_t)uc->context_eip);
+   st->print(", EFLAGS=" INTPTR_FORMAT, (intptr_t)uc->context_eflags);
+ #endif // AMD64
++#endif // __serenity__
+   st->cr();
+   st->cr();
+ }
+@@ -878,6 +901,9 @@ void os::print_register_info(outputStream *st, const void *context) {
+ 
+   // this is only for the "general purpose" registers
+ 
++#ifdef __serenity__
++  st->print("Registers for Serenity are not available\n");
++#else
+ #ifdef AMD64
+   st->print("RAX="); print_location(st, uc->context_rax);
+   st->print("RBX="); print_location(st, uc->context_rbx);
+@@ -905,6 +931,7 @@ void os::print_register_info(outputStream *st, const void *context) {
+   st->print("ESI="); print_location(st, uc->context_esi);
+   st->print("EDI="); print_location(st, uc->context_edi);
+ #endif // AMD64
++#endif // __serenity__
+ 
+   st->cr();
+ }
+diff --git a/src/hotspot/share/gc/shenandoah/shenandoahNumberSeq.cpp b/src/hotspot/share/gc/shenandoah/shenandoahNumberSeq.cpp
+index c0fc3aca5a7c6216d653bb24f008d55acda21c7a..3ceebe59bbac386daf0513ac02a380c9110e7e7c 100644
+--- a/src/hotspot/share/gc/shenandoah/shenandoahNumberSeq.cpp
++++ b/src/hotspot/share/gc/shenandoah/shenandoahNumberSeq.cpp
+@@ -69,7 +69,7 @@ void HdrSeq::add(double val) {
+   }
+ 
+   int bucket = -MagMinimum + mag;
+-  int sub_bucket = (int) (v * ValBuckets);
++  int sub_bucket = (int) (v * (double)ValBuckets);
+ 
+   // Defensively saturate for product bits
+   if (bucket < 0) {
+@@ -112,7 +112,7 @@ double HdrSeq::percentile(double level) const {
+       for (int val = 0; val < ValBuckets; val++) {
+         cnt += _hdr[mag][val];
+         if (cnt >= target) {
+-          return pow(10.0, MagMinimum + mag) * val / ValBuckets;
++          return pow(10.0, MagMinimum + mag) * val / (double)ValBuckets;
+         }
+       }
+     }
+diff --git a/src/hotspot/share/interpreter/templateInterpreter.cpp b/src/hotspot/share/interpreter/templateInterpreter.cpp
+index 322a21b6aa7832e27c0ea2f78704b96a89ede8f3..5f7e62aa53d14c318ac38afc953da7668b3ce704 100644
+--- a/src/hotspot/share/interpreter/templateInterpreter.cpp
++++ b/src/hotspot/share/interpreter/templateInterpreter.cpp
+@@ -145,7 +145,7 @@ void EntryPoint::print() {
+ }
+ 
+ 
+-bool EntryPoint::operator == (const EntryPoint& y) {
++bool EntryPoint::operator == (const EntryPoint& y) const {
+   int i = number_of_states;
+   while (i-- > 0) {
+     if (_entry[i] != y._entry[i]) return false;
+diff --git a/src/hotspot/share/interpreter/templateInterpreter.hpp b/src/hotspot/share/interpreter/templateInterpreter.hpp
+index 23a6a7f70077bfa10142ae09d03863786549c755..30fecacff41101a27bd76da01f233cf67562c3d5 100644
+--- a/src/hotspot/share/interpreter/templateInterpreter.hpp
++++ b/src/hotspot/share/interpreter/templateInterpreter.hpp
+@@ -56,7 +56,7 @@ class EntryPoint {
+   void    print();
+ 
+   // Comparison
+-  bool operator == (const EntryPoint& y);             // for debugging only
++  bool operator == (const EntryPoint& y) const;             // for debugging only
+ };
+ 
+ 

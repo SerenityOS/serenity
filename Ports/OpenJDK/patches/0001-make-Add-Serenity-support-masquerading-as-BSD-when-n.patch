@@ -16,10 +16,10 @@ Co-Authored-By: Andrew Kaster <akaster@serenityos.org>
  7 files changed, 39 insertions(+)
 
 diff --git a/make/autoconf/flags-cflags.m4 b/make/autoconf/flags-cflags.m4
-index ea1d62685db283c445114ca43acc6c0208ad4b5c..88679489fc09019212286e0cb75885a05103dc85 100644
+index 05b9a774b288243fdc8ea5c92ae59ef684690f13..84022e9f02088f0e5b8df32aabeb742f6efd70c9 100644
 --- a/make/autoconf/flags-cflags.m4
 +++ b/make/autoconf/flags-cflags.m4
-@@ -416,6 +416,9 @@ AC_DEFUN([FLAGS_SETUP_CFLAGS_HELPER],
+@@ -428,6 +428,9 @@ AC_DEFUN([FLAGS_SETUP_CFLAGS_HELPER],
      CFLAGS_OS_DEF_JVM="-DAIX"
    elif test "x$OPENJDK_TARGET_OS" = xbsd; then
      CFLAGS_OS_DEF_JDK="-D_ALLBSD_SOURCE"
@@ -52,7 +52,7 @@ index 23bb33e878d17d2b8072189c1c6d4b17097598e7..e3deb0c3fb0cecfb39b4052f0e5abda3
    if test "x$TOOLCHAIN_TYPE" = xgcc; then
      if test "x$OPENJDK_TARGET_OS" = xlinux; then
 diff --git a/make/autoconf/platform.m4 b/make/autoconf/platform.m4
-index 9e9e9454f0e092a1ecf6ab309c87f882f61dbe51..0c1f6114481735ba4b11a55335107bdaacbd1e9a 100644
+index 50160abf784cf6ccc71bd1de33a4fdef79e758ff..a2b01f51636925d3d40ce86f127f24e9e60f0a8d 100644
 --- a/make/autoconf/platform.m4
 +++ b/make/autoconf/platform.m4
 @@ -220,6 +220,10 @@ AC_DEFUN([PLATFORM_EXTRACT_VARS_FROM_OS],
@@ -66,7 +66,7 @@ index 9e9e9454f0e092a1ecf6ab309c87f882f61dbe51..0c1f6114481735ba4b11a55335107bda
      *)
        AC_MSG_ERROR([unsupported operating system $1])
        ;;
-@@ -521,6 +525,8 @@ AC_DEFUN([PLATFORM_SETUP_LEGACY_VARS_HELPER],
+@@ -527,6 +531,8 @@ AC_DEFUN([PLATFORM_SETUP_LEGACY_VARS_HELPER],
    HOTSPOT_$1_OS=${OPENJDK_$1_OS}
    if test "x$OPENJDK_$1_OS" = xmacosx; then
      HOTSPOT_$1_OS=bsd
@@ -75,7 +75,7 @@ index 9e9e9454f0e092a1ecf6ab309c87f882f61dbe51..0c1f6114481735ba4b11a55335107bda
    fi
    AC_SUBST(HOTSPOT_$1_OS)
  
-@@ -587,6 +593,8 @@ AC_DEFUN([PLATFORM_SETUP_LEGACY_VARS_HELPER],
+@@ -595,6 +601,8 @@ AC_DEFUN([PLATFORM_SETUP_LEGACY_VARS_HELPER],
      OPENJDK_$1_OS_INCLUDE_SUBDIR="win32"
    elif test "x$OPENJDK_TARGET_OS" = "xmacosx"; then
      OPENJDK_$1_OS_INCLUDE_SUBDIR="darwin"
@@ -85,7 +85,7 @@ index 9e9e9454f0e092a1ecf6ab309c87f882f61dbe51..0c1f6114481735ba4b11a55335107bda
    AC_SUBST(OPENJDK_$1_OS_INCLUDE_SUBDIR)
  ])
 diff --git a/make/autoconf/toolchain.m4 b/make/autoconf/toolchain.m4
-index 99c780532ee8780c530a018a9cc817d0fd0b747e..bfdc700ce82d8c2a760b12c15c08fbaa5b888b49 100644
+index c207ec3a933e920868f9e22b2db4015f6d39451e..184cea3f50884d557344a0e3519b4e5029e64cb7 100644
 --- a/make/autoconf/toolchain.m4
 +++ b/make/autoconf/toolchain.m4
 @@ -42,6 +42,7 @@ VALID_TOOLCHAINS_linux="gcc clang"
@@ -116,7 +116,7 @@ index 4a4ccdb230027e98401efc8bd9e0d765c9d59924..e4d08a53be18c2b8d0b44ce4dc38ddd8
            -framework ApplicationServices, \
        LIBS_aix := -ljli_static, \
 diff --git a/make/hotspot/lib/JvmMapfile.gmk b/make/hotspot/lib/JvmMapfile.gmk
-index 5cba93178c744feb0d1c0286634a40def232eca2..752727d0d8b445ab584a09ee5e0cd3f65f9813d4 100644
+index 8705e6e16bec2dbdf70851537bf52968b132b9b6..53ff03367fefe903c43259ec2cba3028dbdc55ea 100644
 --- a/make/hotspot/lib/JvmMapfile.gmk
 +++ b/make/hotspot/lib/JvmMapfile.gmk
 @@ -64,6 +64,18 @@ ifeq ($(call isTargetOs, linux), true)
@@ -139,10 +139,10 @@ index 5cba93178c744feb0d1c0286634a40def232eca2..752727d0d8b445ab584a09ee5e0cd3f6
    # nm on macosx prints out "warning: nm: no name list" to stderr for
    # files without symbols. Hide this, even at the expense of hiding real errors.
 diff --git a/make/modules/java.base/lib/CoreLibraries.gmk b/make/modules/java.base/lib/CoreLibraries.gmk
-index e7188218df37dae9cc41fa19a84e914e0ac0932f..e29f9d5ad78d6da367579dfda7b8e9c0d09be2c9 100644
+index c1db028fff81085c04ca694efe884b7bf4bc94b5..20b6366f32ae33cc98d472f64246fd78db7f8d7e 100644
 --- a/make/modules/java.base/lib/CoreLibraries.gmk
 +++ b/make/modules/java.base/lib/CoreLibraries.gmk
-@@ -210,6 +210,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJLI, \
+@@ -212,6 +212,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJLI, \
      LIBS_unix := $(LIBZ_LIBS), \
      LIBS_linux := $(LIBDL) -lpthread, \
      LIBS_aix := $(LIBDL),\

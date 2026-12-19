@@ -12,7 +12,7 @@ Subject: [PATCH] java.base: Enable java.lang.Process on serenity
  create mode 100644 src/java.base/serenity/native/libjava/ProcessHandleImpl_serenity.cpp
 
 diff --git a/make/modules/java.base/Launcher.gmk b/make/modules/java.base/Launcher.gmk
-index 700ddefda49e891ac1a2cfd8602fb8a9409ad1d4..78c884dae8271aea4431976823a0f18506cab4b4 100644
+index 1ab3846c14377f4959fc1a3753c0f984901a99e9..12335350b1ef72d2a8ed9468ea1e667d4c13a7cf 100644
 --- a/make/modules/java.base/Launcher.gmk
 +++ b/make/modules/java.base/Launcher.gmk
 @@ -73,7 +73,7 @@ endif
@@ -25,19 +25,19 @@ index 700ddefda49e891ac1a2cfd8602fb8a9409ad1d4..78c884dae8271aea4431976823a0f185
        NAME := jspawnhelper, \
        SRC := $(TOPDIR)/src/$(MODULE)/unix/native/jspawnhelper, \
 diff --git a/make/modules/java.base/lib/CoreLibraries.gmk b/make/modules/java.base/lib/CoreLibraries.gmk
-index e29f9d5ad78d6da367579dfda7b8e9c0d09be2c9..6054e584b13928cecf4ef0547bf32f5a9d830050 100644
+index 20b6366f32ae33cc98d472f64246fd78db7f8d7e..f9a6a4cb87d5fad00fad91c6f1739c25cb75419e 100644
 --- a/make/modules/java.base/lib/CoreLibraries.gmk
 +++ b/make/modules/java.base/lib/CoreLibraries.gmk
-@@ -90,6 +90,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJAVA, \
+@@ -91,6 +91,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJAVA, \
      OPTIMIZATION := HIGH, \
      CFLAGS := $(CFLAGS_JDKLIB) \
          $(LIBJAVA_CFLAGS), \
 +    CXXFLAGS := $(CXXFLAGS_JDKLIB) \
 +        $(LIBJAVA_CXXFLAGS) -fno-exceptions, \
      jdk_util.c_CFLAGS := $(VERSION_CFLAGS), \
+     ProcessImpl_md.c_CFLAGS := $(VERSION_CFLAGS), \
      EXTRA_HEADER_DIRS := libfdlibm, \
-     WARNINGS_AS_ERRORS_xlc := false, \
-@@ -102,6 +104,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJAVA, \
+@@ -104,6 +106,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJAVA, \
      LIBS_unix := -ljvm, \
      LIBS_linux := $(LIBDL), \
      LIBS_aix := $(LIBDL) $(LIBM),\
