@@ -82,6 +82,13 @@ GLContext::~GLContext()
         make_context_current(nullptr);
 }
 
+void GLContext::set_frontbuffer(Gfx::Bitmap& bitmap)
+{
+    if (m_frontbuffer->size() != bitmap.size())
+        m_rasterizer->resize(bitmap.size());
+    m_frontbuffer = bitmap;
+}
+
 void GLContext::gl_begin(GLenum mode)
 {
     APPEND_TO_CALL_LIST_AND_RETURN_IF_NEEDED(gl_begin, mode);

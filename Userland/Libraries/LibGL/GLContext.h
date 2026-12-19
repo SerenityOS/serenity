@@ -112,6 +112,7 @@ public:
     ~GLContext();
 
     NonnullRefPtr<Gfx::Bitmap> frontbuffer() const { return m_frontbuffer; }
+    void set_frontbuffer(Gfx::Bitmap& bitmap);
     void present();
 
     void gl_begin(GLenum mode);
