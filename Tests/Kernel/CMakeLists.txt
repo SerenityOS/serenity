@@ -59,6 +59,7 @@ set(LIBTEST_BASED_SOURCES
     TestProcFS.cpp
     TestProcFSWrite.cpp
     TestRAMFS.cpp
+    TestSegmentationFault.cpp
     TestSigAltStack.cpp
     TestSigHandler.cpp
     TestSignalDispatch.cpp
