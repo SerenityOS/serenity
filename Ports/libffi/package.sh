@@ -1,7 +1,7 @@
 #!/usr/bin/env -S bash ../.port_include.sh
 port='libffi'
-version='3.8.1'
+version='3.8.3'
 useconfigure='true'
 files=(
-    "https://github.com/libffi/libffi/releases/download/v${version}/libffi-${version}.tar.gz#81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40"
+    "https://github.com/libffi/libffi/releases/download/v${version}/libffi-${version}.tar.gz#ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
 )
