@@ -434,7 +434,7 @@ void ProcessorBase::idle() const
         // Shortly unmask interrupts to call the interrupt handler for the received interrupt.
         msr daifclr, #2 // PSTATE.I = 0
         msr daifset, #2 // PSTATE.I = 1
-    )" :);
+    )" : : : "memory");
     idle_end();
 }
 
