@@ -1066,8 +1066,8 @@ ErrorOr<void> Interpreter::load(ReadonlyBytes bytes)
     auto& buffer = m_loaded_tables.last();
     TableStream stream(buffer);
 
-    if (!validate_table(*reinterpret_cast<Structures::SDTHeader const*>(bytes.data())))
-        INTERPRETER_ERROR("Incorrect checksum!", EINVAL, "Table checksum incorrect!");
+    if (!validate_table(bytes))
+        INTERPRETER_ERROR("Invalid table!", EINVAL, "Table header or checksum is invalid!");
 
     auto block_header = TRY(stream.read_sdt_header());
     outln("ACPI: Interpreter::load[{}]: Loading table '{}' by OEM '{}'", m_loaded_tables.size() - 1, StringView(block_header.oem_table_id, 8), StringView(block_header.oem_id, 6));

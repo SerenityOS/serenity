@@ -9,13 +9,18 @@
 
 namespace ACPI {
 
-bool validate_table(::ACPI::Structures::SDTHeader const& header)
+bool validate_table(ReadonlyBytes table)
 {
-    auto const* sdt = reinterpret_cast<u8 const*>(&header);
+    if (table.size() < sizeof(Structures::SDTHeader))
+        return false;
+
+    auto const& header = *reinterpret_cast<Structures::SDTHeader const*>(table.data());
+    if (header.length < sizeof(Structures::SDTHeader) || header.length > table.size())
+        return false;
 
     u8 checksum = 0;
     for (size_t i = 0; i < header.length; i++)
-        checksum += sdt[i];
+        checksum += table[i];
 
     return checksum == 0;
 }
