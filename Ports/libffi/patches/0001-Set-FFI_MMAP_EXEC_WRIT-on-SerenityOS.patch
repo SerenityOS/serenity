@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sun, 20 Dec 2026 20:52:42 +0100
+Subject: [PATCH] Set FFI_MMAP_EXEC_WRIT on SerenityOS
+
+---
+ configure | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/configure b/configure
+index 321c6400860f3a51a4242ee0f066aaf149d4df08..38f53c8ad862423d80fe74234d811fdf2f0d6b57 100755
+--- a/configure
++++ b/configure
+@@ -21211,7 +21211,7 @@ case "$target" in
+ printf "%s\n" "#define FFI_EXEC_TRAMPOLINE_TABLE 1" >>confdefs.h
+ 
+      ;;
+-     *-apple-* | *-*-dragonfly* | *-*-freebsd* | *-*-kfreebsd* | *-*-openbsd* | *-pc-solaris* | *-linux-android*)
++     *-apple-* | *-*-dragonfly* | *-*-freebsd* | *-*-kfreebsd* | *-*-openbsd* | *-pc-solaris* | *-linux-android* | *-serenity)
+ 
+ printf "%s\n" "#define FFI_MMAP_EXEC_WRIT 1" >>confdefs.h
+ 
