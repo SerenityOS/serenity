@@ -745,6 +745,9 @@ if (BUILD_LAGOM)
         # LibCore
         lagom_test(../../Tests/LibCore/TestLibCoreArgsParser.cpp)
 
+        # LibThreading
+        lagom_test(../../Tests/LibThreading/TestByteStringMoveThreads.cpp LIBS LibThreading)
+
         if ((LINUX OR APPLE) AND NOT EMSCRIPTEN)
             lagom_test(../../Tests/LibCore/TestLibCoreFileWatcher.cpp)
             lagom_test(../../Tests/LibCore/TestLibCorePromise.cpp LIBS LibThreading)
