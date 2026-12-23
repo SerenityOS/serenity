@@ -106,7 +106,8 @@ ErrorOr<i32> ArithmeticIntegerDecoder::decode_non_oob(MQArithmeticDecoder& decod
 ArithmeticIntegerIDDecoder::ArithmeticIntegerIDDecoder(u32 code_length)
     : m_code_length(code_length)
 {
-    contexts.resize(1 << (code_length + 1));
+    VERIFY(code_length + 1 < 32);
+    contexts.resize(1u << (code_length + 1));
 }
 
 ArithmeticIntegerIDDecoder::~ArithmeticIntegerIDDecoder() = default;
