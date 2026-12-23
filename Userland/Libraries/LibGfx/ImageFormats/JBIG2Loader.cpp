@@ -109,6 +109,10 @@ ArithmeticIntegerIDDecoder::ArithmeticIntegerIDDecoder(u32 code_length)
     contexts.resize(1 << (code_length + 1));
 }
 
+ArithmeticIntegerIDDecoder::~ArithmeticIntegerIDDecoder() = default;
+ArithmeticIntegerIDDecoder::ArithmeticIntegerIDDecoder(ArithmeticIntegerIDDecoder&&) = default;
+ArithmeticIntegerIDDecoder& ArithmeticIntegerIDDecoder::operator=(ArithmeticIntegerIDDecoder&&) = default;
+
 u32 ArithmeticIntegerIDDecoder::decode(MQArithmeticDecoder& decoder)
 {
     // A.3 The IAID decoding procedure
@@ -1413,9 +1417,9 @@ struct TextRegionDecodingInputParameters {
 };
 
 struct TextContexts {
-    explicit TextContexts(u32 id_symbol_code_length)
-        : id_decoder(id_symbol_code_length)
+    static ErrorOr<TextContexts> create(u32 id_symbol_code_length)
     {
+        return TextContexts(TRY(JBIG2::ArithmeticIntegerIDDecoder::create(id_symbol_code_length)));
     }
 
     JBIG2::ArithmeticIntegerDecoder delta_t_integer_decoder;         // "IADT" in spec.
@@ -1428,6 +1432,12 @@ struct TextContexts {
     JBIG2::ArithmeticIntegerDecoder refinement_x_offset_decoder;     // "IARDX" in spec.
     JBIG2::ArithmeticIntegerDecoder refinement_y_offset_decoder;     // "IARDY" in spec.
     JBIG2::ArithmeticIntegerDecoder has_refinement_image_decoder;    // "IARI" in spec.
+
+private:
+    explicit TextContexts(JBIG2::ArithmeticIntegerIDDecoder id_decoder)
+        : id_decoder(move(id_decoder))
+    {
+    }
 };
 
 // 6.4 Text Region Decoding Procedure
@@ -1861,7 +1871,7 @@ static ErrorOr<Vector<BilevelSubImage>> symbol_dictionary_decoding_procedure(Sym
         }
 
         if (!text_contexts.has_value())
-            text_contexts = TextContexts { code_length };
+            text_contexts = TRY(TextContexts::create(code_length));
 
         if (number_of_symbol_instances > 1) {
             // "2) If REFAGGNINST is greater than one, then decode the bitmap itself using a text region decoding procedure
@@ -2809,7 +2819,7 @@ static ErrorOr<RegionResult> decode_text_region(JBIG2LoadingContext& context, Se
     u32 id_symbol_code_length = AK::ceil_log2(symbols.size());
     Optional<TextContexts> text_contexts;
     if (!uses_huffman_encoding)
-        text_contexts = TextContexts { id_symbol_code_length };
+        text_contexts = TRY(TextContexts::create(id_symbol_code_length));
     Optional<JBIG2::RefinementContexts> refinement_contexts;
     if (uses_refinement_coding)
         refinement_contexts = JBIG2::RefinementContexts { refinement_template };
