@@ -53,13 +53,24 @@ private:
 };
 
 class ArithmeticIntegerIDDecoder {
+    AK_MAKE_NONCOPYABLE(ArithmeticIntegerIDDecoder);
+
 public:
-    explicit ArithmeticIntegerIDDecoder(u32 code_length);
+    static ErrorOr<ArithmeticIntegerIDDecoder> create(u32 code_length)
+    {
+        return ArithmeticIntegerIDDecoder(code_length);
+    }
+
+    ArithmeticIntegerIDDecoder(ArithmeticIntegerIDDecoder&&);
+    ArithmeticIntegerIDDecoder& operator=(ArithmeticIntegerIDDecoder&&);
+    ~ArithmeticIntegerIDDecoder();
 
     // A.3 The IAID decoding procedure
     u32 decode(MQArithmeticDecoder&);
 
 private:
+    explicit ArithmeticIntegerIDDecoder(u32 code_length);
+
     u32 m_code_length { 0 };
     Vector<MQArithmeticCoderContext> contexts;
 };

@@ -290,7 +290,7 @@ TEST_CASE(test_jbig2_arithmetic_integer_id)
 
     {
         auto decoder = MUST(Gfx::MQArithmeticDecoder::initialize(data));
-        Gfx::JBIG2::ArithmeticIntegerIDDecoder integer_id_decoder(8);
+        auto integer_id_decoder = MUST(Gfx::JBIG2::ArithmeticIntegerIDDecoder::create(8));
         for (u32 i = 0; i < 256; ++i)
             EXPECT_EQ(integer_id_decoder.decode(decoder), i);
     }
