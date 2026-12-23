@@ -58,6 +58,8 @@ class ArithmeticIntegerIDDecoder {
 public:
     static ErrorOr<ArithmeticIntegerIDDecoder> create(u32 code_length)
     {
+        if (code_length + 1 >= 32)
+            return Error::from_string_literal("ArithmeticIntegerIDDecoder: code_length too big");
         return ArithmeticIntegerIDDecoder(code_length);
     }
 
