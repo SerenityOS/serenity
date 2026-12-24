@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gurkirat Singh <info@tbhaxor.com>
+Date: Thu, 24 Dec 2026 03:23:27 +0530
+Subject: [PATCH] Stub Missing `RTLD_NEXT` Constant
+
+In the linux, this constant instructs the dlsym to look for the symbol
+name in the defined search order, starting after the object that
+contains the call, and skipping that object itself.
+
+Here in the serenity 0 value is mapped to RTLD_DEFAULT, which will
+includes the current object in the search order.
+
+This approach is also used in the OpenJDK Serenity Port.
+---
+ src/background_thread.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/background_thread.c b/src/background_thread.c
+index 2472bc9f50aa0376a8eaadaa47f05caa0037ac68..246448b5938a6a674237a297f193eea39bfda128 100644
+--- a/src/background_thread.c
++++ b/src/background_thread.c
+@@ -143,6 +143,9 @@ pthread_create_fptr_init(void) {
+ 	 * wrapper as well (and can call malloc within the wrapper).
+ 	 */
+ #	ifdef JEMALLOC_HAVE_DLSYM
++#ifdef __serenity__
++#define RTLD_NEXT 0
++#endif
+ 	pthread_create_fptr = dlsym(RTLD_NEXT, "pthread_create");
+ 	if (pthread_create_fptr == NULL) {
+ 		pthread_create_fptr = dlsym(RTLD_DEFAULT, "pthread_create");

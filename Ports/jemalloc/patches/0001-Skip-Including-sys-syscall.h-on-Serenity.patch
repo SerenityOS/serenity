@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gurkirat Singh <info@tbhaxor.com>
+Date: Thu, 24 Dec 2026 03:00:01 +0530
+Subject: [PATCH] Skip Including sys/syscall.h on Serenity
+
+Serenity is POSIX style, not linux style, therefore it doesn't ship
+linux comaptible syscall abi.
+---
+ include/jemalloc/internal/jemalloc_internal_decls.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/jemalloc/internal/jemalloc_internal_decls.h b/include/jemalloc/internal/jemalloc_internal_decls.h
+index 2ca12c4ab0b26c4b11b8669e6b33ac31b23284d7..b7bf97ea5a43f4c027966cc9d96586a7f34f3701 100644
+--- a/include/jemalloc/internal/jemalloc_internal_decls.h
++++ b/include/jemalloc/internal/jemalloc_internal_decls.h
+@@ -19,7 +19,7 @@
+ #else
+ #	include <sys/param.h>
+ #	include <sys/mman.h>
+-#	if !defined(__pnacl__) && !defined(__native_client__)
++#	if !defined(__pnacl__) && !defined(__native_client__) && !defined(__serenity__)
+ #		include <sys/syscall.h>
+ #		if !defined(SYS_write) && defined(__NR_write)
+ #			define SYS_write __NR_write

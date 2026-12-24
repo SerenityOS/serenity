@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gurkirat Singh <info@tbhaxor.com>
+Date: Thu, 24 Dec 2026 03:34:29 +0530
+Subject: [PATCH] Remove `nothrow` Attribute on System Allocator Declarations
+
+Malloc family in the Serenity doesn't provide throw attributes, and
+jemalloc is trying to redeclare causing conflicts in the signature.
+---
+ include/jemalloc/jemalloc_macros.h.in | 2 +-
+ include/jemalloc/jemalloc_protos.h.in | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/include/jemalloc/jemalloc_macros.h.in b/include/jemalloc/jemalloc_macros.h.in
+index 06f47b8a1460e2e82bd089adc178751a49dc343a..61280eae6a8d4a1aec9917f1e0d9de8c540ab475 100644
+--- a/include/jemalloc/jemalloc_macros.h.in
++++ b/include/jemalloc/jemalloc_macros.h.in
+@@ -149,7 +149,7 @@
+ #  define JEMALLOC_WARN_ON_USAGE(warning_message)
+ #endif
+ 
+-#if (defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || (defined(__linux__) && !defined(__GLIBC__))) && !defined(JEMALLOC_NO_RENAME)
++#if (defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__serenity__) || (defined(__linux__) && !defined(__GLIBC__))) && !defined(JEMALLOC_NO_RENAME)
+ #  define JEMALLOC_SYS_NOTHROW
+ #else
+ #  define JEMALLOC_SYS_NOTHROW JEMALLOC_NOTHROW
+diff --git a/include/jemalloc/jemalloc_protos.h.in b/include/jemalloc/jemalloc_protos.h.in
+index 21e4dc579a0a0f622a4e592a6d33bdf0a83f092b..d400e9a90335f43de15673783525e7dcfa4dfadd 100644
+--- a/include/jemalloc/jemalloc_protos.h.in
++++ b/include/jemalloc/jemalloc_protos.h.in
+@@ -62,7 +62,7 @@ JEMALLOC_EXPORT void JEMALLOC_NOTHROW	@je_@malloc_stats_print(
+ JEMALLOC_EXPORT size_t JEMALLOC_NOTHROW	@je_@malloc_usable_size(
+     JEMALLOC_USABLE_SIZE_CONST void *ptr) JEMALLOC_CXX_THROW;
+ #ifdef JEMALLOC_HAVE_MALLOC_SIZE
+-JEMALLOC_EXPORT size_t JEMALLOC_NOTHROW	@je_@malloc_size(
++JEMALLOC_EXPORT size_t JEMALLOC_SYS_NOTHROW	@je_@malloc_size(
+     const void *ptr);
+ #endif
+ 
