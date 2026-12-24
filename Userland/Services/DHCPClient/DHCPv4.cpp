@@ -18,9 +18,13 @@ ParsedDHCPv4Options DHCPv4Packet::parse_options() const
         case DHCPOption::End:
             goto escape;
         default:
+            if (index + 1 >= DHCPV4_OPTION_FIELD_MAX_LENGTH) {
+                dbgln("Option {} is missing its length byte, assuming forgotten END", (u8)opt_name);
+                break;
+            }
             ++index;
             auto length = m_options[index];
-            if ((size_t)length > DHCPV4_OPTION_FIELD_MAX_LENGTH - index) {
+            if ((size_t)length > DHCPV4_OPTION_FIELD_MAX_LENGTH - index - 1) {
                 dbgln("Bogus option length {} assuming forgotten END", length);
                 break;
             }
