@@ -171,6 +171,7 @@ struct Page {
     // This is never CombinationOperator::Replace for Pages.
     JBIG2::CombinationOperator default_combination_operator { JBIG2::CombinationOperator::Or };
 
+    bool might_contain_refinements { false };
     bool direct_region_segments_override_default_combination_operator { false };
 
     RefPtr<BilevelImage> bits;
@@ -3180,6 +3181,13 @@ static ErrorOr<void> decode_immediate_lossless_generic_region(JBIG2LoadingContex
 
 static ErrorOr<RegionResult> decode_generic_refinement_region(JBIG2LoadingContext& context, SegmentData const& segment)
 {
+    // 7.4.8.5 Page segment flags
+    // "If this bit is 0, then no refinement region segment may be associated
+    //  with the page. If this bit is 1, then such segments may be associated with the page."
+    // FIXME: Optionally warn if this is set but there are no refinement regions?
+    if (!context.page.might_contain_refinements)
+        return Error::from_string_literal("JBIG2ImageDecoderPlugin: Refinement region on page where header disallows it");
+
     // 7.4.7 Generic refinement region syntax
     auto data = segment.data;
     auto information_field = TRY(decode_region_segment_information_field(data));
@@ -3313,6 +3321,7 @@ static ErrorOr<void> decode_page_information(JBIG2LoadingContext& context, Segme
     // "1) Decode the page information segment."
     auto page_information = TRY(decode_page_information_segment(segment.data));
 
+    context.page.might_contain_refinements = page_information.might_contain_refinements();
     u8 default_color = page_information.default_color();
     context.page.default_combination_operator = page_information.default_combination_operator();
     context.page.direct_region_segments_override_default_combination_operator = page_information.direct_region_segments_override_default_combination_operator();
@@ -3323,7 +3332,7 @@ static ErrorOr<void> decode_page_information(JBIG2LoadingContext& context, Segme
     dbgln_if(JBIG2_DEBUG, "Page information: width={}, height={}, x_resolution={}, y_resolution={}, is_striped={}, max_stripe_size={}", page_information.bitmap_width, page_information.bitmap_height, page_information.page_x_resolution, page_information.page_y_resolution, page_information.page_is_striped(), page_information.maximum_stripe_size());
     dbgln_if(JBIG2_DEBUG, "Page information flags: {:#02x}", page_information.flags);
     dbgln_if(JBIG2_DEBUG, "    is_eventually_lossless={}", page_information.is_eventually_lossless());
-    dbgln_if(JBIG2_DEBUG, "    might_contain_refinements={}", page_information.might_contain_refinements());
+    dbgln_if(JBIG2_DEBUG, "    might_contain_refinements={}", context.page.might_contain_refinements);
     dbgln_if(JBIG2_DEBUG, "    default_color={}", default_color);
     dbgln_if(JBIG2_DEBUG, "    default_combination_operator={}", (int)context.page.default_combination_operator);
     dbgln_if(JBIG2_DEBUG, "    requires_auxiliary_buffers={}", page_information.requires_auxiliary_buffers());
