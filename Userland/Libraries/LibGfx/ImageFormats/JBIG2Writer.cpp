@@ -2464,7 +2464,7 @@ static ErrorOr<void> encode_tables(JBIG2::TablesData const& tables, JBIG2::Segme
     // "4) Set:
     //         CURRANGELOW = HTLOW
     //         NTEMP = 0"
-    i32 value = tables.lowest_value;
+    Checked<i32> value = tables.lowest_value;
     size_t i = 0;
 
     // "5) Decode each table line as follows:"
@@ -2489,8 +2489,16 @@ static ErrorOr<void> encode_tables(JBIG2::TablesData const& tables, JBIG2::Segme
         //         RANGELOW[NTEMP] = CURRANGELOW
         //         CURRANGELOW = CURRANGELOW + 2 ** RANGELEN[NTEMP]
         //         NTEMP = NTEMP + 1"
-        TRY(range_lows.try_append(value));
-        value += 1 << tables.entries[i].range_length;
+        // AD-HOC: Bounds checks.
+        TRY(range_lows.try_append(value.value()));
+
+        if (tables.entries[i].range_length >= 31)
+            return Error::from_string_literal("JBIG2Writer: range length too large");
+        i32 increase = 1 << tables.entries[i].range_length;
+        value += increase;
+        if (value.has_overflow())
+            return Error::from_string_literal("JBIG2Writer: CURRANGELOW overflow");
+
         i++;
 
         // "d) If CURRANGELOW ≥ HTHIGH then proceed to step 6)."

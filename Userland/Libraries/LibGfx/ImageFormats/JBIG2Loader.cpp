@@ -3410,7 +3410,7 @@ static ErrorOr<void> decode_tables(JBIG2LoadingContext&, SegmentData& segment)
     // "4) Set:
     //         CURRANGELOW = HTLOW
     //         NTEMP = 0"
-    i32 value = lowest_value; // "CURRANGELOW" in spec.
+    Checked<i32> value = lowest_value; // "CURRANGELOW" in spec.
     auto bit_stream = BigEndianInputBitStream { MaybeOwned { stream } };
 
     // "5) Decode each table line as follows:"
@@ -3426,14 +3426,20 @@ static ErrorOr<void> decode_tables(JBIG2LoadingContext&, SegmentData& segment)
         u8 range_length = TRY(bit_stream.read_bits<u8>(range_bit_count));
         TRY(range_lengths.try_append(range_length));
 
-        dbgln_if(JBIG2_DEBUG, "Tables[{}]: prefix_length={}, range_length={}, range_low={}", prefix_lengths.size() - 1, prefix_length, range_length, value);
+        dbgln_if(JBIG2_DEBUG, "Tables[{}]: prefix_length={}, range_length={}, range_low={}", prefix_lengths.size() - 1, prefix_length, range_length, value.value());
 
         // "c) Set:
         //         RANGELOW[NTEMP] = CURRANGELOW
         //         CURRANGELOW = CURRANGELOW + 2 ** RANGELEN[NTEMP]
         //         NTEMP = NTEMP + 1"
-        TRY(range_lows.try_append(value));
+        // AD-HOC: Bounds checks.
+        TRY(range_lows.try_append(value.value()));
+
+        if (range_length >= 31)
+            return Error::from_string_literal("JBIG2Loader: range length too large");
         value += 1 << range_length;
+        if (value.has_overflow())
+            return Error::from_string_literal("JBIG2Loader: CURRANGELOW overflow");
 
         // "d) If CURRANGELOW ≥ HTHIGH then proceed to step 6)."
     } while (value < highest_value);
