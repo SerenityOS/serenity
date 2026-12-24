@@ -44,6 +44,8 @@ class ArithmeticIntegerIDEncoder {
 public:
     static ErrorOr<ArithmeticIntegerIDEncoder> create(u32 code_length)
     {
+        if (code_length >= 32)
+            return Error::from_string_literal("ArithmeticIntegerIDEncoder: code length too big");
         return ArithmeticIntegerIDEncoder(code_length);
     }
 
