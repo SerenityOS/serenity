@@ -12,7 +12,8 @@
                 "page_width": 399,
                 "page_height": 400,
                 "flags": {
-                    "is_eventually_lossless": true
+                    "is_eventually_lossless": true,
+                    "might_contain_refinements": true
                 }
             }
         },

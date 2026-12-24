@@ -10,7 +10,10 @@
             "page_association": 1,
             "data": {
                 "page_width": 399,
-                "page_height": 400
+                "page_height": 400,
+                "flags": {
+                    "might_contain_refinements": true
+                }
             }
         },
         {
