@@ -12,7 +12,9 @@
 #include <stdarg.h>
 
 #ifndef KERNEL
+#    include <AK/Array.h>
 #    include <AK/FloatingPoint.h>
+#    include <AK/Math.h>
 #    include <math.h>
 #    include <wchar.h>
 #endif
@@ -513,11 +515,171 @@ struct PrintfImpl {
 #ifndef KERNEL
     ALWAYS_INLINE int format_g(ModifierState const& state, ArgumentListRefT ap) const
     {
-        // FIXME: Exponent notation
+        u32 precision = state.precision == 0 ? 1 : state.precision;
+        constexpr u32 max_precision = 18;
+
+        if (precision > max_precision)
+            precision = max_precision;
+
+        auto format = [&](auto input) -> int {
+#    if ARCH(X86_64)
+            // x86 long double has the extra bits needed to get the last digits right.
+            using T = long double;
+#    else
+            using T = double;
+#    endif
+            T number = static_cast<T>(input);
+
+            bool sign = signbit(number);
+            int length = print_nan_and_inf(m_putch, m_bufptr, static_cast<long double>(number), sign, state.always_sign, state.left_pad, state.field_width);
+
+            if (length > 0)
+                return length;
+
+            auto power_of_ten = [](u32 n) { return AK::pow_int(static_cast<T>(10), n); };
+
+            // Multiply by 10^power, in steps so the power itself never overflows.
+            auto scale_by = [&](T value, int power) {
+                while (power > 300) {
+                    value *= power_of_ten(300);
+                    power -= 300;
+                }
+                while (power < -300) {
+                    value /= power_of_ten(300);
+                    power += 300;
+                }
+                return power >= 0 ? value * power_of_ten(power) : value / power_of_ten(-power);
+            };
+
+            T const lower = power_of_ten(precision - 1);
+            T const upper = power_of_ten(precision);
+            int const last_digit = static_cast<int>(precision) - 1;
+
+            int exponent = 0;
+            T scaled = 0;
+
+            if (number != 0) {
+                T magnitude = AK::fabs(number);
+                exponent = static_cast<int>(AK::floor(AK::log10(magnitude)));
+                scaled = scale_by(magnitude, last_digit - exponent);
+
+                // log10 can be off by one next to a power of ten.
+                if (scaled < lower)
+                    scaled = scale_by(magnitude, last_digit - --exponent);
+                else if (scaled >= upper)
+                    scaled = scale_by(magnitude, last_digit - ++exponent);
+            }
+
+            T rounded_digits = AK::rint(scaled);
+
+            if (rounded_digits >= upper) {
+                rounded_digits /= 10;
+                ++exponent;
+            }
+
+            bool scientific = exponent < -4 || (exponent >= 0 && static_cast<u32>(exponent) >= precision);
+
+            i64 digits_after_point = scientific
+                ? static_cast<i64>(precision) - 1
+                : static_cast<i64>(precision) - 1 - exponent;
+
+            if (!isfinite(rounded_digits) || rounded_digits < 0 || rounded_digits >= static_cast<T>(1e18))
+                return -1;
+
+            u64 integer = static_cast<u64>(rounded_digits);
+            char digits[max_precision];
+
+            for (u32 i = precision; i > 0; --i) {
+                digits[i - 1] = '0' + integer % 10;
+                integer /= 10;
+            }
+
+            // The longest output is 25 characters: 19 for the digits and point, 6 for the exponent.
+            // Small fixed numbers need at most 23.
+            AK::Array<char, 32> output;
+            size_t size = 0;
+            auto add = [&](char c) { output[size++] = c; };
+
+            int point_position = scientific ? 1 : exponent + 1;
+
+            if (point_position <= 0) {
+                add('0');
+            } else {
+                for (int i = 0; i < point_position; ++i)
+                    add(static_cast<u32>(i) < precision ? digits[i] : '0');
+            }
+
+            if (digits_after_point > 0 || state.alternate_form) {
+                add('.');
+                size_t fraction_start = size;
+
+                for (i64 i = 0; i < digits_after_point; ++i) {
+                    i64 index = point_position + i;
+                    add(index < 0 || index >= precision ? '0' : digits[index]);
+                }
+
+                if (!state.alternate_form) {
+                    while (size > fraction_start && output[size - 1] == '0')
+                        --size;
+
+                    if (size == fraction_start)
+                        --size;
+                }
+            }
+
+            if (scientific) {
+                add('e');
+                add(exponent < 0 ? '-' : '+');
+
+                auto append = [](char*& ptr, char ch) {
+                    *ptr++ = ch;
+                };
+
+                char* exponent_start = output.data() + size;
+                char* exponent_end = exponent_start;
+
+                print_decimal(append, exponent_end, exponent < 0 ? -exponent : exponent, false, false, false, true, 2, false, 1);
+
+                size += exponent_end - exponent_start;
+            }
+
+            bool show_sign = sign || state.always_sign;
+            u32 output_length = size + show_sign;
+
+            u32 padding = state.field_width > output_length
+                ? state.field_width - output_length
+                : 0;
+
+            if (!state.left_pad && !state.zero_pad) {
+                for (u32 i = 0; i < padding; ++i)
+                    m_putch(m_bufptr, ' ');
+            }
+
+            if (show_sign)
+                m_putch(m_bufptr, sign ? '-' : '+');
+
+            if (!state.left_pad && state.zero_pad) {
+                for (u32 i = 0; i < padding; ++i)
+                    m_putch(m_bufptr, '0');
+            }
+
+            for (size_t i = 0; i < size; ++i)
+                m_putch(m_bufptr, output[i]);
+
+            if (state.left_pad) {
+                for (u32 i = 0; i < padding; ++i)
+                    m_putch(m_bufptr, ' ');
+            }
+
+            return output_length + padding;
+        };
+
         if (state.long_double_qualifier)
-            return print_double(m_putch, m_bufptr, NextArgument<long double>()(ap), state.always_sign, state.left_pad, state.zero_pad, state.field_width, state.precision, false);
-        return print_double(m_putch, m_bufptr, NextArgument<double>()(ap), state.always_sign, state.left_pad, state.zero_pad, state.field_width, state.precision, false);
+            return format(NextArgument<long double>()(ap));
+
+        return format(NextArgument<double>()(ap));
     }
+
     ALWAYS_INLINE int format_f(ModifierState const& state, ArgumentListRefT ap) const
     {
         if (state.long_double_qualifier)
