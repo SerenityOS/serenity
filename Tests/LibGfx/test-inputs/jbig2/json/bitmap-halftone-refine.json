@@ -13,7 +13,8 @@
                 "page_height": 400,
                 "flags": {
                     "is_eventually_lossless": true,
-                    "might_contain_refinements": true
+                    "might_contain_refinements": true,
+                    "requires_auxiliary_buffers": true
                 }
             }
         },

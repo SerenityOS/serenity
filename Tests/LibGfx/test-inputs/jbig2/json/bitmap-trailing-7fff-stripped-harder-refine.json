@@ -13,7 +13,8 @@
                 "page_height": 400,
                 "flags": {
                     "might_contain_refinements": true,
-                    "default_combination_operator": "xor"
+                    "default_combination_operator": "xor",
+                    "requires_auxiliary_buffers": true
                 }
             }
         },

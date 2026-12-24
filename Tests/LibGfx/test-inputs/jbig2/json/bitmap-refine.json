@@ -12,7 +12,8 @@
                 "page_width": 399,
                 "page_height": 400,
                 "flags": {
-                    "might_contain_refinements": true
+                    "might_contain_refinements": true,
+                    "requires_auxiliary_buffers": true
                 }
             }
         },
