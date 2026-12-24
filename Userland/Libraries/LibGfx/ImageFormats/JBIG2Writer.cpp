@@ -101,7 +101,8 @@ ErrorOr<void> ArithmeticIntegerEncoder::encode_non_oob(MQArithmeticEncoder& enco
 ArithmeticIntegerIDEncoder::ArithmeticIntegerIDEncoder(u32 code_length)
     : m_code_length(code_length)
 {
-    contexts.resize(1 << (code_length + 1));
+    VERIFY(code_length + 1 < 32);
+    contexts.resize(1u << (code_length + 1));
 }
 
 ArithmeticIntegerIDEncoder::ArithmeticIntegerIDEncoder(ArithmeticIntegerIDEncoder&&) = default;
