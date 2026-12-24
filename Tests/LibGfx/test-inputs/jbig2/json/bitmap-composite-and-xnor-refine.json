@@ -12,6 +12,7 @@
                 "page_width": 399,
                 "page_height": 400,
                 "flags": {
+                    "might_contain_refinements": true,
                     "default_color": "black",
                     "direct_region_segments_override_default_combination_operator": true
                 }
