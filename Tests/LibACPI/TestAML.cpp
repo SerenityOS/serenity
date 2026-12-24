@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/ByteReader.h>
 #include <LibACPI/Interpreter.h>
 #include <LibACPI/NameString.h>
 #include <LibACPI/Object.h>
@@ -263,4 +264,25 @@ TEST_CASE(conditional_reference)
 
     auto unchanged = TRY_OR_FAIL(interpreter->evaluate("\\MPRV"sv));
     EXPECT_EQ(MUST(unchanged.as<u64>()), 0x55ul);
+}
+
+TEST_CASE(table_shorter_than_its_header_is_rejected)
+{
+    // A header's worth of length, but only eight bytes of table.
+    Array<u8, 8> const table { 'D', 'S', 'D', 'T', sizeof(ACPI::Structures::SDTHeader), 0, 0, 0 };
+
+    auto interpreter = TRY_OR_FAIL(ACPI::AML::Interpreter::create());
+    EXPECT(interpreter->load(table).is_error());
+}
+
+TEST_CASE(table_longer_than_its_data_is_rejected)
+{
+    auto file = TRY_OR_FAIL(Core::MappedFile::map(TEST_INPUT("scope_and_name.aml"sv)));
+    auto table = TRY_OR_FAIL(ByteBuffer::copy(file->bytes()));
+
+    // Claim the table is a page longer than the data we actually have.
+    ByteReader::store(table.data() + offsetof(ACPI::Structures::SDTHeader, length), static_cast<u32>(table.size() + 0x1000));
+
+    auto interpreter = TRY_OR_FAIL(ACPI::AML::Interpreter::create());
+    EXPECT(interpreter->load(table).is_error());
 }
