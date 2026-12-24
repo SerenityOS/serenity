@@ -282,7 +282,7 @@ TEST_CASE(test_jbig2_arithmetic_integer_id)
     ByteBuffer data;
     {
         auto encoder = TRY_OR_FAIL(Gfx::MQArithmeticEncoder::initialize(0x00));
-        Gfx::JBIG2::ArithmeticIntegerIDEncoder integer_id_encoder(8);
+        auto integer_id_encoder = MUST(Gfx::JBIG2::ArithmeticIntegerIDEncoder::create(8));
         for (u32 i = 0; i < 256; ++i)
             TRY_OR_FAIL(integer_id_encoder.encode(encoder, i));
         data = TRY_OR_FAIL(encoder.finalize(Gfx::MQArithmeticEncoder::Trailing7FFFHandling::Keep));
