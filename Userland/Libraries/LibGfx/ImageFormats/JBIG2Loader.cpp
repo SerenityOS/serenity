@@ -173,6 +173,7 @@ struct Page {
 
     bool might_contain_refinements { false };
     bool direct_region_segments_override_default_combination_operator { false };
+    bool requires_auxiliary_buffers { false };
 
     RefPtr<BilevelImage> bits;
 };
@@ -2634,9 +2635,17 @@ static void handle_immediate_direct_region(JBIG2LoadingContext& context, RegionR
         to_composition_type(result.information_field.external_combination_operator()));
 }
 
-static ErrorOr<void> handle_intermediate_direct_region(JBIG2LoadingContext&, SegmentData& segment, RegionResult& result)
+static ErrorOr<void> handle_intermediate_direct_region(JBIG2LoadingContext& context, SegmentData& segment, RegionResult& result)
 {
     // 8.2 Page image composition, 5b.
+
+    // 7.4.8.5 Page segment flags
+    // "If this bit is 0, then no region segment requiring an auxiliary buffer may
+    //  be associated with the page. If this bit is 1, then such segments may be associated with the page."
+    // FIXME: Optionally warn if this is set but there are no intermediate regions?
+    if (!context.page.requires_auxiliary_buffers)
+        return Error::from_string_literal("JBIG2ImageDecoderPlugin: Aux buffer use on page where header disallows it");
+
     VERIFY(result.bitmap->width() == result.information_field.width);
     VERIFY(result.bitmap->height() == result.information_field.height);
     segment.aux_buffer = move(result.bitmap);
@@ -3283,6 +3292,9 @@ static ErrorOr<void> decode_intermediate_generic_refinement_region(JBIG2LoadingC
     auto result = TRY(decode_generic_refinement_region(context, segment));
 
     // 8.2 Page image composition, 5e.
+    // No need to check context.page.requires_auxiliary_buffers here: An intermediate generic refinement region segment
+    // has to refer to a previous intermediate region segment (per 5e, enforced by validate_segment_header_references()),
+    // so the check in handle_intermediate_direct_region() is guaranteed to have run at some earlier point already.
     VERIFY(result.bitmap->width() == result.information_field.width);
     VERIFY(result.bitmap->height() == result.information_field.height);
     segment.aux_buffer = move(result.bitmap);
@@ -3325,6 +3337,7 @@ static ErrorOr<void> decode_page_information(JBIG2LoadingContext& context, Segme
     u8 default_color = page_information.default_color();
     context.page.default_combination_operator = page_information.default_combination_operator();
     context.page.direct_region_segments_override_default_combination_operator = page_information.direct_region_segments_override_default_combination_operator();
+    context.page.requires_auxiliary_buffers = page_information.requires_auxiliary_buffers();
 
     if (page_information.bitmap_height == 0xffff'ffff && !page_information.page_is_striped())
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Non-striped bitmaps of indeterminate height not allowed");
@@ -3335,7 +3348,7 @@ static ErrorOr<void> decode_page_information(JBIG2LoadingContext& context, Segme
     dbgln_if(JBIG2_DEBUG, "    might_contain_refinements={}", context.page.might_contain_refinements);
     dbgln_if(JBIG2_DEBUG, "    default_color={}", default_color);
     dbgln_if(JBIG2_DEBUG, "    default_combination_operator={}", (int)context.page.default_combination_operator);
-    dbgln_if(JBIG2_DEBUG, "    requires_auxiliary_buffers={}", page_information.requires_auxiliary_buffers());
+    dbgln_if(JBIG2_DEBUG, "    requires_auxiliary_buffers={}", context.page.requires_auxiliary_buffers);
     dbgln_if(JBIG2_DEBUG, "    direct_region_segments_override_default_combination_operator={}", context.page.direct_region_segments_override_default_combination_operator);
     dbgln_if(JBIG2_DEBUG, "    might_contain_coloured_segment={}", page_information.might_contain_coloured_segments());
 
