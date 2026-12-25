@@ -251,6 +251,10 @@ void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber i
 
 void InterruptManagement::set_interrupt_enabled(InterruptNumber interrupt_number, bool enabled)
 {
+    auto* handler = m_interrupt_handlers[interrupt_number.value()].handler;
+    if (handler->is_shared_handler())
+        return;
+
     auto interrupt_controller = get_responsible_irq_controller(interrupt_number).release_nonnull();
 
     if (enabled)
