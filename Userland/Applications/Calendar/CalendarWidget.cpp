@@ -92,6 +92,12 @@ ErrorOr<NonnullRefPtr<CalendarWidget>> CalendarWidget::create(GUI::Window* paren
     file_menu->add_action(save_action);
 
     file_menu->add_separator();
+    file_menu->add_recent_files_list([widget](auto& action) {
+        auto response = FileSystemAccessClient::Client::the().request_file_read_only_approved(widget->window(), action.text());
+        if (response.is_error())
+            return;
+        widget->load_file(response.release_value());
+    });
 
     file_menu->add_action(GUI::CommonActions::make_quit_action([widget](auto&) {
         if (!widget->request_close())
@@ -157,6 +163,7 @@ void CalendarWidget::load_file(FileSystemAccessClient::File file)
         return;
     }
 
+    GUI::Application::the()->set_most_recently_open_file(file.filename());
     window()->set_modified(false);
     update_window_title();
 }

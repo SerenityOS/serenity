@@ -48,6 +48,7 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     }
 
     Config::pledge_domain("Calendar");
+    app->set_config_domain("Calendar"_string);
     Config::monitor_domain("Calendar");
 
     TRY(Core::System::pledge("stdio recvfd sendfd rpath wpath cpath proc exec unix"));

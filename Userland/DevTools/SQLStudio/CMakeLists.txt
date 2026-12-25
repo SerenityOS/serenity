@@ -14,4 +14,4 @@ set(SOURCES
 )
 
 serenity_app(SQLStudio ICON app-sql-studio)
-target_link_libraries(SQLStudio PRIVATE LibCore LibDesktop LibFileSystem LibGfx LibGUI LibIPC LibMain LibSQL LibSyntax LibURL)
+target_link_libraries(SQLStudio PRIVATE LibConfig LibCore LibDesktop LibFileSystem LibGfx LibGUI LibIPC LibMain LibSQL LibSyntax LibURL)
