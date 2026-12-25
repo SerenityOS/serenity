@@ -2478,24 +2478,36 @@ static ErrorOr<void> decode_symbol_dictionary(JBIG2LoadingContext& context, Segm
 
     auto huffman_tables = TRY(symbol_dictionary_huffman_tables_from_flags(flags, custom_tables));
 
+    // Bit 8 Bitmap coding context used.
     bool bitmap_coding_context_used = (flags >> 8) & 1;
+
+    // "If SDHUFF is 1 and SDREFAGG is 0 then this field must contain the value 0."
     if (uses_huffman_encoding && !uses_refinement_or_aggregate_coding && bitmap_coding_context_used)
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Invalid bitmap_coding_context_used");
 
+    // Bit 9 Bitmap coding context retained.
     bool bitmap_coding_context_retained = (flags >> 9) & 1;
+
+    // "If SDHUFF is 1 and SDREFAGG is 0 then this field must contain the value 0."
     if (uses_huffman_encoding && !uses_refinement_or_aggregate_coding && bitmap_coding_context_retained)
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Invalid bitmap_coding_context_retained");
 
+    // Bits 10-11 SDTEMPLATE
     u8 template_used = (flags >> 10) & 0b11; // "SDTEMPLATE" in spec.
+
+    // "If SDHUFF is 1, this field must contain the value 0."
     if (uses_huffman_encoding && template_used != 0)
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Invalid template_used");
 
+    // Bit 12 SDRTEMPLATE
     u8 refinement_template_used = (flags >> 12) & 1; // "SDREFTEMPLATE" in spec.
 
+    // "If SDREFAGG is 0, this field must contain the value 0."
     // Quirk: 042_22.jb2 does not set SDREFAGG but it does set SDREFTEMPLATE.
     if (!uses_refinement_or_aggregate_coding && refinement_template_used != 0 && !context.allow_power_jbig2_quirks)
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Invalid refinement_template_used");
 
+    // "Bits 13-15 Reserved; must be 0."
     if (flags & 0b1110'0000'0000'0000)
         return Error::from_string_literal("JBIG2ImageDecoderPlugin: Invalid symbol dictionary flags");
 

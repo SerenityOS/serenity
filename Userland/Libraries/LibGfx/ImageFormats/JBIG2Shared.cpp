@@ -153,6 +153,10 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
     // 7.4.2.1.1 Symbol dictionary flags
     SymbolDictionaryHuffmanTables tables;
 
+    // Bit 0 SDHUFF
+    // "If this bit is 1, then the segment uses the Huffman encoding variant. If this bit is 0, then the segment uses
+    //  the arithmetic encoding variant."
+    // Intentionally no early return so that we do the correctness checks below when this isn't set.
     bool uses_huffman_encoding = (flags & 1) != 0; // "SDHUFF" in spec.
 
     u8 custom_table_index = 0;
@@ -162,7 +166,10 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
         return custom_tables[custom_table_index++];
     };
 
+    // Bit 2-3 SDHUFFDH
     u8 huffman_table_selection_for_height_differences = (flags >> 2) & 0b11; // "SDHUFFDH" in spec.
+
+    // "If SDHUFF is 0 then this field must contain the value 0."
     if (!uses_huffman_encoding && huffman_table_selection_for_height_differences != 0)
         return Error::from_string_literal("JBIG2: Invalid huffman_table_selection_for_height_differences");
 
@@ -177,7 +184,10 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
             tables.delta_height_table = TRY(custom_table());
     }
 
+    // Bits 4-5 SDHUFFDW selection
     u8 huffman_table_selection_for_width_differences = (flags >> 4) & 0b11; // "SDHUFFDW" in spec.
+
+    // "If SDHUFF is 0 then this field must contain the value 0.""
     if (!uses_huffman_encoding && huffman_table_selection_for_width_differences != 0)
         return Error::from_string_literal("JBIG2: Invalid huffman_table_selection_for_width_differences");
 
@@ -192,7 +202,10 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
             tables.delta_width_table = TRY(custom_table());
     }
 
+    // Bit 6 SDHUFFBMSIZE selection.
     bool uses_user_supplied_size_table = (flags >> 6) & 1; // "SDHUFFBMSIZE" in spec.
+
+    // "If SDHUFF is 0 then this field must contain the value 0."
     if (!uses_huffman_encoding && uses_user_supplied_size_table)
         return Error::from_string_literal("JBIG2: Invalid uses_user_supplied_size_table");
 
@@ -203,7 +216,11 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
             tables.bitmap_size_table = TRY(custom_table());
     }
 
+    // Bit 7 SDHUFFAGGINST selection.
     bool uses_user_supplied_aggregate_table = (flags >> 7) & 1; // "SDHUFFAGGINST" in spec.
+
+    // "If SDHUFF is 0 or SDREFAGG is 0 then this field must contain the value 0."
+    // FIXME: "or SDREFAGG" is missing.
     if (!uses_huffman_encoding && uses_user_supplied_aggregate_table)
         return Error::from_string_literal("JBIG2: Invalid uses_user_supplied_aggregate_table");
 
@@ -214,13 +231,19 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
             tables.number_of_symbol_instances_table = TRY(custom_table());
     }
 
+    // AD-HOC: Check that all referred tables are actually used. This is more a warning.
+    // If files in practice hit this, do this only in strict mode. (...but I think it's not even a strict spec violation.)
     if (custom_table_index != custom_tables.size())
         return Error::from_string_literal("JBIG2: Not all referred symbol dictionary custom tables used");
 
+    // 7.4.2.1.6 Symbol dictionary segment Huffman table selection
     if (uses_huffman_encoding) {
+        // "If a user-specified table is used for SDHUFFDW, then this table must be capable of coding the out-of-band value OOB."
         if (!tables.delta_width_table->has_oob_symbol())
             return Error::from_string_literal("JBIG2: Custom SDHUFFDW table must have OOB symbol");
 
+        // "If a user-specified table is used for SDHUFFDH, SDHUFFBMSIZE or SDHUFFAGGINST, then this table must not
+        //  be capable of coding the out-of-band value OOB."
         if (tables.delta_height_table->has_oob_symbol()
             || tables.bitmap_size_table->has_oob_symbol()
             || tables.number_of_symbol_instances_table->has_oob_symbol()) {
