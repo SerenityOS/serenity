@@ -44,7 +44,6 @@ public:
     virtual StringView purpose() const = 0;
     virtual StringView controller() const = 0;
 
-    virtual bool eoi() = 0;
     void increment_call_count();
 
 protected:

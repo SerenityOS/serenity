@@ -21,16 +21,6 @@ IRQHandler::IRQHandler(InterruptNumber irq)
 
 IRQHandler::~IRQHandler() = default;
 
-bool IRQHandler::eoi()
-{
-    dbgln_if(IRQ_DEBUG, "EOI IRQ {}", interrupt_number());
-    if (!m_shared_with_others) {
-        m_responsible_irq_controller->eoi(interrupt_number());
-        return true;
-    }
-    return false;
-}
-
 void IRQHandler::enable_irq()
 {
     dbgln_if(IRQ_DEBUG, "Enable IRQ {}", interrupt_number());

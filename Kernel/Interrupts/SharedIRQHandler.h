@@ -24,8 +24,6 @@ public:
     void register_handler(GenericInterruptHandler&);
     void unregister_handler(GenericInterruptHandler&);
 
-    virtual bool eoi() override;
-
     void enumerate_handlers(Function<void(GenericInterruptHandler&)>&);
 
     virtual size_t sharing_devices_count() const override

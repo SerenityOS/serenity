@@ -24,18 +24,6 @@ IRQHandler::IRQHandler(PCI::Device& device, InterruptNumber irq)
         disable_irq();
 }
 
-bool IRQHandler::eoi()
-{
-    dbgln_if(IRQ_DEBUG, "EOI IRQ {}", interrupt_number());
-    if (m_shared_with_others)
-        return false;
-    if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->eoi(interrupt_number());
-    else
-        msi_signal_eoi();
-    return true;
-}
-
 void IRQHandler::enable_irq()
 {
     dbgln_if(IRQ_DEBUG, "Enable IRQ {}", interrupt_number());

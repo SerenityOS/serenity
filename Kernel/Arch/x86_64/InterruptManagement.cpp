@@ -99,7 +99,18 @@ void InterruptManagement::handle_interrupt(u16 interrupt_vector)
 
     handler->increment_call_count();
     handler->handle_interrupt();
-    handler->eoi();
+
+    auto interrupt_controller = InterruptManagement::the().get_responsible_irq_controller(irq);
+
+    if (interrupt_controller) {
+        interrupt_controller->eoi(irq);
+    } else {
+        // APIC isn't an IRQController, so InterruptManagement doesn't have a responsible controller for APIC-local interrupts.
+        // FIXME: There is probably a better way to handle this. For now, just assume all interrupts that don't have a responsible
+        //        interrupt controller are local APIC interrupts (timer, IPI, MSIs, ...).
+        VERIFY(!m_using_pic_mode);
+        APIC::the().eoi();
+    }
 }
 
 InterruptNumber InterruptManagement::acquire_mapped_interrupt_number(InterruptNumber original_irq)

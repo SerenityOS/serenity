@@ -41,10 +41,4 @@ u32 msix_vector_control_register(u32 vector_control, bool mask)
     return (vector_control | msi_vector_control_mask);
 }
 
-void msi_signal_eoi()
-{
-    InterruptDisabler disabler;
-    APIC::the().eoi();
-}
-
 }

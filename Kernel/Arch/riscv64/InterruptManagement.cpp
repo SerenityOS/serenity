@@ -179,15 +179,18 @@ void InterruptManagement::handle_interrupt()
             auto maybe_interrupt_number = interrupt_controller->pending_interrupt();
             if (!maybe_interrupt_number.has_value())
                 break;
+            auto interrupt_number = maybe_interrupt_number.release_value();
 
-            auto* handler = m_interrupt_handlers[maybe_interrupt_number.value().value()].handler;
+            auto* handler = m_interrupt_handlers[interrupt_number.value()].handler;
 
             if (!handler)
-                PANIC("Interrupts: Unhandled interrupt: {}", maybe_interrupt_number.value());
+                PANIC("Interrupts: Unhandled interrupt: {}", interrupt_number);
 
             handler->increment_call_count();
             handler->handle_interrupt();
-            handler->eoi();
+
+            auto interrupt_controller = InterruptManagement::the().get_responsible_irq_controller(interrupt_number);
+            interrupt_controller->eoi(interrupt_number);
         }
     }
 }

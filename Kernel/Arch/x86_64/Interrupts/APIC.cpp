@@ -75,8 +75,6 @@ public:
 
     virtual bool handle_interrupt() override;
 
-    virtual bool eoi() override;
-
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "IPI Handler"sv; }
     virtual StringView controller() const override { return {}; }
@@ -105,8 +103,6 @@ public:
 
     virtual bool handle_interrupt() override;
 
-    virtual bool eoi() override;
-
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "SMP Error Handler"sv; }
     virtual StringView controller() const override { return {}; }
@@ -131,8 +127,6 @@ public:
     }
 
     virtual bool handle_interrupt() override;
-
-    virtual bool eoi() override;
 
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "APIC Spurious Interrupt Handler"sv; }
@@ -662,40 +656,15 @@ bool APICIPIInterruptHandler::handle_interrupt()
     return true;
 }
 
-bool APICIPIInterruptHandler::eoi()
-{
-    dbgln_if(APIC_SMP_DEBUG, "SMP: IPI EOI");
-    APIC::the().eoi();
-    return true;
-}
-
 bool APICErrInterruptHandler::handle_interrupt()
 {
     dbgln("APIC: SMP error on CPU #{}", Processor::current_id());
     return true;
 }
 
-bool APICErrInterruptHandler::eoi()
-{
-    APIC::the().eoi();
-    return true;
-}
-
 bool APICSpuriousInterruptHandler::handle_interrupt()
 {
     dbgln("APIC: Spurious interrupt");
-    return true;
-}
-
-bool APICSpuriousInterruptHandler::eoi()
-{
-    APIC::the().eoi();
-    return true;
-}
-
-bool HardwareTimer<GenericInterruptHandler>::eoi()
-{
-    APIC::the().eoi();
     return true;
 }
 
