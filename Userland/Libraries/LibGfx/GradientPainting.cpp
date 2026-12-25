@@ -43,7 +43,9 @@ static float color_stop_step(ColorStop const& previous_stop, ColorStop const& ne
     if (*next_stop.transition_hint <= 0)
         return 1;
     // Let C, the color weighting at that point, be equal to P^(logH(.5)).
-    auto c = AK::pow(p, AK::log<float>(0.5) / AK::log(*next_stop.transition_hint));
+    // Note: Using log2 is a bit cheaper usually, also `log2(0.5)` can be simplified to `-1`,
+    //       avoiding a log2 invoke.
+    auto c = AK::pow(p, -1.f / AK::log2(*next_stop.transition_hint));
     // The color at that point is then a linear blend between the colors of the two color stops,
     // blending (1 - C) of the first stop and C of the second stop.
     return c;
