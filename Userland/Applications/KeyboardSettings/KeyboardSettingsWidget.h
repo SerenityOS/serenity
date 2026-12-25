@@ -13,6 +13,7 @@
 #include <LibGUI/ConnectionToWindowManagerServer.h>
 #include <LibGUI/ListView.h>
 #include <LibGUI/SettingsWindow.h>
+#include <LibGUI/SpinBox.h>
 #include <LibGUI/TextEditor.h>
 
 namespace KeyboardSettings {
@@ -50,6 +51,9 @@ private:
     RefPtr<GUI::Button> m_remove_keymap_button;
     RefPtr<GUI::TextEditor> m_test_typing_area;
     RefPtr<GUI::Button> m_clear_test_typing_area_button;
+    RefPtr<GUI::CheckBox> m_key_repeat_checkbox;
+    RefPtr<GUI::SpinBox> m_key_repeat_initial_delay_spinbox;
+    RefPtr<GUI::SpinBox> m_key_repeat_delay_spinbox;
 
     Function<void()> m_activate_keymap_event;
 };
