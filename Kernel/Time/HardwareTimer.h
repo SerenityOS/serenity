@@ -118,7 +118,6 @@ public:
     virtual bool is_shared_handler() const override { return false; }
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView controller() const override { return {}; }
-    virtual bool eoi() override;
 
 protected:
     HardwareTimer(InterruptNumber irq_number, Function<void()> callback = nullptr)
