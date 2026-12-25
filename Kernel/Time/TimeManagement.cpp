@@ -107,28 +107,24 @@ Duration TimeManagement::current_time(clockid_t clock_id)
 
 void TimeManagement::set_epoch_time(UnixDateTime ts)
 {
-    // FIXME: The interrupt disabler intends to enforce atomic update of epoch time and remaining adjustment,
-    //        but that sort of assumption is known to break on SMP.
-    InterruptDisabler disabler;
-    m_epoch_time = ts;
-    m_remaining_epoch_time_adjustment = {};
+    m_time_data.write([&ts](ProtectedData& data) {
+        data.epoch_time = ts;
+        data.remaining_epoch_time_adjustment = {};
+    });
 }
 
 MonotonicTime TimeManagement::monotonic_time(TimePrecision precision)
 {
-    // This is the time when last updated by an interrupt.
-    u64 seconds;
-    u32 ticks;
+    u64 seconds {};
+    u32 ticks {};
 
-    u32 update_iteration;
-    do {
-        update_iteration = m_update1.load(AK::MemoryOrder::memory_order_acquire);
-        seconds = m_seconds_since_boot;
-        ticks = m_ticks_this_second;
+    m_time_data.read([&seconds, &ticks](ProtectedData const& time) {
+        seconds = time.seconds_since_boot;
+        ticks = time.ticks_this_second;
+    });
 
-        if (precision == TimePrecision::Precise)
-            m_time_source->update_time(seconds, ticks, true);
-    } while (update_iteration != m_update2.load(AK::MemoryOrder::memory_order_acquire));
+    if (precision == TimePrecision::Precise)
+        m_time_source->update_time(seconds, ticks, true);
 
     VERIFY(ticks < m_time_source->frequency());
     u64 ns = ((u64)ticks * 1000000000ull) / m_time_source->frequency();
@@ -139,13 +135,9 @@ MonotonicTime TimeManagement::monotonic_time(TimePrecision precision)
 UnixDateTime TimeManagement::epoch_time(TimePrecision) const
 {
     // TODO: Take into account precision
-    UnixDateTime time;
-    u32 update_iteration;
-    do {
-        update_iteration = m_update1.load(AK::MemoryOrder::memory_order_acquire);
-        time = m_epoch_time;
-    } while (update_iteration != m_update2.load(AK::MemoryOrder::memory_order_acquire));
-    return time;
+    return m_time_data.read([](auto const& data) {
+        return data.epoch_time;
+    });
 }
 
 u64 TimeManagement::uptime_ms()
@@ -167,7 +159,9 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
     VERIFY(!m_initialized);
 
     m_time_page_region = MM.allocate_kernel_region(PAGE_SIZE, "Duration page"sv, Memory::Region::Access::ReadWrite, AllocationStrategy::AllocateNow).release_value_but_fixme_should_propagate_errors();
-    m_epoch_time += boot_time().offset_to_epoch();
+    m_time_data.write([this](ProtectedData& time) {
+        time.epoch_time += boot_time().offset_to_epoch();
+    });
 
 #if ARCH(X86_64)
     probe_and_set_x86_hardware_timers();
@@ -182,6 +176,8 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
     m_system_timer->set_callback([this]() { system_timer_callback(); });
 
     dbgln("TimeManagement: System timer: {}", m_system_timer->model());
+    if (m_profile_timer)
+        dbgln("TimeManagement: Profile timer: {}", m_profile_timer->model());
     dbgln("TimeManagement: Time source: {}", m_time_source->model());
 
     for (auto& timer : m_hardware_timers) {
@@ -284,7 +280,7 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
 
     if (m_profile_timer) {
         m_profile_timer->set_callback(PerformanceManager::timer_tick);
-        MUST(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+        m_profile_timer->disable();
     }
 
     if (APIC::initialized()) {
@@ -321,15 +317,15 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_riscv64_hardware_timers()
 void TimeManagement::update_time()
 {
     // NOTE: m_seconds_since_boot and m_ticks_this_second are only ever updated from here!
-    u32 update_iteration = m_update2.fetch_add(1, AK::MemoryOrder::memory_order_acquire);
-    auto delta_ns = m_time_source->update_time(m_seconds_since_boot, m_ticks_this_second, false);
-    // TODO: Apply m_remaining_epoch_time_adjustment
-    m_epoch_time += Duration::from_nanoseconds(delta_ns);
-    m_update1.store(update_iteration + 1, AK::MemoryOrder::memory_order_release);
+    m_time_data.write([this](ProtectedData& time) {
+        auto delta_ns = m_time_source->update_time(time.seconds_since_boot, time.ticks_this_second, false);
+        // TODO: Apply m_remaining_epoch_time_adjustment
+        time.epoch_time += Duration::from_nanoseconds(delta_ns);
+    });
 
     auto& page = *reinterpret_cast<TimePage*>(m_time_page_region->vaddr().as_ptr());
-    update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
-    page.clocks[CLOCK_REALTIME_COARSE] = m_epoch_time.to_timespec();
+    u32 update_iteration = AK::atomic_fetch_add(&page.update2, 1u, AK::MemoryOrder::memory_order_acquire);
+    page.clocks[CLOCK_REALTIME_COARSE] = m_time_data.read([](ProtectedData const& time) { return time.epoch_time; }).to_timespec();
     page.clocks[CLOCK_MONOTONIC_COARSE] = monotonic_time(TimePrecision::Coarse).time_since_start({}).to_timespec();
     AK::atomic_store(&page.update1, update_iteration + 1u, AK::MemoryOrder::memory_order_release);
 }
@@ -364,7 +360,7 @@ ErrorOr<void> TimeManagement::disable_profile_timer()
         return ENOTSUP;
 
     if (m_profile_enable_count.fetch_sub(1) == 1)
-        TRY(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
+        m_profile_timer->disable();
 
     return {};
 }
