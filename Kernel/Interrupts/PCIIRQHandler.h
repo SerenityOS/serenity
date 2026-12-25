@@ -30,13 +30,11 @@ public:
 
     virtual size_t sharing_devices_count() const override { return 0; }
     virtual bool is_shared_handler() const override { return false; }
-    void set_shared_with_others(bool status) { m_shared_with_others = status; }
 
 protected:
     IRQHandler(PCI::Device& device, InterruptNumber irq);
 
 private:
-    bool m_shared_with_others { false };
     bool m_enabled { false };
     LockRefPtr<IRQController> m_responsible_irq_controller { nullptr };
     PCI::Device& device;
