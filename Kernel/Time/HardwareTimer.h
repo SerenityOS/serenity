@@ -114,8 +114,6 @@ public:
         return previous_callback;
     }
 
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView controller() const override { return {}; }
 
