@@ -6,6 +6,8 @@ When contributing to SerenityOS, make sure that the changes you wish to make are
 
 Everyone is welcome to work on the project, and while we have lots of fun, it's a serious kind of fun. :^)
 
+Do not use AI tools, in particular agentic tools. See [AI\_POLICY.md](AI_POLICY.md).
+
 ## Communication
 
 Join our Discord server: [SerenityOS Discord](https://serenityos.org/discord)
