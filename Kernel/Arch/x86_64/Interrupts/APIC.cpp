@@ -78,11 +78,6 @@ public:
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "IPI Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
-
-private:
 };
 
 class APICErrInterruptHandler final : public GenericInterruptHandler {
@@ -106,11 +101,6 @@ public:
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "SMP Error Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
-
-private:
 };
 
 class APICSpuriousInterruptHandler final : public GenericInterruptHandler {
@@ -131,9 +121,6 @@ public:
     virtual HandlerType type() const override { return HandlerType::IRQHandler; }
     virtual StringView purpose() const override { return "APIC Spurious Interrupt Handler"sv; }
     virtual StringView controller() const override { return {}; }
-
-    virtual size_t sharing_devices_count() const override { return 0; }
-    virtual bool is_shared_handler() const override { return false; }
 };
 
 bool APIC::initialized()
