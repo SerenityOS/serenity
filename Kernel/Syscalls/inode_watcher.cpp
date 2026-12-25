@@ -24,7 +24,7 @@ ErrorOr<FlatPtr> Process::sys$create_inode_watcher(u32 flags)
 
     description->set_readable(true);
     if (flags & static_cast<unsigned>(InodeWatcherFlags::Nonblock))
-        description->set_blocking(false);
+        description->set_nonblocking(true);
 
     return m_fds.with_exclusive([&](auto& fds) -> ErrorOr<FlatPtr> {
         auto fd_allocation = TRY(fds.allocate());

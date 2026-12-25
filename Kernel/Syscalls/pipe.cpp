@@ -28,8 +28,8 @@ ErrorOr<FlatPtr> Process::sys$pipe(Userspace<int*> pipefd, int flags)
     reader_description->set_readable(true);
     writer_description->set_writable(true);
     if (flags & O_NONBLOCK) {
-        reader_description->set_blocking(false);
-        writer_description->set_blocking(false);
+        reader_description->set_nonblocking(true);
+        writer_description->set_nonblocking(true);
     }
 
     TRY(m_fds.with_exclusive([&](auto& fds) -> ErrorOr<void> {

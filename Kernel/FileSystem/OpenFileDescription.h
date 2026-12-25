@@ -103,6 +103,9 @@ public:
 
     bool is_blocking() const;
     void set_blocking(bool b);
+    // Like set_blocking(), but also updates O_NONBLOCK in the file status flags, so that
+    // fcntl(F_GETFL) reports it (and a later F_SETFL that passes those flags back keeps it).
+    void set_nonblocking(bool);
 
     bool should_append() const;
 
