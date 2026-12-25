@@ -90,7 +90,7 @@ void SharedIRQHandler::enable_interrupt_vector()
     if (m_enabled)
         return;
     m_enabled = true;
-    m_responsible_irq_controller->enable(interrupt_number());
+    InterruptManagement::the().set_interrupt_enabled(interrupt_number(), true);
 }
 
 void SharedIRQHandler::disable_interrupt_vector()
@@ -98,7 +98,7 @@ void SharedIRQHandler::disable_interrupt_vector()
     if (!m_enabled)
         return;
     m_enabled = false;
-    m_responsible_irq_controller->disable(interrupt_number());
+    InterruptManagement::the().set_interrupt_enabled(interrupt_number(), false);
 }
 
 }

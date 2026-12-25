@@ -315,4 +315,14 @@ void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber i
     VERIFY_NOT_REACHED();
 }
 
+void InterruptManagement::set_interrupt_enabled(InterruptNumber interrupt_number, bool enabled)
+{
+    auto interrupt_controller = get_responsible_irq_controller(interrupt_number);
+
+    if (enabled)
+        interrupt_controller->enable(interrupt_number);
+    else
+        interrupt_controller->disable(interrupt_number);
+}
+
 }

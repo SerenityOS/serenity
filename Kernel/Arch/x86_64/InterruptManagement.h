@@ -63,6 +63,8 @@ public:
     void register_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
     void unregister_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
 
+    void set_interrupt_enabled(InterruptNumber, bool);
+
     void handle_interrupt(u16 interrupt_vector);
 
 private:

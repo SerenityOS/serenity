@@ -44,8 +44,8 @@ void IRQHandler::enable_irq()
     m_enabled = true;
     if (m_shared_with_others)
         return;
-    if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->enable(interrupt_number());
+    if (device.get_interrupt_type() == PCI::InterruptType::PIN)
+        InterruptManagement::the().set_interrupt_enabled(interrupt_number(), true);
     else
         device.enable_interrupt(interrupt_number());
 }
@@ -57,8 +57,8 @@ void IRQHandler::disable_irq()
 
     if (m_shared_with_others)
         return;
-    if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->disable(interrupt_number());
+    if (device.get_interrupt_type() == PCI::InterruptType::PIN)
+        InterruptManagement::the().set_interrupt_enabled(interrupt_number(), false);
     else
         device.disable_interrupt(interrupt_number());
 }
