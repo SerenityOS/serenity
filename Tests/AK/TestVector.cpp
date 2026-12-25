@@ -12,6 +12,18 @@
 #include <AK/String.h>
 #include <AK/Vector.h>
 
+TEST_CASE(unchecked_append_bounds_check_does_not_overflow)
+{
+    Vector<u8> vector;
+    MUST(vector.try_append(1));
+    u8 values[2] = { 1, 2 };
+
+    EXPECT_CRASH("unchecked_append with wrapped size", [&] {
+        vector.unchecked_append(values, SIZE_MAX);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+}
+
 TEST_CASE(construct)
 {
     EXPECT(Vector<int>().is_empty());

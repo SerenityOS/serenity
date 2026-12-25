@@ -10,6 +10,22 @@
 #include <AK/Span.h>
 #include <string.h>
 
+TEST_CASE(bounds_checks_do_not_overflow)
+{
+    int values[4] = { 1, 2, 3, 4 };
+    Span<int> span { values, 4 };
+
+    EXPECT_CRASH("slice with wrapped end", [&] {
+        (void)span.slice(SIZE_MAX, 1);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+    EXPECT_CRASH("overwrite with wrapped end", [&] {
+        int value = 0;
+        span.overwrite(SIZE_MAX, &value, 1);
+        return Test::Crash::Failure::DidNotCrash;
+    });
+}
+
 TEST_CASE(constexpr_default_constructor_is_empty)
 {
     constexpr Span<int> span;

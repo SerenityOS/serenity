@@ -174,7 +174,7 @@ public:
     [[nodiscard]] ErrorOr<ByteBuffer> slice(size_t offset, size_t size) const
     {
         // I cannot hand you a slice I don't have
-        VERIFY(offset + size <= this->size());
+        VERIFY(offset <= this->size() && size <= this->size() - offset);
 
         return copy(offset_pointer(offset), size);
     }
@@ -299,7 +299,7 @@ public:
     void overwrite(size_t offset, void const* data, size_t data_size)
     {
         // make sure we're not told to write past the end
-        VERIFY(offset + data_size <= size());
+        VERIFY(offset <= size() && data_size <= size() - offset);
         __builtin_memmove(this->data() + offset, data, data_size);
     }
 
