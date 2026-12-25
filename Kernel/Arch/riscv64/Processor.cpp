@@ -28,6 +28,7 @@ static void store_vector_state(FPUState& fpu_state)
     fpu_state.vl = RISCV64::CSR::read<RISCV64::CSR::Address::VL>();
     fpu_state.vtype = RISCV64::CSR::read<RISCV64::CSR::Address::VTYPE>();
 
+    auto* v = fpu_state.v;
     asm volatile(R"(
     .option push
     .option arch, +v
@@ -52,12 +53,13 @@ static void store_vector_state(FPUState& fpu_state)
         vs8r.v v24, (%0)
 
     .option pop
-    )" ::"r"(fpu_state.v)
-        : "t0", "memory");
+    )" : "+r"(v)
+        :: "t0", "memory");
 }
 
 static void load_vector_state(FPUState const& fpu_state)
 {
+    auto const* v = fpu_state.v;
     asm volatile(R"(
     .option push
     .option arch, +v
@@ -82,8 +84,8 @@ static void load_vector_state(FPUState const& fpu_state)
         vl8r.v v24, (%0)
 
     .option pop
-    )" ::"r"(fpu_state.v)
-        : "t0", "memory");
+    )" : "+r"(v)
+        :: "t0", "memory");
 
     RISCV64::CSR::write<RISCV64::CSR::Address::VSTART_>(fpu_state.vstart);
     RISCV64::CSR::write<RISCV64::CSR::Address::VCSR>(fpu_state.vcsr);
