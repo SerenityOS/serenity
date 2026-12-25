@@ -1552,14 +1552,14 @@ struct DAIF {
     static inline void clear_I()
     {
         asm volatile("msr daifclr, #2" ::
-                :);
+                : "memory");
     }
 
     // Setting the I bit, causes interrupts to be disabled.
     static inline void set_I()
     {
         asm volatile("msr daifset, #2" ::
-                :);
+                : "memory");
     }
 };
 static_assert(sizeof(DAIF) == 8);
