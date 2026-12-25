@@ -29,7 +29,6 @@ void IRQHandler::enable_irq()
     dbgln_if(IRQ_DEBUG, "Enable IRQ {}", interrupt_number());
     if (!is_registered())
         register_interrupt_handler();
-    m_enabled = true;
     if (device.get_interrupt_type() == PCI::InterruptType::PIN)
         InterruptManagement::the().set_interrupt_enabled(interrupt_number(), true);
     else
@@ -39,7 +38,6 @@ void IRQHandler::enable_irq()
 void IRQHandler::disable_irq()
 {
     dbgln_if(IRQ_DEBUG, "Disable IRQ {}", interrupt_number());
-    m_enabled = false;
 
     if (device.get_interrupt_type() == PCI::InterruptType::PIN)
         InterruptManagement::the().set_interrupt_enabled(interrupt_number(), false);

@@ -35,7 +35,6 @@ protected:
     IRQHandler(PCI::Device& device, InterruptNumber irq);
 
 private:
-    bool m_enabled { false };
     LockRefPtr<IRQController> m_responsible_irq_controller { nullptr };
     PCI::Device& device;
 };
