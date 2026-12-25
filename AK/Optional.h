@@ -629,6 +629,9 @@ private:
     RemoveReference<T>* m_pointer { nullptr };
 };
 
+template<typename T>
+Optional(T) -> Optional<T>;
+
 }
 
 #if USING_AK_GLOBALLY

@@ -9,6 +9,7 @@
 #include <AK/Math/Rounding.h>
 #include <AK/Math/Sqrt.h>
 #include <AK/Math/Trigonometry.h>
+#include <AK/Optional.h>
 #include <LibGfx/Gradients.h>
 #include <LibGfx/PaintStyle.h>
 #include <LibGfx/Painter.h>
@@ -73,8 +74,6 @@ public:
         // Note: color_count will be < gradient_length for repeating gradients.
         auto color_count = round_to<int>(repeat_length.value_or(1.0f) * necessary_length);
         m_gradient_line_colors.resize(color_count);
-        if (necessary_length == 0)
-            return;
 
         for (int loc = 0; loc < color_count; loc++) {
             auto relative_loc = float(loc + m_start_offset) / necessary_length;
@@ -223,13 +222,13 @@ static auto create_linear_gradient(IntRect const& physical_rect, ReadonlySpan<Co
     // Rotate gradient line to be horizontal
     auto rotated_start_point_x = start_point.x() * cos_angle - start_point.y() * -sin_angle;
 
-    GradientLine gradient_line(gradient_length, color_stops, repeat_length);
-    return Gradient {
-        move(gradient_line),
-        [=](int x, int y) {
-            return (x * cos_angle - (physical_rect.height() - y) * -sin_angle) - rotated_start_point_x;
-        }
-    };
+    return (gradient_length >= 1)
+        ? Optional(Gradient {
+              GradientLine { (int)gradient_length, color_stops, repeat_length },
+              [=](int x, int y) {
+                  return (x * cos_angle - (physical_rect.height() - y) * -sin_angle) - rotated_start_point_x;
+              } })
+        : OptionalNone {};
 }
 
 static auto create_conic_gradient(ReadonlySpan<ColorStop> color_stops, FloatPoint center_point, float start_angle, Optional<float> repeat_length, UsePremultipliedAlpha use_premultiplied_alpha = UsePremultipliedAlpha::Yes)
@@ -292,7 +291,8 @@ void Painter::fill_rect_with_linear_gradient(IntRect const& rect, ReadonlySpan<C
     if (a_rect.intersected(clip_rect() * scale()).is_empty())
         return;
     auto linear_gradient = create_linear_gradient(a_rect, color_stops, angle, repeat_length);
-    linear_gradient.paint(*this, a_rect);
+    if (linear_gradient.has_value())
+        linear_gradient->paint(*this, a_rect);
 }
 
 static FloatPoint pixel_center(IntPoint point)
@@ -327,7 +327,8 @@ void LinearGradientPaintStyle::paint(IntRect physical_bounding_box, PaintFunctio
 {
     VERIFY(color_stops().size() > 2);
     auto linear_gradient = create_linear_gradient(physical_bounding_box, color_stops(), m_angle, repeat_length());
-    paint(linear_gradient.sample_function());
+    if (linear_gradient.has_value())
+        paint(linear_gradient->sample_function());
 }
 
 void ConicGradientPaintStyle::paint(IntRect physical_bounding_box, PaintFunction paint) const
@@ -593,5 +594,4 @@ void SVGRadialGradientPaintStyle::paint(IntRect physical_bounding_box, PaintFunc
         return sampler(point);
     });
 }
-
 }
