@@ -35,7 +35,6 @@ protected:
     explicit IRQHandler(InterruptNumber irq);
 
 private:
-    bool m_enabled { false };
     NonnullLockRefPtr<IRQController> m_responsible_irq_controller;
 };
 
