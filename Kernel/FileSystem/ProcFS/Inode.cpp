@@ -214,10 +214,8 @@ ErrorOr<void> ProcFSInode::attach(OpenFileDescription& description)
 
 void ProcFSInode::did_seek(OpenFileDescription& description, off_t offset)
 {
-    if (m_type == Type::SelfProcessLink) {
+    if (m_type != Type::ProcessProperty)
         return;
-    }
-    VERIFY(m_type == Type::ProcessProperty);
     if (offset != 0)
         return;
     (void)refresh_process_property_data(description);
