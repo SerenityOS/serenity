@@ -18,7 +18,7 @@ IRQHandler::IRQHandler(PCI::Device& device, InterruptNumber irq)
     auto type = device.get_interrupt_type();
 
     if (type == PCI::InterruptType::PIN)
-        m_responsible_irq_controller = InterruptManagement::the().get_responsible_irq_controller(irq);
+        m_responsible_irq_controller = InterruptManagement::the().get_responsible_irq_controller(irq).release_nonnull();
 
     if (is_registered())
         disable_irq();

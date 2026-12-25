@@ -13,7 +13,7 @@ namespace Kernel {
 
 IRQHandler::IRQHandler(InterruptNumber irq)
     : GenericInterruptHandler(irq)
-    , m_responsible_irq_controller(InterruptManagement::the().get_responsible_irq_controller(irq))
+    , m_responsible_irq_controller(InterruptManagement::the().get_responsible_irq_controller(irq).release_nonnull())
 {
     if (is_registered())
         disable_irq();
@@ -53,7 +53,7 @@ void IRQHandler::change_irq_number(InterruptNumber irq)
 {
     InterruptDisabler disabler;
     change_interrupt_number(irq);
-    m_responsible_irq_controller = InterruptManagement::the().get_responsible_irq_controller(irq);
+    m_responsible_irq_controller = InterruptManagement::the().get_responsible_irq_controller(irq).release_nonnull();
 }
 
 }

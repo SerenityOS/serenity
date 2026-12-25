@@ -51,7 +51,7 @@ void SharedIRQHandler::enumerate_handlers(Function<void(GenericInterruptHandler&
 
 SharedIRQHandler::SharedIRQHandler(InterruptNumber irq)
     : GenericInterruptHandler(irq)
-    , m_responsible_irq_controller(InterruptManagement::the().get_responsible_irq_controller(irq))
+    , m_responsible_irq_controller(InterruptManagement::the().get_responsible_irq_controller(irq).release_nonnull())
 {
     dbgln_if(INTERRUPT_DEBUG, "Shared Interrupt Handler registered @ {}", interrupt_number());
 }

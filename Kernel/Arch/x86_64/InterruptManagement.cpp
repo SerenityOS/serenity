@@ -113,7 +113,7 @@ InterruptNumber InterruptManagement::get_mapped_interrupt_vector(InterruptNumber
     return original_irq;
 }
 
-NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_controller(InterruptNumber interrupt_vector)
+LockRefPtr<IRQController> InterruptManagement::get_responsible_irq_controller(InterruptNumber interrupt_vector)
 {
     if (m_interrupt_controllers.size() == 1 && m_interrupt_controllers[0]->type() == IRQControllerType::i8259) {
         return m_interrupt_controllers[0];
@@ -130,7 +130,7 @@ NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_contro
             return irq_controller;
     }
 
-    VERIFY_NOT_REACHED();
+    return nullptr;
 }
 
 UNMAP_AFTER_INIT InterruptManagement::InterruptManagement()
@@ -317,7 +317,7 @@ void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber i
 
 void InterruptManagement::set_interrupt_enabled(InterruptNumber interrupt_number, bool enabled)
 {
-    auto interrupt_controller = get_responsible_irq_controller(interrupt_number);
+    auto interrupt_controller = get_responsible_irq_controller(interrupt_number).release_nonnull();
 
     if (enabled)
         interrupt_controller->enable(interrupt_number);

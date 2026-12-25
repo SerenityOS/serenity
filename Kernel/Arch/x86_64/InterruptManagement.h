@@ -49,7 +49,7 @@ public:
     void switch_to_pic_mode();
     void switch_to_ioapic_mode();
 
-    NonnullLockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber interrupt_vector);
+    LockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber interrupt_vector);
 
     Vector<ISAInterruptOverrideMetadata> const& isa_overrides() const { return m_isa_interrupt_overrides; }
 

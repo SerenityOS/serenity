@@ -25,7 +25,7 @@ public:
     static InterruptNumber acquire_mapped_interrupt_number(InterruptNumber original_irq);
 
     Vector<NonnullLockRefPtr<IRQController>> const& controllers();
-    NonnullLockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber interrupt_vector);
+    LockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber interrupt_vector);
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
