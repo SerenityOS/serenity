@@ -45,7 +45,7 @@ void IRQHandler::enable_irq()
     if (m_shared_with_others)
         return;
     if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->enable(*this);
+        m_responsible_irq_controller->enable(interrupt_number());
     else
         device.enable_interrupt(interrupt_number());
 }
@@ -58,7 +58,7 @@ void IRQHandler::disable_irq()
     if (m_shared_with_others)
         return;
     if (!m_responsible_irq_controller.is_null())
-        m_responsible_irq_controller->disable(*this);
+        m_responsible_irq_controller->disable(interrupt_number());
     else
         device.disable_interrupt(interrupt_number());
 }

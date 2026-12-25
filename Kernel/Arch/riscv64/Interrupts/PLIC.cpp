@@ -37,16 +37,14 @@ UNMAP_AFTER_INIT void PLIC::initialize()
     RISCV64::CSR::set_bits<RISCV64::CSR::Address::SIE>(RISCV64::CSR::SIE::SupervisorExternalInterrupt);
 }
 
-void PLIC::enable(GenericInterruptHandler const& handler)
+void PLIC::enable(InterruptNumber interrupt_number)
 {
-    auto interrupt_number = handler.interrupt_number();
     VERIFY(interrupt_number > 0); // Interrupt number 0 is reserved to mean no-interrupt
     m_registers->interrupt_enable_bitmap[m_boot_hart_supervisor_mode_context_id][interrupt_number.value() >> 5] |= 1u << (interrupt_number.value() & 0x1F);
 }
 
-void PLIC::disable(GenericInterruptHandler const& handler)
+void PLIC::disable(InterruptNumber interrupt_number)
 {
-    auto interrupt_number = handler.interrupt_number();
     VERIFY(interrupt_number > 0); // Interrupt number 0 is reserved to mean no-interrupt
     m_registers->interrupt_enable_bitmap[m_boot_hart_supervisor_mode_context_id][interrupt_number.value() >> 5] &= ~(1u << (interrupt_number.value() & 0x1F));
 }

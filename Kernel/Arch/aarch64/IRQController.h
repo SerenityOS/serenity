@@ -12,14 +12,12 @@
 
 namespace Kernel {
 
-class GenericInterruptHandler;
-
 class IRQController : public AtomicRefCounted<IRQController> {
 public:
     virtual ~IRQController() = default;
 
-    virtual void enable(GenericInterruptHandler const&) = 0;
-    virtual void disable(GenericInterruptHandler const&) = 0;
+    virtual void enable(InterruptNumber) = 0;
+    virtual void disable(InterruptNumber) = 0;
 
     virtual void eoi(InterruptNumber) = 0;
 

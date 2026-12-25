@@ -45,25 +45,24 @@ bool PIC::is_enabled() const
     return !is_all_masked(m_cached_irq_mask) && !is_hard_disabled();
 }
 
-void PIC::disable(GenericInterruptHandler const& handler)
+void PIC::disable(InterruptNumber interrupt_number)
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    VERIFY(handler.interrupt_number() >= gsi_base() && handler.interrupt_number() < interrupt_vectors_count());
-    auto irq = handler.interrupt_number();
-    if (m_cached_irq_mask & (1 << irq.value()))
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < interrupt_vectors_count());
+    if (m_cached_irq_mask & (1 << interrupt_number.value()))
         return;
     u8 imr;
-    if (irq.value() & 8) {
+    if (interrupt_number.value() & 8) {
         imr = IO::in8(PIC1_CMD);
-        imr |= 1 << (irq.value() & 7);
+        imr |= 1 << (interrupt_number.value() & 7);
         IO::out8(PIC1_CMD, imr);
     } else {
         imr = IO::in8(PIC0_CMD);
-        imr |= 1 << irq.value();
+        imr |= 1 << interrupt_number.value();
         IO::out8(PIC0_CMD, imr);
     }
-    m_cached_irq_mask |= 1 << irq.value();
+    m_cached_irq_mask |= 1 << interrupt_number.value();
 }
 
 UNMAP_AFTER_INIT PIC::PIC()
@@ -90,12 +89,12 @@ bool PIC::is_vector_enabled(InterruptNumber irq) const
     return m_cached_irq_mask & (1 << irq.value());
 }
 
-void PIC::enable(GenericInterruptHandler const& handler)
+void PIC::enable(InterruptNumber interrupt_number)
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    VERIFY(handler.interrupt_number() >= gsi_base() && handler.interrupt_number() < interrupt_vectors_count());
-    enable_vector(handler.interrupt_number());
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < interrupt_vectors_count());
+    enable_vector(interrupt_number);
 }
 
 void PIC::enable_vector(InterruptNumber irq)

@@ -189,31 +189,29 @@ Optional<int> IOAPIC::find_redirection_entry_by_vector(InterruptNumber vector) c
     return {};
 }
 
-void IOAPIC::disable(GenericInterruptHandler const& handler)
+void IOAPIC::disable(InterruptNumber interrupt_number)
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    InterruptNumber interrupt_vector = handler.interrupt_number();
-    VERIFY(interrupt_vector >= gsi_base() && interrupt_vector < gsi_base() + interrupt_vectors_count());
-    auto found_index = find_redirection_entry_by_vector(interrupt_vector);
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < gsi_base() + interrupt_vectors_count());
+    auto found_index = find_redirection_entry_by_vector(interrupt_number);
     if (!found_index.has_value()) {
-        map_interrupt_redirection(interrupt_vector);
-        found_index = find_redirection_entry_by_vector(interrupt_vector);
+        map_interrupt_redirection(interrupt_number);
+        found_index = find_redirection_entry_by_vector(interrupt_number);
     }
     VERIFY(found_index.has_value());
     mask_redirection_entry(found_index.value());
 }
 
-void IOAPIC::enable(GenericInterruptHandler const& handler)
+void IOAPIC::enable(InterruptNumber interrupt_number)
 {
     InterruptDisabler disabler;
     VERIFY(!is_hard_disabled());
-    InterruptNumber interrupt_vector = handler.interrupt_number();
-    VERIFY(interrupt_vector >= gsi_base() && interrupt_vector < gsi_base() + interrupt_vectors_count());
-    auto found_index = find_redirection_entry_by_vector(interrupt_vector);
+    VERIFY(interrupt_number >= gsi_base() && interrupt_number < gsi_base() + interrupt_vectors_count());
+    auto found_index = find_redirection_entry_by_vector(interrupt_number);
     if (!found_index.has_value()) {
-        map_interrupt_redirection(interrupt_vector);
-        found_index = find_redirection_entry_by_vector(interrupt_vector);
+        map_interrupt_redirection(interrupt_number);
+        found_index = find_redirection_entry_by_vector(interrupt_number);
     }
     VERIFY(found_index.has_value());
     unmask_redirection_entry(found_index.value());

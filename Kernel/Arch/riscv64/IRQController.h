@@ -10,7 +10,7 @@
 #include <AK/StringView.h>
 #include <AK/Types.h>
 
-#include <Kernel/Interrupts/GenericInterruptHandler.h>
+#include <Kernel/Interrupts/Interrupts.h>
 
 #include <AK/Platform.h>
 VALIDATE_IS_RISCV64()
@@ -21,8 +21,8 @@ class IRQController : public AtomicRefCounted<IRQController> {
 public:
     virtual ~IRQController() = default;
 
-    virtual void enable(GenericInterruptHandler const&) = 0;
-    virtual void disable(GenericInterruptHandler const&) = 0;
+    virtual void enable(InterruptNumber) = 0;
+    virtual void disable(InterruptNumber) = 0;
 
     virtual void eoi(InterruptNumber) = 0;
 

@@ -108,11 +108,9 @@ UNMAP_AFTER_INIT ErrorOr<NonnullLockRefPtr<GICv3>> GICv3::try_to_initialize(Phys
     return gic;
 }
 
-void GICv3::enable(GenericInterruptHandler const& handler)
+void GICv3::enable(InterruptNumber interrupt_number)
 {
     // FIXME: Set the trigger mode in DistributorRegisters::interrupt_configuration (GICD_ICFGRn) to level-triggered or edge-triggered.
-
-    auto interrupt_number = handler.interrupt_number();
 
     if (interrupt_number < SHARED_PERIPHERAL_INTERRUPT_RANGE_START)
         m_redistributor_registers[m_boot_cpu_redistributor_index]->sgis_and_ppis.interrupt_set_enable[interrupt_number.value() / 32] = 1 << (interrupt_number.value() % 32);
@@ -120,10 +118,8 @@ void GICv3::enable(GenericInterruptHandler const& handler)
         m_distributor_registers->interrupt_set_enable[interrupt_number.value() / 32] = 1 << (interrupt_number.value() % 32);
 }
 
-void GICv3::disable(GenericInterruptHandler const& handler)
+void GICv3::disable(InterruptNumber interrupt_number)
 {
-    auto interrupt_number = handler.interrupt_number();
-
     if (interrupt_number < SHARED_PERIPHERAL_INTERRUPT_RANGE_START)
         m_redistributor_registers[m_boot_cpu_redistributor_index]->sgis_and_ppis.interrupt_clear_enable[interrupt_number.value() / 32] = 1 << (interrupt_number.value() % 32);
     else

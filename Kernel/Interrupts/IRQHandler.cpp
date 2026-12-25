@@ -38,7 +38,7 @@ void IRQHandler::enable_irq()
         register_interrupt_handler();
     m_enabled = true;
     if (!m_shared_with_others)
-        m_responsible_irq_controller->enable(*this);
+        m_responsible_irq_controller->enable(interrupt_number());
 }
 
 void IRQHandler::disable_irq()
@@ -46,7 +46,7 @@ void IRQHandler::disable_irq()
     dbgln_if(IRQ_DEBUG, "Disable IRQ {}", interrupt_number());
     m_enabled = false;
     if (!m_shared_with_others)
-        m_responsible_irq_controller->disable(*this);
+        m_responsible_irq_controller->disable(interrupt_number());
 }
 
 void IRQHandler::change_irq_number(InterruptNumber irq)

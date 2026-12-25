@@ -40,8 +40,8 @@ private:
 class IOAPIC final : public IRQController {
 public:
     IOAPIC(PhysicalAddress, u32 gsi_base);
-    virtual void enable(GenericInterruptHandler const&) override;
-    virtual void disable(GenericInterruptHandler const&) override;
+    virtual void enable(InterruptNumber) override;
+    virtual void disable(InterruptNumber) override;
     virtual void hard_disable() override;
     virtual void eoi(InterruptNumber) const override;
     virtual bool is_vector_enabled(InterruptNumber number) const override;

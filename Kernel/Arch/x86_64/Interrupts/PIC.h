@@ -18,8 +18,8 @@ static constexpr size_t pic_disabled_vector_end = 0x2f;
 class PIC final : public IRQController {
 public:
     PIC();
-    virtual void enable(GenericInterruptHandler const&) override;
-    virtual void disable(GenericInterruptHandler const&) override;
+    virtual void enable(InterruptNumber) override;
+    virtual void disable(InterruptNumber) override;
     virtual void hard_disable() override;
     virtual void eoi(InterruptNumber) const override;
     virtual bool is_vector_enabled(InterruptNumber number) const override;

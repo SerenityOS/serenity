@@ -36,9 +36,8 @@ InterruptController::InterruptController(Memory::TypedMapping<InterruptControlle
 {
 }
 
-void InterruptController::enable(GenericInterruptHandler const& handler)
+void InterruptController::enable(InterruptNumber interrupt_number)
 {
-    InterruptNumber interrupt_number = handler.interrupt_number();
     VERIFY(interrupt_number < 64);
 
     if (interrupt_number < 32)
@@ -47,9 +46,8 @@ void InterruptController::enable(GenericInterruptHandler const& handler)
         m_registers->enable_irqs_2 = 1 << (interrupt_number.value() - 32);
 }
 
-void InterruptController::disable(GenericInterruptHandler const& handler)
+void InterruptController::disable(InterruptNumber interrupt_number)
 {
-    InterruptNumber interrupt_number = handler.interrupt_number();
     VERIFY(interrupt_number < 64);
 
     if (interrupt_number < 32)

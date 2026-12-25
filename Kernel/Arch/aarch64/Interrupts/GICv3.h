@@ -29,8 +29,8 @@ public:
 
     static ErrorOr<NonnullLockRefPtr<GICv3>> try_to_initialize(DeviceTree::Device::Resource distributor_registers_resource, ReadonlySpan<DeviceTree::Device::Resource> redistributor_region_resources, Optional<size_t> redistributor_stride);
 
-    virtual void enable(GenericInterruptHandler const&) override;
-    virtual void disable(GenericInterruptHandler const&) override;
+    virtual void enable(InterruptNumber) override;
+    virtual void disable(InterruptNumber) override;
 
     virtual void eoi(InterruptNumber) override;
 

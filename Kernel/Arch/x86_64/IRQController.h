@@ -8,12 +8,9 @@
 
 #include <AK/AtomicRefCounted.h>
 #include <AK/Types.h>
-#include <Kernel/Interrupts/GenericInterruptHandler.h>
 #include <Kernel/Interrupts/Interrupts.h>
 
 namespace Kernel {
-
-class GenericInterruptHandler;
 
 enum class IRQControllerType {
     i8259 = 1,   /* Intel 8259 Dual PIC */
@@ -24,8 +21,8 @@ class IRQController : public AtomicRefCounted<IRQController> {
 public:
     virtual ~IRQController() = default;
 
-    virtual void enable(GenericInterruptHandler const&) = 0;
-    virtual void disable(GenericInterruptHandler const&) = 0;
+    virtual void enable(InterruptNumber) = 0;
+    virtual void disable(InterruptNumber) = 0;
     virtual void hard_disable() { m_hard_disabled = true; }
     virtual bool is_vector_enabled(InterruptNumber) const = 0;
     virtual bool is_enabled() const = 0;
