@@ -26,10 +26,10 @@ public:
     InterruptController(Memory::TypedMapping<InterruptControllerRegisters volatile>);
 
 private:
-    virtual void enable(GenericInterruptHandler const&) override;
-    virtual void disable(GenericInterruptHandler const&) override;
+    virtual void enable(InterruptNumber) override;
+    virtual void disable(InterruptNumber) override;
 
-    virtual void eoi(GenericInterruptHandler const&) override;
+    virtual void eoi(InterruptNumber) override;
 
     virtual Optional<InterruptNumber> pending_interrupt() const override;
 

@@ -11,7 +11,6 @@
 #include <Kernel/Arch/aarch64/Interrupts/GICv2.h>
 #include <Kernel/Arch/aarch64/Interrupts/GICv3.h>
 #include <Kernel/Firmware/ACPI/Parser.h>
-#include <Kernel/Interrupts/SharedIRQHandler.h>
 #include <Kernel/Library/Panic.h>
 
 namespace Kernel {
@@ -198,16 +197,22 @@ Vector<NonnullLockRefPtr<IRQController>> const& InterruptManagement::controllers
     return *s_interrupt_controllers;
 }
 
-NonnullLockRefPtr<IRQController> InterruptManagement::get_responsible_irq_controller(InterruptNumber)
+LockRefPtr<IRQController> InterruptManagement::get_responsible_irq_controller(InterruptNumber)
 {
     // TODO: Support more interrupt controllers
     VERIFY(s_interrupt_controllers->size() == 1);
     return (*s_interrupt_controllers)[0];
 }
 
-void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>)
+void InterruptManagement::enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)> callback)
 {
-    TODO_AARCH64();
+    for (auto& handler : m_interrupt_handlers) {
+        handler.handlers.with([&callback](auto& handlers) {
+            for (auto& handler : handlers.list) {
+                callback(handler);
+            }
+        });
+    }
 }
 
 void InterruptManagement::handle_interrupt()
@@ -218,67 +223,78 @@ void InterruptManagement::handle_interrupt()
             auto maybe_irq = interrupt_controller->pending_interrupt();
             if (!maybe_irq.has_value())
                 break;
+            auto irq = maybe_irq.release_value();
 
-            auto* handler = m_interrupt_handlers[maybe_irq.value().value()];
+            m_interrupt_handlers[irq.value()].handlers.with([irq](auto& handlers) {
+                if (handlers.list.is_empty())
+                    PANIC("Interrupts: Unhandled interrupt: {}", irq);
 
-            if (!handler)
-                PANIC("Interrupts: Unhandled interrupt: {}", maybe_irq.value());
+                for (auto& handler : handlers.list) {
+                    if (handler.handle_interrupt()) {
+                        handler.increment_call_count();
+                    }
+                }
+            });
 
-            handler->increment_call_count();
-            handler->handle_interrupt();
-            handler->eoi();
+            auto interrupt_controller = InterruptManagement::the().get_responsible_irq_controller(irq);
+            interrupt_controller->eoi(irq);
         }
     }
 }
 
 void InterruptManagement::set_interrupt_reserved(InterruptNumber interrupt_number, bool reserved)
 {
-    m_interrupt_handler_reserved[interrupt_number.value()] = reserved;
+    m_interrupt_handlers[interrupt_number.value()].reserved = reserved;
 }
 
 void InterruptManagement::register_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
-    if (handler_slot == nullptr) {
-        handler_slot = &handler;
-        return;
-    }
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        static_cast<SharedIRQHandler*>(handler_slot)->register_handler(handler);
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        auto& previous_handler = *handler_slot;
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler, this, interrupt_number](auto& handlers) {
+        // Shared interrupts are always enabled (see the comment in set_interrupt_enabled),
+        // so when the share count increases to two, force-enable this interrupt.
+        bool converting_to_shared = handlers.share_count == 1;
+        if (converting_to_shared)
+            set_interrupt_enabled_impl(interrupt_number, true);
 
-        auto* shared_handler = SharedIRQHandler::initialize(interrupt_number, previous_handler, handler);
-        handler_slot = shared_handler;
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-
-        return;
-    }
-    VERIFY_NOT_REACHED();
+        handlers.share_count++;
+        handlers.list.append(handler);
+    });
 }
 
 void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber interrupt_number, GenericInterruptHandler& handler)
 {
-    auto*& handler_slot = m_interrupt_handlers[interrupt_number.value()];
-    VERIFY(handler_slot != nullptr);
-    if (handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::SharedIRQHandler);
-        auto* shared_handler = static_cast<SharedIRQHandler*>(handler_slot);
-        shared_handler->unregister_handler(handler);
-        if (!shared_handler->sharing_devices_count()) {
-            handler_slot = nullptr;
-        }
-        return;
-    }
-    if (!handler_slot->is_shared_handler()) {
-        VERIFY(handler_slot->type() == HandlerType::IRQHandler);
-        handler_slot = nullptr;
-        return;
-    }
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([&handler](auto& handlers) {
+        // When the share count decreases to one, this interrupt is no longer shared.
+        // FIXME: Shared interrupts are always enabled (see the comment in set_interrupt_enabled),
+        //        what should we do when an interrupt is no longer shared?
+        bool converting_from_shared = handlers.share_count == 2;
+        (void)converting_from_shared;
+
+        handlers.share_count--;
+        handlers.list.remove(handler);
+    });
+}
+
+void InterruptManagement::set_interrupt_enabled(InterruptNumber interrupt_number, bool enabled)
+{
+    m_interrupt_handlers[interrupt_number.value()].handlers.with([this, enabled, interrupt_number](auto& handlers) {
+        // Shared interrupts are always forced to be enabled (who should otherwise decide if it's enabled or not?).
+        bool is_shared = handlers.share_count >= 2;
+        if (is_shared)
+            return;
+
+        set_interrupt_enabled_impl(interrupt_number, enabled);
+    });
+}
+
+void InterruptManagement::set_interrupt_enabled_impl(InterruptNumber interrupt_number, bool enabled)
+{
+    auto interrupt_controller = get_responsible_irq_controller(interrupt_number).release_nonnull();
+
+    if (enabled)
+        interrupt_controller->enable(interrupt_number);
+    else
+        interrupt_controller->disable(interrupt_number);
 }
 
 // Sets the reserved flag on `number_of_irqs` if it finds unused interrupt handler on
@@ -287,7 +303,7 @@ void InterruptManagement::unregister_generic_interrupt_handler(InterruptNumber i
 ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
     auto is_slot_available = [this](size_t index) {
-        return !m_interrupt_handlers[index] && !m_interrupt_handler_reserved[index];
+        return m_interrupt_handlers[index].handlers.with([](auto& handlers) { return handlers.list.is_empty(); }) && !m_interrupt_handlers[index].reserved;
     };
 
     bool found_range = false;

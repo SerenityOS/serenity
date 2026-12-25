@@ -32,10 +32,10 @@ public:
 
     PLIC(Memory::TypedMapping<RegisterMap volatile>, u32 interrupt_count, size_t boot_hart_supervisor_mode_context_id);
 
-    virtual void enable(GenericInterruptHandler const&) override;
-    virtual void disable(GenericInterruptHandler const&) override;
+    virtual void enable(InterruptNumber) override;
+    virtual void disable(InterruptNumber) override;
 
-    virtual void eoi(GenericInterruptHandler const&) override;
+    virtual void eoi(InterruptNumber) override;
 
     virtual Optional<InterruptNumber> pending_interrupt() const override;
 

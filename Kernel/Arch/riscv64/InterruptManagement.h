@@ -8,7 +8,9 @@
 
 #include <AK/Vector.h>
 #include <Kernel/Arch/riscv64/IRQController.h>
+#include <Kernel/Interrupts/GenericInterruptHandler.h>
 #include <Kernel/Library/LockRefPtr.h>
+#include <Kernel/Locking/SpinlockProtected.h>
 
 #include <AK/Platform.h>
 VALIDATE_IS_RISCV64()
@@ -28,7 +30,7 @@ public:
     static InterruptNumber acquire_mapped_interrupt_number(InterruptNumber original_irq);
 
     Vector<NonnullLockRefPtr<IRQController>> const& controllers();
-    NonnullLockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber irq_number);
+    LockRefPtr<IRQController> get_responsible_irq_controller(InterruptNumber irq_number);
 
     void enumerate_interrupt_handlers(Function<void(GenericInterruptHandler&)>);
 
@@ -36,18 +38,26 @@ public:
     void register_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
     void unregister_generic_interrupt_handler(InterruptNumber, GenericInterruptHandler&);
 
+    void set_interrupt_enabled(InterruptNumber, bool);
+
     void handle_interrupt();
 
 private:
     InterruptManagement() = default;
+    void set_interrupt_enabled_impl(InterruptNumber, bool);
 
-    // FIXME: There is a possible race here on SMP systems. When we modify/set the interrupt handler for a specific interrupt,
-    //        that change isn't immediately visible for other cores, so if that interrupt happens on another core before this
-    //        change is visible, it will call the incorrect handler. Maybe some lock for each handler would be enough.
-    //        But we shouldn't use a lock for CPU-local interrupts. Otherwise, that CPU-local interrupt can only happen on one
-    //        core at a time. So we might need a different solution for those or possibly altogether.
-    // FIXME: Share this array with x86_64/aarch64 somehow and consider if this really needs to use raw pointers and not OwnPtrs
-    Array<GenericInterruptHandler*, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handlers {};
+    struct InterruptHandler {
+        struct SharedHandlerList {
+            GenericInterruptHandler::List list;
+            u32 share_count { 0 }; // Number of handlers that share this interrupt
+        };
+
+        // FIXME: Using a spinlock here prevents core-local interrupt handlers to run on multiple cores at once.
+        SpinlockProtected<SharedHandlerList, LockRank::None> handlers;
+    };
+
+    // FIXME: Share this array with x86_64/aarch64 somehow.
+    Array<InterruptHandler, GENERIC_INTERRUPT_HANDLERS_COUNT> m_interrupt_handlers {};
 };
 
 }
