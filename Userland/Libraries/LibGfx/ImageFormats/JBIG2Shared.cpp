@@ -166,6 +166,9 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
         return custom_tables[custom_table_index++];
     };
 
+    // Bit 1 SDREFAGG
+    bool uses_refinement_or_aggregate_coding = (flags & 2) != 0; // "SDREFAGG" in spec.
+
     // Bit 2-3 SDHUFFDH
     u8 huffman_table_selection_for_height_differences = (flags >> 2) & 0b11; // "SDHUFFDH" in spec.
 
@@ -220,8 +223,7 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
     bool uses_user_supplied_aggregate_table = (flags >> 7) & 1; // "SDHUFFAGGINST" in spec.
 
     // "If SDHUFF is 0 or SDREFAGG is 0 then this field must contain the value 0."
-    // FIXME: "or SDREFAGG" is missing.
-    if (!uses_huffman_encoding && uses_user_supplied_aggregate_table)
+    if ((!uses_huffman_encoding || !uses_refinement_or_aggregate_coding) && uses_user_supplied_aggregate_table)
         return Error::from_string_literal("JBIG2: Invalid uses_user_supplied_aggregate_table");
 
     if (uses_huffman_encoding) {
