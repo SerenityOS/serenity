@@ -4,6 +4,7 @@ set(TEST_SOURCES
     TestCType.cpp
     TestEnvironment.cpp
     TestFenv.cpp
+    TestGetgroups.cpp
     TestIo.cpp
     TestLibCExec.cpp
     TestLibCGrp.cpp
