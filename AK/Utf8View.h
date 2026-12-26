@@ -48,6 +48,7 @@ public:
     // method on the view prior to using its iterator.
     size_t underlying_code_point_length_in_bytes() const;
     ReadonlyBytes underlying_code_point_bytes() const;
+    ErrorOr<u32> underlying_code_point() const;
     bool done() const { return m_length == 0; }
 
 private:

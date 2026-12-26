@@ -203,7 +203,7 @@ ReadonlyBytes Utf8CodePointIterator::underlying_code_point_bytes() const
     return { m_ptr, underlying_code_point_length_in_bytes() };
 }
 
-u32 Utf8CodePointIterator::operator*() const
+ErrorOr<u32> Utf8CodePointIterator::underlying_code_point() const
 {
     VERIFY(m_length > 0);
 
@@ -214,22 +214,22 @@ u32 Utf8CodePointIterator::operator*() const
     auto [code_point_length_in_bytes, code_point_value_so_far, first_byte_makes_sense] = Utf8View::decode_leading_byte(*m_ptr);
 
     if (!first_byte_makes_sense) {
-        // The first byte of the code point doesn't make sense: output a replacement character
+        // The first byte of the code point doesn't make sense
         dbgln_if(UTF8_DEBUG, "First byte doesn't make sense: {:#02x}.", m_ptr[0]);
-        return 0xFFFD;
+        return Error::from_errno(EILSEQ);
     }
 
     if (code_point_length_in_bytes > m_length) {
-        // There is not enough data left for the full code point: output a replacement character
+        // There is not enough data left for the full code point
         dbgln_if(UTF8_DEBUG, "Not enough bytes (need {}, have {}), first byte is: {:#02x}.", code_point_length_in_bytes, m_length, m_ptr[0]);
-        return 0xFFFD;
+        return Error::from_errno(EILSEQ);
     }
 
     for (size_t offset = 1; offset < code_point_length_in_bytes; offset++) {
         if (m_ptr[offset] >> 6 != 2) {
-            // One of the extension bytes of the code point doesn't make sense: output a replacement character
+            // One of the extension bytes of the code point doesn't make sense
             dbgln_if(UTF8_DEBUG, "Extension byte {:#02x} in {} position after first byte {:#02x} doesn't make sense.", m_ptr[offset], offset, m_ptr[0]);
-            return 0xFFFD;
+            return Error::from_errno(EILSEQ);
         }
 
         code_point_value_so_far <<= 6;
@@ -238,9 +238,16 @@ u32 Utf8CodePointIterator::operator*() const
 
     if (code_point_value_so_far > 0x10FFFF) {
         dbgln_if(UTF8_DEBUG, "Multi-byte sequence is otherwise valid, but code point {:#x} is not permissible.", code_point_value_so_far);
-        return 0xFFFD;
+        return Error::from_errno(EILSEQ);
     }
     return code_point_value_so_far;
+}
+
+u32 Utf8CodePointIterator::operator*() const
+{
+    if (auto code_point = underlying_code_point(); !code_point.is_error())
+        return code_point.release_value();
+    return 0xFFFD;
 }
 
 Optional<u32> Utf8CodePointIterator::peek(size_t offset) const
