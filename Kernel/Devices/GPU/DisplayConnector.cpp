@@ -391,7 +391,7 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         if (head_mode_setting.vertical_active < 0)
             return EINVAL;
 
-        ModeSetting requested_mode_setting;
+        ModeSetting requested_mode_setting {};
         requested_mode_setting.horizontal_stride = head_mode_setting.horizontal_stride;
         requested_mode_setting.horizontal_active = head_mode_setting.horizontal_active;
         requested_mode_setting.vertical_active = head_mode_setting.vertical_active;
