@@ -94,8 +94,6 @@ ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_se
         .vertical_front_porch_lines = 0, // Note: There's no vertical_front_porch_lines in paravirtualized hardware
         .vertical_sync_time_lines = 0,   // Note: There's no vertical_sync_time_lines in paravirtualized hardware
         .vertical_blank_lines = 0,       // Note: There's no vertical_blank_lines in paravirtualized hardware
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
     };
     m_current_mode_setting = mode_set;
     return {};

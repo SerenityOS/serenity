@@ -33,9 +33,6 @@ struct ModeSetting {
     size_t vertical_front_porch_lines;
     size_t vertical_sync_time_lines;
     size_t vertical_blank_lines;
-
-    size_t horizontal_offset; // Note: This is commonly known as "x offset"
-    size_t vertical_offset;   // Note: This is commonly known as "y offset"
 };
 
 }

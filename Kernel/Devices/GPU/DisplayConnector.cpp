@@ -221,8 +221,6 @@ Optional<ModeSetting> DisplayConnector::preferred_mode_setting_from_edid() const
         .vertical_front_porch_lines = timing->vertical_front_porch_lines(),
         .vertical_sync_time_lines = timing->vertical_sync_pulse_width_lines(),
         .vertical_blank_lines = timing->vertical_blanking_lines(),
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
     };
 }
 
@@ -247,8 +245,6 @@ ErrorOr<void> DisplayConnector::set_safe_mode_setting()
         .vertical_front_porch_lines = 3,
         .vertical_sync_time_lines = 6,
         .vertical_blank_lines = 38,
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
     };
     return set_mode_setting(fallback_mode_setting);
 }
