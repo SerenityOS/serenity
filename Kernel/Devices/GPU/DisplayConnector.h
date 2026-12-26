@@ -113,6 +113,8 @@ private:
     ErrorOr<void> allocate_framebuffer_resources(size_t rounded_size);
 
     Optional<ModeSetting> preferred_mode_setting_from_edid() const;
+    ErrorOr<IterationDecision> for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)>) const;
+    ErrorOr<ModeSetting> find_suitable_mode(ModeSetting const& requested_mode) const;
 
     ErrorOr<bool> ioctl_requires_ownership(unsigned request) const;
 
