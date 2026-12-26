@@ -29,8 +29,6 @@ private:
 
     virtual ErrorOr<void> perform_mode_setting_locked(ModeSetting&) override;
 
-    ErrorOr<IterationDecision> for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)>) const;
-    ErrorOr<ModeSetting> find_suitable_mode(ModeSetting const& requested_mode) const;
     u8 read_vga(VGAPort port);
     u8 read_vga_indexed(VGAPort index_port, VGAPort data_port, u8 index);
     void write_vga(VGAPort port, u8 value);

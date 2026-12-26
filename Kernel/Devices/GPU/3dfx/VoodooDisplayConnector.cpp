@@ -41,104 +41,12 @@ VoodooDisplayConnector::VoodooDisplayConnector(PhysicalAddress framebuffer_addre
 {
 }
 
-ErrorOr<IterationDecision> VoodooDisplayConnector::for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)> callback) const
-{
-    IterationDecision iteration_decision = TRY(m_edid_parser->for_each_standard_timing([&](auto& standard_timing) {
-        auto timing = EDID::DMT::find_timing_by_dmt_id(standard_timing.dmt_id());
-        if (!timing) {
-            return IterationDecision::Continue;
-        }
-
-        return callback(*timing);
-    }));
-
-    if (iteration_decision == IterationDecision::Break) {
-        return iteration_decision;
-    }
-
-    iteration_decision = TRY(m_edid_parser->for_each_established_timing([&](auto& established_timing) {
-        auto timing = EDID::DMT::find_timing_by_dmt_id(established_timing.dmt_id());
-        if (!timing) {
-            return IterationDecision::Continue;
-        }
-
-        return callback(*timing);
-    }));
-
-    return iteration_decision;
-}
-
-auto VoodooDisplayConnector::find_suitable_mode(ModeSetting const& requested_mode) const -> ErrorOr<ModeSetting>
-{
-    u32 width = requested_mode.horizontal_active;
-    u32 height = requested_mode.vertical_active;
-    ModeSetting result = requested_mode;
-
-    if (requested_mode.horizontal_stride == 0) {
-        result.horizontal_stride = sizeof(u32) * width;
-    }
-
-    if (requested_mode.pixel_clock_in_khz != 0) {
-        dbgln_if(TDFX_DEBUG, "3dfx: Requested mode {}x{} includes timing information", width, height);
-        return result;
-    }
-
-    dbgln_if(TDFX_DEBUG, "3dfx: Looking for suitable mode with resolution {}x{}", width, height);
-
-    IterationDecision iteration_decision = TRY(m_edid_parser->for_each_detailed_timing([&](auto& timing, unsigned) {
-        dbgln_if(TDFX_DEBUG, "3dfx: Considering detailed timing {}x{} @ {}", timing.horizontal_addressable_pixels(), timing.vertical_addressable_lines(), timing.refresh_rate());
-
-        if (timing.is_interlaced() || timing.horizontal_addressable_pixels() != width || timing.vertical_addressable_lines() != height) {
-            return IterationDecision::Continue;
-        }
-
-        result.pixel_clock_in_khz = timing.pixel_clock_khz();
-        result.horizontal_front_porch_pixels = timing.horizontal_front_porch_pixels();
-        result.horizontal_sync_time_pixels = timing.horizontal_sync_pulse_width_pixels();
-        result.horizontal_blank_pixels = timing.horizontal_blanking_pixels();
-        result.vertical_front_porch_lines = timing.vertical_front_porch_lines();
-        result.vertical_sync_time_lines = timing.vertical_sync_pulse_width_lines();
-        result.vertical_blank_lines = timing.vertical_blanking_lines();
-        return IterationDecision::Break;
-    }));
-
-    if (iteration_decision == IterationDecision::Break) {
-        return result;
-    }
-
-    iteration_decision = TRY(for_each_dmt_timing_in_edid([&](auto& timing) {
-        dbgln_if(TDFX_DEBUG, "3dfx: Considering DMT timing {}x{} @ {}", timing.horizontal_pixels, timing.vertical_lines, timing.vertical_frequency_hz());
-
-        if (timing.scan_type != EDID::DMT::MonitorTiming::ScanType::NonInterlaced || timing.horizontal_pixels != width || timing.vertical_lines != height) {
-            return IterationDecision::Continue;
-        }
-
-        result.pixel_clock_in_khz = timing.pixel_clock_khz;
-        result.horizontal_front_porch_pixels = timing.horizontal_front_porch_pixels;
-        result.horizontal_sync_time_pixels = timing.horizontal_sync_time_pixels;
-        result.horizontal_blank_pixels = timing.horizontal_blank_pixels;
-        result.vertical_front_porch_lines = timing.vertical_front_porch_lines;
-        result.vertical_sync_time_lines = timing.vertical_sync_time_lines;
-        result.vertical_blank_lines = timing.vertical_blank_lines;
-        return IterationDecision::Break;
-    }));
-
-    if (iteration_decision == IterationDecision::Break) {
-        return result;
-    }
-
-    dbgln_if(TDFX_DEBUG, "3dfx: No timing information available for display mode {}x{}", width, height);
-    return EINVAL;
-}
-
 ErrorOr<void> VoodooDisplayConnector::perform_mode_setting_locked(ModeSetting& requested_mode_setting)
 {
     VERIFY(m_modeset_lock.is_locked());
 
-    ModeSetting mode_setting = TRY(find_suitable_mode(requested_mode_setting));
-    dbgln_if(TDFX_DEBUG, "VoodooDisplayConnector resolution registers set to - {}x{}", mode_setting.horizontal_active, mode_setting.vertical_active);
-
-    auto regs = TRY(prepare_mode_switch(mode_setting));
+    dbgln_if(TDFX_DEBUG, "VoodooDisplayConnector resolution registers set to - {}x{}", requested_mode_setting.horizontal_active, requested_mode_setting.vertical_active);
+    auto regs = TRY(prepare_mode_switch(requested_mode_setting));
     TRY(perform_mode_switch(regs));
 
     return {};
