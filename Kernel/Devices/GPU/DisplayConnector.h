@@ -48,7 +48,7 @@ public:
 
     ByteBuffer const& edid() const { return m_edid_bytes; }
 
-    virtual ErrorOr<void> set_mode_setting(ModeSetting const&) = 0;
+    ErrorOr<void> set_mode_setting(ModeSetting const&);
     virtual ErrorOr<void> set_safe_mode_setting();
     ModeSetting current_mode_setting() const;
 
@@ -68,6 +68,8 @@ protected:
 
     void enable_console();
     void disable_console();
+
+    virtual ErrorOr<void> perform_mode_setting_locked(ModeSetting&) = 0;
 
     virtual ErrorOr<void> flush_first_surface() { return ENOTSUP; }
     virtual ErrorOr<void> flush_rectangle([[maybe_unused]] size_t buffer_index, [[maybe_unused]] FBRect const& rect) { return ENOTSUP; }

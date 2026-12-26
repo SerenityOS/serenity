@@ -40,9 +40,9 @@ void VirtIODisplayConnector::set_safe_mode_setting_after_initialization(Badge<Vi
     MUST(set_safe_mode_setting());
 }
 
-ErrorOr<void> VirtIODisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
+ErrorOr<void> VirtIODisplayConnector::perform_mode_setting_locked(ModeSetting& mode_setting)
 {
-    SpinlockLocker locker(m_modeset_lock);
+    VERIFY(m_modeset_lock.is_locked());
     if (mode_setting.horizontal_active > MAX_VIRTIOGPU_RESOLUTION_WIDTH || mode_setting.vertical_active > MAX_VIRTIOGPU_RESOLUTION_HEIGHT)
         return Error::from_errno(ENOTSUP);
 
@@ -55,11 +55,6 @@ ErrorOr<void> VirtIODisplayConnector::set_mode_setting(ModeSetting const& mode_s
     };
 
     TRY(m_graphics_adapter->mode_set_resolution({}, *this, mode_setting.horizontal_active, mode_setting.vertical_active));
-
-    if (m_console)
-        m_console->set_resolution(info.rect.width, info.rect.height, info.rect.width * sizeof(u32));
-
-    m_current_mode_setting = mode_setting;
 
     m_display_info.enabled = 1;
     return {};

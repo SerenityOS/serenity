@@ -224,6 +224,21 @@ Optional<ModeSetting> DisplayConnector::preferred_mode_setting_from_edid() const
     };
 }
 
+ErrorOr<void> DisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
+{
+    if (mode_setting.horizontal_stride != mode_setting.horizontal_active * sizeof(u32))
+        return EINVAL;
+
+    SpinlockLocker locker(m_modeset_lock);
+    TRY(perform_mode_setting_locked(mode_setting));
+
+    m_current_mode_setting = mode_setting;
+    if (m_console)
+        m_console->set_resolution(mode_setting.horizontal_active, mode_setting.vertical_active, mode_setting.horizontal_stride);
+
+    return {};
+}
+
 ErrorOr<void> DisplayConnector::set_safe_mode_setting()
 {
     if (auto preferred_mode_setting = preferred_mode_setting_from_edid(); preferred_mode_setting.has_value()) {

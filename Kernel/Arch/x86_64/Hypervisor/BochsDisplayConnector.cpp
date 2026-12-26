@@ -62,9 +62,9 @@ BochsDisplayConnector::IndexID BochsDisplayConnector::index_id() const
     return get_register_with_io(0);
 }
 
-ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
+ErrorOr<void> BochsDisplayConnector::perform_mode_setting_locked(ModeSetting& mode_setting)
 {
-    SpinlockLocker locker(m_modeset_lock);
+    VERIFY(m_modeset_lock.is_locked());
     size_t width = mode_setting.horizontal_active;
     size_t height = mode_setting.vertical_active;
 
@@ -82,7 +82,6 @@ ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_se
         return Error::from_errno(ENOTIMPL);
     }
 
-    m_current_mode_setting = mode_setting;
     return {};
 }
 
