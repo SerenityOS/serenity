@@ -220,14 +220,14 @@ ErrorOr<SymbolDictionaryHuffmanTables> symbol_dictionary_huffman_tables_from_fla
     }
 
     // Bit 7 SDHUFFAGGINST selection.
-    bool uses_user_supplied_aggregate_table = (flags >> 7) & 1; // "SDHUFFAGGINST" in spec.
+    bool uses_user_supplied_number_of_symbol_instances_table = (flags >> 7) & 1; // "SDHUFFAGGINST" in spec.
 
     // "If SDHUFF is 0 or SDREFAGG is 0 then this field must contain the value 0."
-    if ((!uses_huffman_encoding || !uses_refinement_or_aggregate_coding) && uses_user_supplied_aggregate_table)
-        return Error::from_string_literal("JBIG2: Invalid uses_user_supplied_aggregate_table");
+    if ((!uses_huffman_encoding || !uses_refinement_or_aggregate_coding) && uses_user_supplied_number_of_symbol_instances_table)
+        return Error::from_string_literal("JBIG2: Invalid uses_user_supplied_number_of_symbol_instances_table");
 
     if (uses_huffman_encoding) {
-        if (!uses_user_supplied_aggregate_table)
+        if (!uses_user_supplied_number_of_symbol_instances_table)
             tables.number_of_symbol_instances_table = TRY(JBIG2::HuffmanTable::standard_huffman_table(JBIG2::HuffmanTable::StandardTable::B_1));
         else
             tables.number_of_symbol_instances_table = TRY(custom_table());
