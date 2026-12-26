@@ -1152,6 +1152,9 @@ ALWAYS_INLINE static void do_draw_box_sampled_scaled_bitmap(Gfx::Bitmap& target,
             };
             IntRect enclosing_source_box = enclosing_int_rect(source_box).intersected(source.rect());
 
+            if (enclosing_source_box.is_empty())
+                continue;
+
             // Sum the contribution of all source pixels inside the projected pixel
             float red_accumulator = 0.f;
             float green_accumulator = 0.f;
@@ -1170,6 +1173,9 @@ ALWAYS_INLINE static void do_draw_box_sampled_scaled_bitmap(Gfx::Bitmap& target,
                     total_area += area;
                 }
             }
+
+            if (total_area == 0)
+                continue;
 
             Color src_pixel = {
                 round_to<u8>(min(red_accumulator / total_area, 255.f)),
