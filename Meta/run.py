@@ -184,7 +184,7 @@ class Configuration:
     # QEMU -display; if None, will omit the option and let QEMU figure out which backend to use on its own.
     display_backend: str | None = None
     # A QEMU -device for the graphics card.
-    display_device: str | None = "virtio-gpu-pci"
+    display_device: str | None = "virtio-gpu-pci,xres=1024,yres=768"
     # QEMU -netdev
     network_backend: str | None = None
     # A QEMU -device for networking.
@@ -650,7 +650,7 @@ def set_up_display_device(config: Configuration):
             raise RunError("SERENITY_GL is not supported since there's no GL backend on macOS")
         elif config.screen_count > 1:
             raise RunError("SERENITY_GL and multi-monitor support cannot be set up simultaneously")
-        config.display_device = "virtio-vga-gl"
+        config.display_device = "virtio-vga-gl,xres=1024,yres=768"
 
     elif config.screen_count > 1:
         # QEMU appears to not support the virtio-vga VirtIO GPU variant on macOS.
@@ -831,7 +831,7 @@ def set_up_machine_devices(config: Configuration):
                 "pcie-root-port,port=0x16,chassis=7,id=pcie.7,bus=pcie.0,addr=0x6.0x6",
                 "pcie-root-port,port=0x17,chassis=8,id=pcie.8,bus=pcie.0,addr=0x6.0x7",
                 "ich9-intel-hda,bus=pcie.2,addr=0x03.0x0",
-                "bochs-display",
+                "bochs-display,xres=1024,yres=768",
                 "nec-usb-xhci,bus=pcie.2,addr=0x11.0x0",
                 "pci-bridge,chassis_nr=1,id=bridge1,bus=pcie.4,addr=0x3.0x0",
             ]
