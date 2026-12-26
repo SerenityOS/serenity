@@ -127,6 +127,9 @@ void GLContext::gl_pop_matrix()
     m_current_matrix_stack->take_last();
     m_current_matrix = &m_current_matrix_stack->last();
     m_matrices_dirty = true;
+
+    if (m_current_matrix_mode == GL_TEXTURE)
+        m_texture_units_dirty = true;
 }
 
 void GLContext::gl_push_matrix()
