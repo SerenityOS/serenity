@@ -81,21 +81,8 @@ ErrorOr<void> BochsDisplayConnector::set_mode_setting(ModeSetting const& mode_se
     if ((u16)width != get_register_with_io(to_underlying(BochsDISPIRegisters::XRES)) || (u16)height != get_register_with_io(to_underlying(BochsDISPIRegisters::YRES))) {
         return Error::from_errno(ENOTIMPL);
     }
-    auto current_horizontal_active = get_register_with_io(to_underlying(BochsDISPIRegisters::XRES));
-    auto current_vertical_active = get_register_with_io(to_underlying(BochsDISPIRegisters::YRES));
-    ModeSetting mode_set {
-        .horizontal_stride = current_horizontal_active * sizeof(u32),
-        .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
-        .horizontal_active = current_horizontal_active,
-        .horizontal_front_porch_pixels = 0, // Note: There's no horizontal_front_porch_pixels in paravirtualized hardware
-        .horizontal_sync_time_pixels = 0,   // Note: There's no horizontal_sync_time_pixels in paravirtualized hardware
-        .horizontal_blank_pixels = 0,       // Note: There's no horizontal_blank_pixels in paravirtualized hardware
-        .vertical_active = current_vertical_active,
-        .vertical_front_porch_lines = 0, // Note: There's no vertical_front_porch_lines in paravirtualized hardware
-        .vertical_sync_time_lines = 0,   // Note: There's no vertical_sync_time_lines in paravirtualized hardware
-        .vertical_blank_lines = 0,       // Note: There's no vertical_blank_lines in paravirtualized hardware
-    };
-    m_current_mode_setting = mode_set;
+
+    m_current_mode_setting = mode_setting;
     return {};
 }
 
