@@ -191,6 +191,68 @@ ErrorOr<void> DisplayConnector::set_edid_bytes(ByteBuffer edid_bytes)
     return {};
 }
 
+Optional<ModeSetting> DisplayConnector::preferred_mode_setting_from_edid() const
+{
+    if (!m_edid_parser.has_value())
+        return {};
+
+    auto timing = m_edid_parser->detailed_timing(0);
+    // FIXME: Pick one of the standard timings if the EDID doesn't have any detailed timings
+    if (!timing.has_value() || timing->pixel_clock_khz() == 0 || timing->is_interlaced())
+        return {};
+
+    size_t width = timing->horizontal_addressable_pixels();
+    size_t height = timing->vertical_addressable_lines();
+    if (width == 0 || height == 0)
+        return {};
+
+    size_t buffer_count = has_flag(m_capabilities, Capabilities::DoubleFramebufferingCapable) ? 2 : 1;
+    if (width * height * sizeof(u32) * buffer_count > m_framebuffer_resource_size)
+        return {};
+
+    return ModeSetting {
+        .horizontal_stride = width * sizeof(u32),
+        .pixel_clock_in_khz = timing->pixel_clock_khz(),
+        .horizontal_active = width,
+        .horizontal_front_porch_pixels = timing->horizontal_front_porch_pixels(),
+        .horizontal_sync_time_pixels = timing->horizontal_sync_pulse_width_pixels(),
+        .horizontal_blank_pixels = timing->horizontal_blanking_pixels(),
+        .vertical_active = height,
+        .vertical_front_porch_lines = timing->vertical_front_porch_lines(),
+        .vertical_sync_time_lines = timing->vertical_sync_pulse_width_lines(),
+        .vertical_blank_lines = timing->vertical_blanking_lines(),
+        .horizontal_offset = 0,
+        .vertical_offset = 0,
+    };
+}
+
+ErrorOr<void> DisplayConnector::set_safe_mode_setting()
+{
+    if (auto preferred_mode_setting = preferred_mode_setting_from_edid(); preferred_mode_setting.has_value()) {
+        auto result = set_mode_setting(*preferred_mode_setting);
+        if (!result.is_error())
+            return {};
+        dbgln("DisplayConnector: Failed to set preferred EDID mode {}x{}: {}, falling back to 1024x768", preferred_mode_setting->horizontal_active, preferred_mode_setting->vertical_active, result.error());
+    }
+
+    // If there is no usable preferred mode, fall back to 1024x768 @ 60 Hz and assume that it's safe.
+    ModeSetting fallback_mode_setting {
+        .horizontal_stride = 1024 * sizeof(u32),
+        .pixel_clock_in_khz = 65000,
+        .horizontal_active = 1024,
+        .horizontal_front_porch_pixels = 24,
+        .horizontal_sync_time_pixels = 136,
+        .horizontal_blank_pixels = 320,
+        .vertical_active = 768,
+        .vertical_front_porch_lines = 3,
+        .vertical_sync_time_lines = 6,
+        .vertical_blank_lines = 38,
+        .horizontal_offset = 0,
+        .vertical_offset = 0,
+    };
+    return set_mode_setting(fallback_mode_setting);
+}
+
 ModeSetting DisplayConnector::current_mode_setting() const
 {
     SpinlockLocker locker(m_modeset_lock);

@@ -33,6 +33,5 @@ private:
     BochsDisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size);
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override;
-    virtual ErrorOr<void> set_safe_mode_setting() override final;
 };
 }
