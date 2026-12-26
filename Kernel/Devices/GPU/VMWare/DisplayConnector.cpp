@@ -33,26 +33,6 @@ VMWareDisplayConnector::VMWareDisplayConnector(VMWareGraphicsAdapter const& pare
 {
 }
 
-ErrorOr<void> VMWareDisplayConnector::set_safe_mode_setting()
-{
-    // We assume safe resolution is 1024x768x32
-    ModeSetting safe_mode_setting {
-        .horizontal_stride = 1024 * sizeof(u32),
-        .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
-        .horizontal_active = 1024,
-        .horizontal_front_porch_pixels = 0, // Note: There's no horizontal_front_porch_pixels in paravirtualized hardware
-        .horizontal_sync_time_pixels = 0,   // Note: There's no horizontal_sync_time_pixels in paravirtualized hardware
-        .horizontal_blank_pixels = 0,       // Note: There's no horizontal_blank_pixels in paravirtualized hardware
-        .vertical_active = 768,
-        .vertical_front_porch_lines = 0, // Note: There's no vertical_front_porch_lines in paravirtualized hardware
-        .vertical_sync_time_lines = 0,   // Note: There's no vertical_sync_time_lines in paravirtualized hardware
-        .vertical_blank_lines = 0,       // Note: There's no vertical_blank_lines in paravirtualized hardware
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
-    };
-    return set_mode_setting(safe_mode_setting);
-}
-
 ErrorOr<void> VMWareDisplayConnector::flush_first_surface()
 {
     // FIXME: Cache these values but keep them in sync with the parent adapter.

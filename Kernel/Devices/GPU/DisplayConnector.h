@@ -49,7 +49,7 @@ public:
     ByteBuffer const& edid() const { return m_edid_bytes; }
 
     virtual ErrorOr<void> set_mode_setting(ModeSetting const&) = 0;
-    virtual ErrorOr<void> set_safe_mode_setting() = 0;
+    virtual ErrorOr<void> set_safe_mode_setting();
     ModeSetting current_mode_setting() const;
 
     virtual ErrorOr<void> set_y_offset([[maybe_unused]] size_t y) { return ENOTSUP; }
@@ -109,6 +109,8 @@ private:
     virtual ErrorOr<void> after_inserting() override;
 
     ErrorOr<void> allocate_framebuffer_resources(size_t rounded_size);
+
+    Optional<ModeSetting> preferred_mode_setting_from_edid() const;
 
     ErrorOr<bool> ioctl_requires_ownership(unsigned request) const;
 

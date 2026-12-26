@@ -37,25 +37,6 @@ ErrorOr<void> QEMUDisplayConnector::create_attached_framebuffer_console()
     return {};
 }
 
-ErrorOr<void> QEMUDisplayConnector::set_safe_mode_setting()
-{
-    ModeSetting safe_mode_set {
-        .horizontal_stride = 1024 * sizeof(u32),
-        .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
-        .horizontal_active = 1024,
-        .horizontal_front_porch_pixels = 0, // Note: There's no horizontal_front_porch_pixels in paravirtualized hardware
-        .horizontal_sync_time_pixels = 0,   // Note: There's no horizontal_sync_time_pixels in paravirtualized hardware
-        .horizontal_blank_pixels = 0,       // Note: There's no horizontal_blank_pixels in paravirtualized hardware
-        .vertical_active = 768,
-        .vertical_front_porch_lines = 0, // Note: There's no vertical_front_porch_lines in paravirtualized hardware
-        .vertical_sync_time_lines = 0,   // Note: There's no vertical_sync_time_lines in paravirtualized hardware
-        .vertical_blank_lines = 0,       // Note: There's no vertical_blank_lines in paravirtualized hardware
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
-    };
-    return set_mode_setting(safe_mode_set);
-}
-
 QEMUDisplayConnector::QEMUDisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::TypedMapping<BochsDisplayMMIORegisters volatile> registers_mapping)
     : DisplayConnector(framebuffer_address, framebuffer_resource_size, Memory::MemoryType::NonCacheable, Capabilities::MutableModeSettingCapable | Capabilities::DoubleFramebufferingCapable)
     , m_registers(move(registers_mapping))

@@ -148,25 +148,6 @@ VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setti
     return {};
 }
 
-ErrorOr<void> VoodooDisplayConnector::set_safe_mode_setting()
-{
-    ModeSetting safe_mode_set {
-        .horizontal_stride = 1024 * sizeof(u32),
-        .pixel_clock_in_khz = 65000,
-        .horizontal_active = 1024,
-        .horizontal_front_porch_pixels = 24,
-        .horizontal_sync_time_pixels = 136,
-        .horizontal_blank_pixels = 320,
-        .vertical_active = 768,
-        .vertical_front_porch_lines = 3,
-        .vertical_sync_time_lines = 6,
-        .vertical_blank_lines = 38,
-        .horizontal_offset = 0,
-        .vertical_offset = 0,
-    };
-    return set_mode_setting(safe_mode_set);
-}
-
 u8 VoodooDisplayConnector::read_vga(VGAPort port)
 {
     return m_io_window->read8(static_cast<u16>(port) - 0x300);
