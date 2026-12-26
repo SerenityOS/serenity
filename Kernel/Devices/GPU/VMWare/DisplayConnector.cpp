@@ -68,20 +68,7 @@ ErrorOr<void> VMWareDisplayConnector::set_mode_setting(ModeSetting const& mode_s
 
     m_console->set_resolution(width, height, width * sizeof(u32));
 
-    auto pitch = m_parent_adapter->primary_screen_pitch({});
-    ModeSetting current_mode_setting {
-        .horizontal_stride = pitch,
-        .pixel_clock_in_khz = 0, // Note: There's no pixel clock in paravirtualized hardware
-        .horizontal_active = width,
-        .horizontal_front_porch_pixels = 0, // Note: There's no horizontal_front_porch_pixels in paravirtualized hardware
-        .horizontal_sync_time_pixels = 0,   // Note: There's no horizontal_sync_time_pixels in paravirtualized hardware
-        .horizontal_blank_pixels = 0,       // Note: There's no horizontal_blank_pixels in paravirtualized hardware
-        .vertical_active = height,
-        .vertical_front_porch_lines = 0, // Note: There's no vertical_front_porch_lines in paravirtualized hardware
-        .vertical_sync_time_lines = 0,   // Note: There's no vertical_sync_time_lines in paravirtualized hardware
-        .vertical_blank_lines = 0,       // Note: There's no vertical_blank_lines in paravirtualized hardware
-    };
-    m_current_mode_setting = current_mode_setting;
+    m_current_mode_setting = mode_setting;
     return {};
 }
 
