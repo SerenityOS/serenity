@@ -39,7 +39,7 @@ ErrorOr<File::VMObjectAndMemoryType> DisplayConnector::vmobject_and_memory_type_
 {
     VERIFY(m_shared_framebuffer_vmobject);
     if (offset != 0)
-        return Error::from_errno(ENOTSUP);
+        return ENOTSUP;
 
     return VMObjectAndMemoryType {
         .vmobject = *m_shared_framebuffer_vmobject,
@@ -305,7 +305,7 @@ ErrorOr<bool> DisplayConnector::ioctl_requires_ownership(unsigned request) const
             return checker.requires_ownership;
     }
     // Note: In case of unknown ioctl, return EINVAL.
-    return Error::from_errno(EINVAL);
+    return EINVAL;
 }
 
 ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Userspace<void*> arg)
@@ -385,11 +385,11 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         auto head_mode_setting = TRY(copy_typed_from_user(user_mode_setting));
 
         if (head_mode_setting.horizontal_stride < 0)
-            return Error::from_errno(EINVAL);
+            return EINVAL;
         if (head_mode_setting.horizontal_active < 0)
-            return Error::from_errno(EINVAL);
+            return EINVAL;
         if (head_mode_setting.vertical_active < 0)
-            return Error::from_errno(EINVAL);
+            return EINVAL;
 
         ModeSetting requested_mode_setting;
         requested_mode_setting.horizontal_stride = head_mode_setting.horizontal_stride;
@@ -415,7 +415,7 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         auto user_head_vertical_buffer_offset = static_ptr_cast<GraphicsHeadVerticalOffset const*>(arg);
         auto head_vertical_buffer_offset = TRY(copy_typed_from_user(user_head_vertical_buffer_offset));
         if (head_vertical_buffer_offset.offsetted < 0 || head_vertical_buffer_offset.offsetted > 1)
-            return Error::from_errno(EINVAL);
+            return EINVAL;
 
         SpinlockLocker control_locker(m_control_lock);
         if (m_console_mode)
@@ -439,12 +439,12 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
     }
     case GRAPHICS_IOCTL_FLUSH_HEAD_BUFFERS: {
         if (!has_flag(m_capabilities, Capabilities::PartialFlushSupport))
-            return Error::from_errno(ENOTSUP);
+            return ENOTSUP;
 
         auto user_flush_rects = static_ptr_cast<FBFlushRects const*>(arg);
         auto flush_rects = TRY(copy_typed_from_user(user_flush_rects));
         if (Checked<unsigned>::multiplication_would_overflow(flush_rects.count, sizeof(FBRect)))
-            return Error::from_errno(EFAULT);
+            return EFAULT;
 
         MutexLocker locker(m_flushing_lock);
         SpinlockLocker control_locker(m_control_lock);
@@ -469,7 +469,7 @@ ErrorOr<void> DisplayConnector::ioctl(OpenFileDescription&, unsigned request, Us
         // FIXME: We silently ignore the request if we are in console mode.
         // WindowServer is not ready yet to handle errors such as EBUSY currently.
         if (!has_flag(m_capabilities, Capabilities::FlushSupport))
-            return Error::from_errno(ENOTSUP);
+            return ENOTSUP;
 
         MutexLocker locker(m_flushing_lock);
         SpinlockLocker control_locker(m_control_lock);
