@@ -272,6 +272,12 @@ public:
 
     ALWAYS_INLINE Color mixed_with(Color other, float weight) const
     {
+        // Short circuit, otherwise alpha 0 and full weight would divide by 0
+        if (weight == 0)
+            return *this;
+        if (weight == 1)
+            return other;
+
         if (alpha() == other.alpha() || with_alpha(0) == other.with_alpha(0))
             return interpolate(other, weight);
         // Fallback to slower, but more visually pleasing premultiplied alpha mix.
