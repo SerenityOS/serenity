@@ -132,38 +132,6 @@
 
         {
             "segment_number": 4,
-            "type": "tables",
-            "page_association": 1,
-            "retained": true,
-            "data": {
-                "flags": {
-                    "prefix_bit_count": 2,
-                    "range_bit_count": 5
-                },
-                "lowest_value": 0,
-                "highest_value": 65808,
-                "entries": [
-                    {
-                        "prefix_length": 1,
-                        "range_length": 4
-                    },
-                    {
-                        "prefix_length": 3,
-                        "range_length": 16
-                    },
-                    {
-                        "prefix_length": 2,
-                        "range_length": 8
-                    }
-                ],
-                "lower_range_prefix_length": 0,
-                "upper_range_prefix_length": 3,
-                "out_of_band_prefix_length": 0
-            }
-        },
-
-        {
-            "segment_number": 5,
             "type": "symbol_dictionary",
             "page_association": 1,
             "retained": true,
@@ -179,10 +147,6 @@
                 {
                     "segment_number": 3,
                     "retained": false
-                },
-                {
-                    "segment_number": 4,
-                    "retained": false
                 }
             ],
             "data": {
@@ -192,7 +156,7 @@
                     "huffman_table_selection_for_height_differences": 3,
                     "huffman_table_selection_for_width_differences": 3,
                     "huffman_table_selection_for_bitmap_sizes": 1,
-                    "huffman_table_selection_for_number_of_symbol_instances": 1,
+                    "huffman_table_selection_for_number_of_symbol_instances": 0,
                     "is_bitmap_coding_context_used": false,
                     "is_bitmap_coding_context_retained": false,
                     "template": 0,
@@ -272,7 +236,7 @@
         },
 
         {
-            "segment_number": 6,
+            "segment_number": 5,
             "type": "tables",
             "page_association": 1,
             "retained": true,
@@ -340,7 +304,7 @@
         },
 
         {
-            "segment_number": 7,
+            "segment_number": 6,
             "type": "tables",
             "page_association": 1,
             "retained": true,
@@ -433,7 +397,7 @@
         },
 
         {
-            "segment_number": 8,
+            "segment_number": 7,
             "type": "tables",
             "page_association": 1,
             "retained": true,
@@ -501,10 +465,14 @@
         },
 
         {
-            "segment_number": 9,
+            "segment_number": 8,
             "type": "text_region",
             "page_association": 1,
             "referred_to_segments": [
+                {
+                    "segment_number": 4,
+                    "retained": false
+                },
                 {
                     "segment_number": 5,
                     "retained": false
@@ -515,10 +483,6 @@
                 },
                 {
                     "segment_number": 7,
-                    "retained": false
-                },
-                {
-                    "segment_number": 8,
                     "retained": false
                 }
             ],
@@ -601,7 +565,7 @@
         },
 
         {
-            "segment_number": 10,
+            "segment_number": 9,
             "type": "end_of_page",
             "page_association": 1
         }
