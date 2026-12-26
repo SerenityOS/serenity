@@ -462,6 +462,7 @@ TEST_CASE(test_jbig2_decode)
         TEST_INPUT("jbig2/bitmap-symbol-symbolrefineone-template1.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-symbol-symbolrefineseveral.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-symbol-symhuffrefineone.jbig2"sv),
+        TEST_INPUT("jbig2/bitmap-symbol-symhuffrefineonecustom-texthuffcustom.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-symbol-symhuffrefineseveral.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-symbol-symbolrefine-textrefine.jbig2"sv),
         TEST_INPUT("jbig2/bitmap-symbol-symbolrefine-textrefine-export.jbig2"sv),
