@@ -447,3 +447,66 @@ TEST_CASE(0014_depth_consistency)
 
     expect_bitmap_equals_reference(context->frontbuffer(), "0014_depth_consistency"sv);
 }
+
+TEST_CASE(0015_pop_texture_matrix_regression)
+{
+    auto context = create_testing_context(8, 8);
+
+    glEnable(GL_TEXTURE_2D);
+
+    GLuint texture_id;
+    glGenTextures(1, &texture_id);
+    glBindTexture(GL_TEXTURE_2D, texture_id);
+
+    u32 texture_data[] = { 0xff'ff'00'00, 0xff'00'ff'00, 0xff'00'00'ff, 0xff'00'00'00 };
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, texture_data);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    glMatrixMode(GL_TEXTURE);
+
+    glPushMatrix();
+    glScalef(2, 2, 2);
+
+    glBegin(GL_QUADS);
+
+    glTexCoord2i(0, 0);
+    glVertex2i(-1, -1);
+
+    glTexCoord2i(1, 0);
+    glVertex2i(0, -1);
+
+    glTexCoord2i(1, 1);
+    glVertex2i(0, 1);
+
+    glTexCoord2i(0, 1);
+    glVertex2i(-1, 1);
+
+    glEnd();
+
+    glPopMatrix(); // This pop should revert to an identity matrix.
+
+    EXPECT_EQ(glGetError(), 0u);
+
+    glBegin(GL_QUADS);
+
+    glTexCoord2i(0, 0);
+    glVertex2i(0, -1);
+
+    glTexCoord2i(1, 0);
+    glVertex2i(1, -1);
+
+    glTexCoord2i(1, 1);
+    glVertex2i(1, 1);
+
+    glTexCoord2i(0, 1);
+    glVertex2i(0, 1);
+
+    glEnd();
+
+    EXPECT_EQ(glGetError(), 0u);
+
+    context->present();
+
+    expect_bitmap_equals_reference(context->frontbuffer(), "0015_pop_texture_matrix_regression"sv);
+}
