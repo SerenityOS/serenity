@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/IterationDecision.h>
 #include <Kernel/API/Ioctl.h>
 #include <Kernel/API/MajorNumberAllocation.h>
 #include <Kernel/Devices/GPU/DisplayConnector.h>
@@ -224,10 +225,86 @@ Optional<ModeSetting> DisplayConnector::preferred_mode_setting_from_edid() const
     };
 }
 
-ErrorOr<void> DisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
+ErrorOr<IterationDecision> DisplayConnector::for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)> callback) const
 {
-    if (mode_setting.horizontal_stride != mode_setting.horizontal_active * sizeof(u32))
+    auto decision = TRY(m_edid_parser->for_each_standard_timing([&](auto& standard_timing) {
+        auto timing = EDID::DMT::find_timing_by_dmt_id(standard_timing.dmt_id());
+        if (!timing)
+            return IterationDecision::Continue;
+
+        return callback(*timing);
+    }));
+
+    if (decision == IterationDecision::Break)
+        return decision;
+
+    decision = TRY(m_edid_parser->for_each_established_timing([&](auto& established_timing) {
+        auto timing = EDID::DMT::find_timing_by_dmt_id(established_timing.dmt_id());
+        if (!timing)
+            return IterationDecision::Continue;
+
+        return callback(*timing);
+    }));
+
+    return decision;
+}
+
+ErrorOr<ModeSetting> DisplayConnector::find_suitable_mode(ModeSetting const& requested_mode) const
+{
+    if (requested_mode.pixel_clock_in_khz != 0)
+        return requested_mode;
+
+    if (!m_edid_parser.has_value())
+        return ENOENT;
+
+    auto width = requested_mode.horizontal_active;
+    auto height = requested_mode.vertical_active;
+    ModeSetting result = requested_mode;
+
+    auto detailed_timing_result = TRY(m_edid_parser->for_each_detailed_timing([&](auto& timing, unsigned) {
+        if (timing.pixel_clock_khz() == 0 || timing.is_interlaced() || timing.horizontal_addressable_pixels() != width || timing.vertical_addressable_lines() != height)
+            return IterationDecision::Continue;
+
+        result.pixel_clock_in_khz = timing.pixel_clock_khz();
+        result.horizontal_front_porch_pixels = timing.horizontal_front_porch_pixels();
+        result.horizontal_sync_time_pixels = timing.horizontal_sync_pulse_width_pixels();
+        result.horizontal_blank_pixels = timing.horizontal_blanking_pixels();
+        result.vertical_front_porch_lines = timing.vertical_front_porch_lines();
+        result.vertical_sync_time_lines = timing.vertical_sync_pulse_width_lines();
+        result.vertical_blank_lines = timing.vertical_blanking_lines();
+        return IterationDecision::Break;
+    }));
+
+    if (detailed_timing_result == IterationDecision::Break)
+        return result;
+
+    auto dmt_timing_result = TRY(for_each_dmt_timing_in_edid([&](auto& timing) {
+        if (timing.scan_type != EDID::DMT::MonitorTiming::ScanType::NonInterlaced || timing.horizontal_pixels != width || timing.vertical_lines != height)
+            return IterationDecision::Continue;
+
+        result.pixel_clock_in_khz = timing.pixel_clock_khz;
+        result.horizontal_front_porch_pixels = timing.horizontal_front_porch_pixels;
+        result.horizontal_sync_time_pixels = timing.horizontal_sync_time_pixels;
+        result.horizontal_blank_pixels = timing.horizontal_blank_pixels;
+        result.vertical_front_porch_lines = timing.vertical_front_porch_lines;
+        result.vertical_sync_time_lines = timing.vertical_sync_time_lines;
+        result.vertical_blank_lines = timing.vertical_blank_lines;
+        return IterationDecision::Break;
+    }));
+
+    if (dmt_timing_result == IterationDecision::Break)
+        return result;
+
+    dmesgln("DisplayConnector: Couldn't find a timing for {}x{}", requested_mode.horizontal_active, requested_mode.vertical_active);
+    return ENOENT;
+}
+
+ErrorOr<void> DisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setting)
+{
+    if (requested_mode_setting.horizontal_stride != requested_mode_setting.horizontal_active * sizeof(u32))
         return EINVAL;
+
+    auto mode_setting = TRY(find_suitable_mode(requested_mode_setting));
 
     SpinlockLocker locker(m_modeset_lock);
     TRY(perform_mode_setting_locked(mode_setting));
