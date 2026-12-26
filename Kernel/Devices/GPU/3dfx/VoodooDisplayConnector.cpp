@@ -131,11 +131,9 @@ auto VoodooDisplayConnector::find_suitable_mode(ModeSetting const& requested_mod
     return EINVAL;
 }
 
-ErrorOr<void>
-VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setting)
+ErrorOr<void> VoodooDisplayConnector::perform_mode_setting_locked(ModeSetting& requested_mode_setting)
 {
-    SpinlockLocker locker(m_modeset_lock);
-    VERIFY(m_console);
+    VERIFY(m_modeset_lock.is_locked());
 
     ModeSetting mode_setting = TRY(find_suitable_mode(requested_mode_setting));
     dbgln_if(TDFX_DEBUG, "VoodooDisplayConnector resolution registers set to - {}x{}", mode_setting.horizontal_active, mode_setting.vertical_active);
@@ -143,8 +141,6 @@ VoodooDisplayConnector::set_mode_setting(ModeSetting const& requested_mode_setti
     auto regs = TRY(prepare_mode_switch(mode_setting));
     TRY(perform_mode_switch(regs));
 
-    m_console->set_resolution(mode_setting.horizontal_active, mode_setting.vertical_active, mode_setting.horizontal_stride);
-    m_current_mode_setting = mode_setting;
     return {};
 }
 

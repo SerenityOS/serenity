@@ -88,10 +88,9 @@ ErrorOr<void> QEMUDisplayConnector::set_y_offset(size_t y_offset)
     return {};
 }
 
-ErrorOr<void> QEMUDisplayConnector::set_mode_setting(ModeSetting const& mode_setting)
+ErrorOr<void> QEMUDisplayConnector::perform_mode_setting_locked(ModeSetting& mode_setting)
 {
-    SpinlockLocker locker(m_modeset_lock);
-    VERIFY(m_console);
+    VERIFY(m_modeset_lock.is_locked());
     size_t width = mode_setting.horizontal_active;
     size_t height = mode_setting.vertical_active;
 
@@ -118,9 +117,6 @@ ErrorOr<void> QEMUDisplayConnector::set_mode_setting(ModeSetting const& mode_set
         return Error::from_errno(ENOTIMPL);
     }
 
-    m_console->set_resolution(width, height, width * sizeof(u32));
-
-    m_current_mode_setting = mode_setting;
     return {};
 }
 

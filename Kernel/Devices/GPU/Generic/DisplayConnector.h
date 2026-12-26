@@ -25,7 +25,7 @@ protected:
 
     GenericDisplayConnector(PhysicalAddress framebuffer_address, size_t width, size_t height, size_t pitch);
 
-    virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override { return Error::from_errno(ENOTSUP); }
+    virtual ErrorOr<void> perform_mode_setting_locked(ModeSetting&) override { return Error::from_errno(ENOTSUP); }
     virtual ErrorOr<void> set_safe_mode_setting() override { return {}; }
 };
 }

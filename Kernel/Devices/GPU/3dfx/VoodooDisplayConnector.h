@@ -27,7 +27,7 @@ private:
     ErrorOr<void> create_attached_framebuffer_console();
     VoodooDisplayConnector(PhysicalAddress framebuffer_address, size_t framebuffer_resource_size, Memory::TypedMapping<RegisterMap volatile>, NonnullOwnPtr<IOWindow> io_window);
 
-    virtual ErrorOr<void> set_mode_setting(ModeSetting const&) override;
+    virtual ErrorOr<void> perform_mode_setting_locked(ModeSetting&) override;
 
     ErrorOr<IterationDecision> for_each_dmt_timing_in_edid(Function<IterationDecision(EDID::DMT::MonitorTiming const&)>) const;
     ErrorOr<ModeSetting> find_suitable_mode(ModeSetting const& requested_mode) const;
