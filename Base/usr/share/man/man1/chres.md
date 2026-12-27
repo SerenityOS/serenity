@@ -10,7 +10,7 @@ $ chres <width> <height> [scale factor]
 
 ## Description
 
-`chres` changes the display resolution to <width>x<height>@<scale factor>x.
+`chres` changes the display resolution to \<width>x\<height>@\<scale factor>x.
 
 ## Options
 
