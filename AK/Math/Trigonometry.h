@@ -163,8 +163,13 @@ constexpr T cos(T angle)
 }
 
 template<FloatingPoint T>
-constexpr auto sincos(T angle, T& sin_val, T& cos_val)
+constexpr auto sincos(T angle)
 {
+    struct SinCos {
+        T sin, cos;
+    };
+    T sin_val, cos_val;
+
     using AK::SIMD::f32x2;
     using AK::SIMD::f64x2;
 
@@ -188,9 +193,7 @@ constexpr auto sincos(T angle, T& sin_val, T& cos_val)
         });
 
     if (is_constant_evaluated()) {
-        sin_val = sin(angle);
-        cos_val = cos(angle);
-        return;
+        return SinCos { sin(angle), cos(angle) };
     }
     if constexpr (IsSame<long double, T>) {
 #if ARCH(X86_64)
@@ -201,8 +204,8 @@ constexpr auto sincos(T angle, T& sin_val, T& cos_val)
 #else
         sin_val = sin(angle);
         cos_val = cos(angle);
-        return;
 #endif
+        return SinCos { sin_val, cos_val };
     }
 
 #ifdef AK_OS_SERENITY
@@ -254,6 +257,7 @@ constexpr auto sincos(T angle, T& sin_val, T& cos_val)
     sin_val = sin(angle);
     cos_val = cos(angle);
 #endif
+    return SinCos { sin_val, cos_val };
 }
 
 template<FloatingPoint T>
