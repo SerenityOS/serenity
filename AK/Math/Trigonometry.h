@@ -38,14 +38,16 @@ constexpr T sin(T angle)
     CONSTEXPR_STATE(sin, angle);
 
 #if ARCH(X86_64)
-    T ret;
-    asm(
-        "fsin"
-        : "=t"(ret)
-        : "0"(angle));
-    return ret;
-#else
-#    if defined(AK_OS_SERENITY)
+    if constexpr (SameAs<long double, T>) {
+        T ret;
+        asm(
+            "fsin"
+            : "=t"(ret)
+            : "0"(angle));
+        return ret;
+    }
+#endif
+#ifdef AK_OS_SERENITY
     T sign = 1;
     if (angle < 0) {
         angle = -angle;
@@ -87,9 +89,8 @@ constexpr T sin(T angle)
     };
     T angle_squared = angle * angle;
     return sign * (angle + angle * angle_squared * f(angle_squared));
-#    else
+#else
     CALL_BUILTIN(sin, angle);
-#    endif
 #endif
 }
 
@@ -99,14 +100,17 @@ constexpr T cos(T angle)
     CONSTEXPR_STATE(cos, angle);
 
 #if ARCH(X86_64)
-    T ret;
-    asm(
-        "fcos"
-        : "=t"(ret)
-        : "0"(angle));
-    return ret;
-#else
-#    if defined(AK_OS_SERENITY)
+    if constexpr (IsSame<long double, T>) {
+
+        T ret;
+        asm(
+            "fcos"
+            : "=t"(ret)
+            : "0"(angle));
+        return ret;
+    }
+#endif
+#ifdef AK_OS_SERENITY
     if (angle < 0)
         angle = -angle;
 
@@ -150,9 +154,8 @@ constexpr T cos(T angle)
     };
     T angle_squared = angle * angle;
     return sign * (1 + angle_squared * f(angle_squared));
-#    else
+#else
     CALL_BUILTIN(cos, angle);
-#    endif
 #endif
 }
 
@@ -165,14 +168,16 @@ constexpr void sincos(T angle, T& sin_val, T& cos_val)
         return;
     }
 #if ARCH(X86_64)
-    asm(
-        "fsincos"
-        : "=t"(cos_val), "=u"(sin_val)
-        : "0"(angle));
-#else
+    if constexpr (IsSame<long double, T>) {
+        asm(
+            "fsincos"
+            : "=t"(cos_val), "=u"(sin_val)
+            : "0"(angle));
+        return;
+    }
+#endif
     sin_val = sin(angle);
     cos_val = cos(angle);
-#endif
 }
 
 template<FloatingPoint T>
