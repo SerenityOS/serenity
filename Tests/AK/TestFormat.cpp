@@ -152,6 +152,9 @@ TEST_CASE(cast_integer_to_character)
 {
     EXPECT_EQ(ByteString::formatted("{:c}", static_cast<int>('a')), "a");
     EXPECT_EQ(ByteString::formatted("{:c}", static_cast<unsigned int>('f')), "f");
+    EXPECT_EQ(ByteString::formatted("{:c}", 0x80), "\xC2\x80");
+    EXPECT_EQ(ByteString::formatted("{:c}", 0x20ACu), "\xE2\x82\xAC");
+    EXPECT_EQ(ByteString::formatted("{:c}", 0x1F41Ell), "\xF0\x9F\x90\x9E");
 }
 
 TEST_CASE(boolean_values)
