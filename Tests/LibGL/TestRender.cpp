@@ -510,3 +510,62 @@ TEST_CASE(0015_pop_texture_matrix_regression)
 
     expect_bitmap_equals_reference(context->frontbuffer(), "0015_pop_texture_matrix_regression"sv);
 }
+
+TEST_CASE(0016_lights_normals)
+{
+    auto context = create_testing_context(64, 64);
+
+    glEnable(GL_LIGHTING);
+    glEnable(GL_LIGHT0);
+
+    f32 light_position[] = { 0.f, 0.f, 5.f, 1.f };
+    f32 light_diffuse[] = { .8f, .8f, .8f, 1.f };
+    f32 light_specular[] = { 1.f, 1.f, 1.f, 1.f };
+
+    glLightfv(GL_LIGHT0, GL_POSITION, light_position);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, light_diffuse);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, light_specular);
+
+    f32 mat_diffuse[] = { .7f, .3f, .2f, 1.f };
+    f32 mat_specular[] = { 1.f, 1.f, 1.f, 1.f };
+
+    glMaterialfv(GL_FRONT, GL_DIFFUSE, mat_diffuse);
+    glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular);
+    glMaterialf(GL_FRONT, GL_SHININESS, 64.f);
+
+    glScalef(2.f, 1.f, .5f);
+
+    // Test GL_NORMALIZE
+
+    glEnable(GL_NORMALIZE);
+    glDisable(GL_RESCALE_NORMAL);
+
+    glBegin(GL_TRIANGLES);
+
+    glNormal3f(1.f, 2.f, 1.f);
+    glVertex3f(-1.f, -.5f, 0.f);
+    glVertex3f(0.f, -.5f, 0.f);
+    glVertex3f(0.f, .5f, 0.f);
+
+    glEnd();
+
+    // Test GL_RESCALE_NORMAL
+
+    glDisable(GL_NORMALIZE);
+    glEnable(GL_RESCALE_NORMAL);
+
+    glBegin(GL_TRIANGLES);
+
+    glNormal3f(1.f, 2.f, 1.f);
+    glVertex3f(1.f, -.5f, 0.f);
+    glVertex3f(0.f, -.5f, 0.f);
+    glVertex3f(0.f, .5f, 0.f);
+
+    glEnd();
+
+    EXPECT_EQ(glGetError(), 0u);
+
+    context->present();
+
+    expect_bitmap_equals_reference(context->frontbuffer(), "0016_lights_normals"sv);
+}
