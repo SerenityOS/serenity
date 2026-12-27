@@ -33,7 +33,7 @@ public:
 private:
     ErrorOr<void> read_directory_contents();
 
-    void get_header();
+    [[nodiscard]] bool get_header();
 
     ISO9660FS& m_fs;
 
