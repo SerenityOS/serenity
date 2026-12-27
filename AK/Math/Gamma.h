@@ -305,7 +305,7 @@ constexpr T tgamma(T x)
     // FIXME: This assumes that large long double are always f80. Add support for f128.
     constexpr long long max_integer_whose_factorial_fits = (Extractor::mantissa_bits > FloatExtractor<double>::mantissa_bits ? 20 : (Extractor::mantissa_bits == FloatExtractor<double>::mantissa_bits ? 18 : (Extractor::mantissa_bits == FloatExtractor<float>::mantissa_bits ? 10 : 0)));
     static_assert(max_integer_whose_factorial_fits != 0, "tgamma needs to be aware of the integer factorial that fits in this floating point type.");
-    if ((int)x == x && x <= max_integer_whose_factorial_fits + 1) {
+    if (rint(x) == x && x <= max_integer_whose_factorial_fits + 1) {
         long long result = 1;
         for (long long cursor = 2; cursor < (long long)x; cursor++)
             result *= cursor;
