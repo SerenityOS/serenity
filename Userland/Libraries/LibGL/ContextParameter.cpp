@@ -108,6 +108,8 @@ Optional<ContextParameter> GLContext::get_context_parameter(GLenum name)
         return ContextParameter { .type = GL_INT, .value = { .integer_value = GL_FLOAT } };
     case GL_NORMALIZE:
         return ContextParameter { .type = GL_BOOL, .is_capability = true, .value = { .boolean_value = m_normalize } };
+    case GL_RESCALE_NORMAL:
+        return ContextParameter { .type = GL_BOOL, .is_capability = true, .value = { .boolean_value = m_rescale_normal } };
     case GL_PACK_ALIGNMENT:
         return ContextParameter { .type = GL_INT, .value = { .integer_value = m_packing_parameters.pack_alignment } };
     case GL_PACK_IMAGE_HEIGHT:
@@ -286,6 +288,11 @@ void GLContext::gl_disable(GLenum capability)
         rasterizer_options.normalization_enabled = false;
         update_rasterizer_options = true;
         break;
+    case GL_RESCALE_NORMAL:
+        m_rescale_normal = false;
+        rasterizer_options.rescale_normal_enabled = false;
+        update_rasterizer_options = true;
+        break;
     case GL_POINT_SMOOTH:
         m_point_smooth = false;
         rasterizer_options.point_smooth = false;
@@ -438,6 +445,11 @@ void GLContext::gl_enable(GLenum capability)
     case GL_NORMALIZE:
         m_normalize = true;
         rasterizer_options.normalization_enabled = true;
+        update_rasterizer_options = true;
+        break;
+    case GL_RESCALE_NORMAL:
+        m_rescale_normal = true;
+        rasterizer_options.rescale_normal_enabled = true;
         update_rasterizer_options = true;
         break;
     case GL_POINT_SMOOTH:

@@ -45,6 +45,7 @@ struct RasterizerOptions {
     float point_size { 1.f };
     bool scissor_enabled { false };
     bool normalization_enabled { false };
+    bool rescale_normal_enabled { false };
     Gfx::IntRect scissor_box;
     bool enable_color_write { true };
     float depth_offset_factor { 0 };

@@ -110,6 +110,7 @@ private:
     GPU::RasterizerOptions m_options;
     FloatMatrix4x4 m_model_view_transform;
     FloatMatrix3x3 m_normal_transform;
+    float m_normal_scale_factor { 1.0f };
     FloatMatrix4x4 m_projection_transform;
     GPU::LightModelParameters m_lighting_model;
     Clipper m_clipper;

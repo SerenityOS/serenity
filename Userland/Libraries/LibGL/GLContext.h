@@ -353,6 +353,7 @@ private:
 
     bool m_dither_enabled { true };
     bool m_normalize { false };
+    bool m_rescale_normal { false };
 
     // Stencil configuration
     bool m_stencil_test_enabled { false };

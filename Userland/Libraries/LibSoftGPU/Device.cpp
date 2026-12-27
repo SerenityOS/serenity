@@ -1025,6 +1025,8 @@ void Device::draw_primitives(GPU::PrimitiveType primitive_type, Vector<GPU::Vert
         vertex.eye_coordinates = m_model_view_transform * vertex.position;
 
         vertex.normal = m_normal_transform * vertex.normal;
+        if (m_options.rescale_normal_enabled)
+            vertex.normal *= m_normal_scale_factor;
         if (m_options.normalization_enabled)
             vertex.normal.normalize();
 
@@ -1636,9 +1638,15 @@ void Device::set_model_view_transform(Gfx::FloatMatrix4x4 const& model_view_tran
 {
     m_model_view_transform = model_view_transform;
 
+    auto inverse_model_view_transform = model_view_transform.inverse();
+
     // Set up normals transform by taking the upper left 3x3 elements from the model view matrix
     // See section 2.11.3 of the OpenGL 1.5 spec
-    m_normal_transform = model_view_transform.submatrix_from_topleft<3>().transpose().inverse();
+    m_normal_transform = inverse_model_view_transform.transpose().submatrix_from_topleft<3>();
+
+    // Set up the normal scale factor that is used for GL_RESCALE_NORMAL
+    // See section 2.11.3 of the OpenGL 1.5 spec
+    m_normal_scale_factor = 1.f / FloatVector3 { inverse_model_view_transform(2, 0), inverse_model_view_transform(2, 1), inverse_model_view_transform(2, 2) }.length();
 }
 
 void Device::set_projection_transform(Gfx::FloatMatrix4x4 const& projection_transform)
