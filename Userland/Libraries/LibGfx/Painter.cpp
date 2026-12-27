@@ -1152,6 +1152,9 @@ ALWAYS_INLINE static void do_draw_box_sampled_scaled_bitmap(Gfx::Bitmap& target,
             };
             IntRect enclosing_source_box = enclosing_int_rect(source_box).intersected(source.rect());
 
+            if (enclosing_source_box.is_empty())
+                continue;
+
             // Sum the contribution of all source pixels inside the projected pixel
             float red_accumulator = 0.f;
             float green_accumulator = 0.f;
@@ -1170,6 +1173,9 @@ ALWAYS_INLINE static void do_draw_box_sampled_scaled_bitmap(Gfx::Bitmap& target,
                     total_area += area;
                 }
             }
+
+            if (total_area == 0)
+                continue;
 
             Color src_pixel = {
                 round_to<u8>(min(red_accumulator / total_area, 255.f)),
@@ -2301,8 +2307,7 @@ void Painter::for_each_line_segment_on_elliptical_arc(FloatPoint p1, FloatPoint 
     FloatPoint current_point = relative_start;
     FloatPoint next_point = { 0, 0 };
 
-    float sin_x_axis, cos_x_axis;
-    AK::sincos(x_axis_rotation, sin_x_axis, cos_x_axis);
+    auto [sin_x_axis, cos_x_axis] = AK::sincos(x_axis_rotation);
     auto rotate_point = [sin_x_axis, cos_x_axis](FloatPoint& p) {
         auto original_x = p.x();
         auto original_y = p.y();
@@ -2319,8 +2324,7 @@ void Painter::for_each_line_segment_on_elliptical_arc(FloatPoint p1, FloatPoint 
     };
 
     for (float theta = theta_1; theta <= theta_1 + theta_delta; theta += theta_step) {
-        float s, c;
-        AK::sincos(theta, s, c);
+        auto [s, c] = AK::sincos(theta);
         next_point.set_x(a * c);
         next_point.set_y(b * s);
         rotate_point(next_point);

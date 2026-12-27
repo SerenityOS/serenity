@@ -43,7 +43,9 @@ static float color_stop_step(ColorStop const& previous_stop, ColorStop const& ne
     if (*next_stop.transition_hint <= 0)
         return 1;
     // Let C, the color weighting at that point, be equal to P^(logH(.5)).
-    auto c = AK::pow(p, AK::log<float>(0.5) / AK::log(*next_stop.transition_hint));
+    // Note: Using log2 is a bit cheaper usually, also `log2(0.5)` can be simplified to `-1`,
+    //       avoiding a log2 invoke.
+    auto c = AK::pow(p, -1.f / AK::log2(*next_stop.transition_hint));
     // The color at that point is then a linear blend between the colors of the two color stops,
     // blending (1 - C) of the first stop and C of the second stop.
     return c;
@@ -205,22 +207,21 @@ private:
 static auto create_linear_gradient(IntRect const& physical_rect, ReadonlySpan<ColorStop> color_stops, float angle, Optional<float> repeat_length)
 {
     float normalized_angle = normalized_gradient_angle_radians(angle);
-    float sin_angle, cos_angle;
-    AK::sincos(normalized_angle, sin_angle, cos_angle);
+    auto [s, c] = AK::sincos(normalized_angle);
 
     // Full length of the gradient
-    auto gradient_length = calculate_gradient_length(physical_rect.size(), sin_angle, cos_angle);
-    IntPoint offset { cos_angle * (gradient_length / 2), sin_angle * (gradient_length / 2) };
+    auto gradient_length = calculate_gradient_length(physical_rect.size(), s, c);
+    IntPoint offset { c * (gradient_length / 2), s * (gradient_length / 2) };
     auto center = physical_rect.translated(-physical_rect.location()).center();
     auto start_point = center - offset;
     // Rotate gradient line to be horizontal
-    auto rotated_start_point_x = start_point.x() * cos_angle - start_point.y() * -sin_angle;
+    auto rotated_start_point_x = start_point.x() * c - start_point.y() * -s;
 
     GradientLine gradient_line(gradient_length, color_stops, repeat_length);
     return Gradient {
         move(gradient_line),
         [=](int x, int y) {
-            return (x * cos_angle - (physical_rect.height() - y) * -sin_angle) - rotated_start_point_x;
+            return (x * c - (physical_rect.height() - y) * -s) - rotated_start_point_x;
         }
     };
 }
@@ -349,15 +350,14 @@ static auto make_linear_gradient_between_two_points(FloatPoint p0, FloatPoint p1
 {
     auto delta = p1 - p0;
     auto angle = AK::atan2(delta.y(), delta.x());
-    float sin_angle, cos_angle;
-    AK::sincos(angle, sin_angle, cos_angle);
-    int gradient_length = ceilf(p1.distance_from(p0));
-    auto rotated_start_point_x = p0.x() * cos_angle - p0.y() * -sin_angle;
+    auto [s, c] = AK::sincos(angle);
+    int gradient_length = AK::ceil(p1.distance_from(p0));
+    auto rotated_start_point_x = p0.x() * c - p0.y() * -s;
 
     return Gradient {
         GradientLine(gradient_length, color_stops, repeat_length, UsePremultipliedAlpha::No),
         [=](int x, int y) {
-            return (x * cos_angle - y * -sin_angle) - rotated_start_point_x;
+            return (x * c - y * -s) - rotated_start_point_x;
         }
     };
 }
