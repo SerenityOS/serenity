@@ -10,6 +10,7 @@
 #include <AK/LexicalPath.h>
 #include <AK/Math.h>
 #include <AK/NumberFormat.h>
+#include <AK/NumericLimits.h>
 #include <AK/String.h>
 #include <AK/StringUtils.h>
 #include <AK/Time.h>
@@ -82,6 +83,10 @@ Array g_sinh_perf_ranges = g_hyperbolic_perf_ranges;
 Array g_cosh_perf_ranges = g_hyperbolic_perf_ranges;
 Array g_tanh_perf_ranges = g_hyperbolic_perf_ranges;
 
+Array g_rounding_perf_ranges = to_array<Range>({ { -100, 100 }, { AK::FloatExtractor<double>::mantissa_max - 50, AK::FloatExtractor<double>::mantissa_max + 50 }, { -1e-10, 1e-10 } });
+Array g_rint_perf_ranges = g_rounding_perf_ranges;
+Array g_round_perf_ranges = g_rounding_perf_ranges;
+
 struct RangeWithCount : Range {
     u32 count {};
 };
@@ -96,6 +101,10 @@ Array g_hyperbolic_test_ranges = to_array<RangeWithCount>({ { { -10, 10 }, 150 }
 Array g_cosh_test_ranges = g_hyperbolic_test_ranges;
 Array g_sinh_test_ranges = g_hyperbolic_test_ranges;
 Array g_tanh_test_ranges = g_hyperbolic_test_ranges;
+
+Array g_rounding_test_ranges = to_array<RangeWithCount>({ { { -10, 10 }, 150 }, { { AK::FloatExtractor<double>::mantissa_max - 20, AK::FloatExtractor<double>::mantissa_max + 20 }, 50 }, { { -AK::FloatExtractor<double>::mantissa_max - 20., -AK::FloatExtractor<double>::mantissa_max + 20. }, 50 }, { { -1e-10, 1e-10 }, 50 } });
+Array g_rint_test_ranges = g_rounding_test_ranges;
+Array g_round_test_ranges = g_rounding_test_ranges;
 
 struct MathFunction {
     StringView name;
@@ -129,6 +138,10 @@ Array g_functions = to_array({
     DEFINE_MATH_FUNC(cosh),
     DEFINE_MATH_FUNC(sinh),
     DEFINE_MATH_FUNC(tanh),
+
+    DEFINE_MATH_FUNC(rint),
+    DEFINE_MATH_FUNC(round),
+
 });
 
 double ulp_of(double x)

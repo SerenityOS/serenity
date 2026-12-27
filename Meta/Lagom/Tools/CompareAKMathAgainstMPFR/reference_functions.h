@@ -20,4 +20,7 @@ double cosh(double x);
 double sinh(double x);
 double tanh(double x);
 
+double rint(double x);
+double round(double x);
+
 }
