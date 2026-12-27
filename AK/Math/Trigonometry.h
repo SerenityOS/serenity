@@ -7,10 +7,13 @@
 
 #pragma once
 
+#include <AK/Array.h>
 #include <AK/Concepts.h>
 #include <AK/Math/Constants.h>
 #include <AK/Math/Copysign.h>
+#include <AK/Math/Division.h>
 #include <AK/Math/Sqrt.h>
+#include <AK/SIMD.h>
 #include <math.h>
 
 #include <AK/Math/Macros.h>
@@ -160,24 +163,97 @@ constexpr T cos(T angle)
 }
 
 template<FloatingPoint T>
-constexpr void sincos(T angle, T& sin_val, T& cos_val)
+constexpr auto sincos(T angle, T& sin_val, T& cos_val)
 {
+    using AK::SIMD::f32x2;
+    using AK::SIMD::f64x2;
+
+    // See sin/cos for notes on these
+    constexpr auto SinCosTableF = to_array(
+        {
+            f32x2 { 2.6000548e-06f, 2.3194387e-05f },
+            f32x2 { -0.00019806615f, -0.0013855927f },
+            f32x2 { 0.0083330171f, 0.041663989f },
+            f32x2 { -0.16666657f, -0.49999931f },
+        });
+    constexpr auto SinCosTableD = to_array(
+        {
+            f64x2 { -7.3646464502210486e-13, -1.101249182846601e-11 },
+            f64x2 { 1.6047301196685753e-10, 2.0858735176345955e-09 },
+            f64x2 { -2.5051851497012596e-08, -2.7556950755056579e-07 },
+            f64x2 { 2.7557316077007725e-06, 2.4801583156341611e-05 },
+            f64x2 { -0.00019841269820094207, -0.001388888886393419 },
+            f64x2 { 0.0083333333332628792, 0.041666666665954213 },
+            f64x2 { -0.16666666666665811, -0.49999999999993117 },
+        });
+
     if (is_constant_evaluated()) {
         sin_val = sin(angle);
         cos_val = cos(angle);
         return;
     }
-#if ARCH(X86_64)
     if constexpr (IsSame<long double, T>) {
+#if ARCH(X86_64)
         asm(
             "fsincos"
             : "=t"(cos_val), "=u"(sin_val)
             : "0"(angle));
+#else
+        sin_val = sin(angle);
+        cos_val = cos(angle);
         return;
-    }
 #endif
+    }
+
+#ifdef AK_OS_SERENITY
+    Conditional<IsSame<T, f32>, f32x2, f64x2> sign = { 1, 1 };
+    if (angle < 0) {
+        angle = -angle;
+        sign[0] = -1;
+    }
+    if (angle >= 2 * Pi<T>)
+        angle = fmod(angle, 2 * Pi<T>);
+
+    if (angle >= Pi<T>) {
+        angle = angle - Pi<T>;
+        sign = -sign;
+    }
+
+    if (angle > Pi<T> / 2) {
+        angle = Pi<T> - angle;
+        sign[1] = -sign[1];
+    }
+
+    auto f = [=](T x) {
+        // FIXME: Find a nicer way of getting the coefficient table,
+        //        __builtin_choose_expr would make this trivial, but is only shipped
+        //        in C mode for GCC, Clang always supports it.
+        if constexpr (IsSame<f32, T>) {
+            auto coefficients = SinCosTableF;
+            f32x2 u = { 0, 0 };
+#    pragma GCC unroll 8
+            for (auto c : coefficients)
+                u = u * x + c;
+            return u;
+        } else {
+            auto coefficients = SinCosTableD;
+            f64x2 u = { 0, 0 };
+#    pragma GCC unroll 8
+            for (auto c : coefficients)
+                u = u * x + c;
+            return u;
+        }
+    };
+
+    T angle_squared = angle * angle;
+    auto f_a2 = f(angle_squared);
+    auto af_p1 = sign * (1 + angle_squared * f_a2);
+    sin_val = af_p1[0] * angle;
+    cos_val = af_p1[1];
+#else
     sin_val = sin(angle);
     cos_val = cos(angle);
+#endif
 }
 
 template<FloatingPoint T>
