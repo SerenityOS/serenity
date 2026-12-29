@@ -185,7 +185,7 @@ ErrorOr<void> VirtIONetworkAdapter::handle_device_config_change()
         if (is_feature_accepted(VIRTIO_NET_F_SPEED_DUPLEX)) {
             u32 speed = transport_entity().config_read32(*m_device_config, offsetof(VirtIONetConfig, speed));
             m_link_speed = speed;
-            u32 duplex = transport_entity().config_read32(*m_device_config, offsetof(VirtIONetConfig, duplex));
+            u8 duplex = transport_entity().config_read8(*m_device_config, offsetof(VirtIONetConfig, duplex));
             m_link_duplex = duplex == 0x01;
         }
     });
