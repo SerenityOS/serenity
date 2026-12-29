@@ -177,6 +177,9 @@ ErrorOr<void> VirtIONetworkAdapter::handle_device_config_change()
         if (is_feature_accepted(VIRTIO_NET_F_STATUS)) {
             u16 status = transport_entity().config_read16(*m_device_config, offsetof(VirtIONetConfig, status));
             m_link_up = (status & VIRTIO_NET_S_LINK_UP) != 0;
+        } else {
+            // Per VirtIO 1.2 section 5.1.5, assume the link is active when VIRTIO_NET_F_STATUS is not negotiated.
+            m_link_up = true;
         }
         if (is_feature_accepted(VIRTIO_NET_F_MTU)) {
             u16 mtu = transport_entity().config_read16(*m_device_config, offsetof(VirtIONetConfig, mtu));
