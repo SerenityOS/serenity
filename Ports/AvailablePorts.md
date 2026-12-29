@@ -147,7 +147,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`less`](less/)                                 | less                                                          | 710                   | https://www.greenwoodsoftware.com/less/                              |
 | [`libarchive`](libarchive/)                     | libarchive                                                    | 3.8.11                | https://libarchive.org/                                              |
 | [`libassuan`](libassuan/)                       | libassuan                                                     | 3.0.2                 | https://gnupg.org/software/libassuan/index.html                      |
-| [`libatomic_ops`](libatomic_ops/)               | libatomic_ops                                                 | 7.10.0                | https://github.com/bdwgc/libatomic_ops/                              |
+| [`libatomic_ops`](libatomic_ops/)               | libatomic_ops                                                 | 7.10.2                | https://github.com/bdwgc/libatomic_ops/                              |
 | [`libenet`](libenet/)                           | libenet                                                       | 1.3.18                | http://sauerbraten.org/enet/                                         |
 | [`libexpat`](libexpat/)                         | Expat                                                         | 2.6.4                 | https://libexpat.github.io/                                          |
 | [`libffi`](libffi/)                             | libffi                                                        | 3.8.3                 | https://www.sourceware.org/libffi/                                   |
