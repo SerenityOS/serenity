@@ -302,6 +302,9 @@ void InterruptManagement::set_interrupt_enabled_impl(InterruptNumber interrupt_n
 // FIXME: Share the code below with Arch/x86_64/InterruptManagement.cpp.
 ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t number_of_irqs)
 {
+    if (number_of_irqs == 0 || number_of_irqs > m_interrupt_handlers.size())
+        return Error::from_errno(EINVAL);
+
     auto is_slot_available = [this](size_t index) {
         return m_interrupt_handlers[index].handlers.with([](auto& handlers) { return handlers.list.is_empty(); }) && !m_interrupt_handlers[index].reserved;
     };
@@ -309,7 +312,7 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t 
     bool found_range = false;
     InterruptNumber first_irq = 0;
     SpinlockLocker locker(m_interrupt_handler_lock);
-    for (size_t start_irq = 0; start_irq < m_interrupt_handlers.size(); start_irq++) {
+    for (size_t start_irq = 0; start_irq + number_of_irqs <= m_interrupt_handlers.size(); start_irq++) {
         if (!is_slot_available(start_irq))
             continue;
 
@@ -330,8 +333,8 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t 
     if (!found_range)
         return Error::from_errno(EAGAIN);
 
-    for (auto irq = first_irq; irq < number_of_irqs; irq++)
-        set_interrupt_reserved(irq, true);
+    for (size_t off = 0; off < number_of_irqs; off++)
+        set_interrupt_reserved(first_irq + off, true);
 
     return first_irq;
 }
