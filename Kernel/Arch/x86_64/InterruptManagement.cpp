@@ -249,10 +249,14 @@ ErrorOr<InterruptNumber> InterruptManagement::reserve_interrupt_handlers(size_t 
         return m_interrupt_handlers[index].handlers.with([](auto& handlers) { return handlers.list.is_empty(); }) && !m_interrupt_handlers[index].reserved;
     };
 
+    // Start above the 16 legacy ISA IRQs (0..15) so dynamically reserved
+    // MSI/MSI-X vectors never collide with ISA devices that initialize later.
+    static constexpr size_t first_dynamic_irq = 16;
+
     bool found_range = false;
     InterruptNumber first_irq = 0;
     SpinlockLocker locker(m_interrupt_handler_lock);
-    for (size_t start_irq = 0; start_irq + number_of_irqs <= GENERIC_INTERRUPT_HANDLERS_COUNT; start_irq++) {
+    for (size_t start_irq = first_dynamic_irq; start_irq + number_of_irqs <= GENERIC_INTERRUPT_HANDLERS_COUNT; start_irq++) {
         if (!is_slot_available(start_irq))
             continue;
 
