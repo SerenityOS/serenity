@@ -137,6 +137,8 @@ public:
             }
             if (option->length() < sizeof(TCPOption))
                 return; // minimal option length
+            if (option->length() > (size_t)options_end - (size_t)next_option)
+                return; // The option would extend past the end of the header
             callback(*option);
             next_option += option->length();
         }
