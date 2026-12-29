@@ -7,6 +7,7 @@
  */
 
 #include <Kernel/Debug.h>
+#include <Kernel/Interrupts/InterruptDisabler.h>
 #include <Kernel/Locking/Mutex.h>
 #include <Kernel/Locking/MutexProtected.h>
 #include <Kernel/Net/EtherType.h>
@@ -65,7 +66,7 @@ void NetworkTask_main(void*)
 
     WaitQueue packet_wait_queue;
     struct WaitState {
-        size_t pending_packets = 0;
+        bool has_pending_packets = false;
         bool timeout_expired = false;
     };
     SpinlockProtected<WaitState, LockRank::None> wait_state;
@@ -78,10 +79,17 @@ void NetworkTask_main(void*)
             adapter.set_ipv4_netmask({ 255, 0, 0, 0 });
         }
 
+        // Disable interrupts while attaching on_receive and checking for
+        // packets that already arrived before NetworkTask started.
+        // FIXME: This assumes disabling interrupts is enough to ensure that no
+        //        new packets will be queued during this critical section.
+        InterruptDisabler disabler;
         adapter.on_receive = [&]() {
-            wait_state.with([](WaitState& state) { state.pending_packets++; });
+            wait_state.with([](WaitState& state) { state.has_pending_packets = true; });
             packet_wait_queue.notify_one();
         };
+        if (adapter.has_queued_packets())
+            wait_state.with([](WaitState& state) { state.has_pending_packets = true; });
     });
 
     size_t buffer_size = 64 * KiB;
@@ -118,12 +126,9 @@ void NetworkTask_main(void*)
             timeout_callback();
         }
 
-        size_t pending_packets = 0;
-
-        MUST(packet_wait_queue.wait_until(wait_state, [&pending_packets, &timer](WaitState& state) {
-            if (state.pending_packets > 0 || state.timeout_expired) {
-                pending_packets = state.pending_packets;
-                state.pending_packets = 0;
+        MUST(packet_wait_queue.wait_until(wait_state, [&timer](WaitState& state) {
+            if (state.has_pending_packets || state.timeout_expired) {
+                state.has_pending_packets = false;
                 state.timeout_expired = false;
                 TimerQueue::the().cancel_timer(*timer);
                 return true;
@@ -132,20 +137,25 @@ void NetworkTask_main(void*)
             return false;
         }));
 
-        while (pending_packets > 0) {
+        for (;;) {
+            bool dequeued_packet = false;
             size_t packet_size = 0;
 
             NetworkingManagement::the().for_each([&](auto& adapter) {
-                if (packet_size || !adapter.has_queued_packets()) {
+                if (dequeued_packet || !adapter.has_queued_packets()) {
                     return;
                 }
                 auto size = adapter.dequeue_packet(meta.buffer, buffer_size, meta.packet_timestamp);
-                VERIFY(size.has_value());
+                if (!size.has_value())
+                    return;
+                dequeued_packet = true;
                 packet_size = size.value();
-                pending_packets--;
                 dbgln_if(NETWORK_TASK_DEBUG, "NetworkTask: Dequeued packet from {} ({} bytes)", adapter.name(), packet_size);
                 meta.adapter = adapter;
             });
+
+            if (!dequeued_packet)
+                break;
 
             if (packet_size < sizeof(EthernetFrameHeader)) {
                 if (packet_size > 0)
