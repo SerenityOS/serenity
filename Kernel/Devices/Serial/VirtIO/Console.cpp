@@ -48,8 +48,8 @@ UNMAP_AFTER_INIT ErrorOr<void> Console::initialize_virtio_resources()
         }
     });
     dbgln("VirtIO::Console: cols: {}, rows: {}, max nr ports {}", cols, rows, max_nr_ports);
-    // Base receiveq/transmitq for port0 + optional control queues and 2 per every additional port
-    TRY(setup_queues(2 + max_nr_ports > 0 ? 2 + 2 * max_nr_ports : 0));
+    // Base receiveq/transmitq for port 0 plus optional control queues and 2 per additional port.
+    TRY(setup_queues(2 + (max_nr_ports > 0 ? 2 + 2 * (max_nr_ports - 1) : 0)));
     finish_init();
 
     if (is_feature_accepted(VIRTIO_CONSOLE_F_MULTIPORT)) {
