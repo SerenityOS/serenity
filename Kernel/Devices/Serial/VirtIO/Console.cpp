@@ -243,8 +243,10 @@ PCI_DRIVER(VirtIOConsoleDriver);
 
 ErrorOr<void> VirtIOConsoleDriver::probe(PCI::DeviceIdentifier const& pci_device_identifier) const
 {
-    if (pci_device_identifier.hardware_id().vendor_id != PCI::VendorID::VirtIO
-        || pci_device_identifier.hardware_id().device_id != PCI::DeviceID::VirtIOConsole)
+    auto hardware_id = pci_device_identifier.hardware_id();
+    if (hardware_id.vendor_id != PCI::VendorID::VirtIO
+        || (hardware_id.device_id != PCI::DeviceID::VirtIOConsole
+            && hardware_id.device_id != PCI::DeviceID::VirtIOConsoleModern))
         return ENOTSUP;
 
     auto console = TRY(Console::create_for_pci_instance(pci_device_identifier));

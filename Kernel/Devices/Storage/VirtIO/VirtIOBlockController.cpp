@@ -20,8 +20,10 @@ VirtIOBlockController::VirtIOBlockController()
 
 bool VirtIOBlockController::is_handled(PCI::DeviceIdentifier const& device_identifier)
 {
-    return device_identifier.hardware_id().vendor_id == PCI::VendorID::VirtIO
-        && device_identifier.hardware_id().device_id == PCI::DeviceID::VirtIOBlockDevice;
+    auto hardware_id = device_identifier.hardware_id();
+    return hardware_id.vendor_id == PCI::VendorID::VirtIO
+        && (hardware_id.device_id == PCI::DeviceID::VirtIOBlockDevice
+            || hardware_id.device_id == PCI::DeviceID::VirtIOBlockDeviceModern);
 }
 
 ErrorOr<void> VirtIOBlockController::add_device(PCI::DeviceIdentifier const& device_identifier)

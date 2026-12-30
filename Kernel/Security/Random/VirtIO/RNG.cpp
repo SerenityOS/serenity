@@ -78,8 +78,10 @@ PCI_DRIVER(VirtIOEntropyDriver);
 
 ErrorOr<void> VirtIOEntropyDriver::probe(PCI::DeviceIdentifier const& pci_device_identifier) const
 {
-    if (pci_device_identifier.hardware_id().vendor_id != PCI::VendorID::VirtIO
-        || pci_device_identifier.hardware_id().device_id != PCI::DeviceID::VirtIOEntropy)
+    auto hardware_id = pci_device_identifier.hardware_id();
+    if (hardware_id.vendor_id != PCI::VendorID::VirtIO
+        || (hardware_id.device_id != PCI::DeviceID::VirtIOEntropy
+            && hardware_id.device_id != PCI::DeviceID::VirtIOEntropyModern))
         return ENOTSUP;
 
     auto rng = TRY(RNG::create_for_pci_instance(pci_device_identifier));
