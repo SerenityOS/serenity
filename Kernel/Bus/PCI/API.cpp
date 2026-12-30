@@ -224,10 +224,36 @@ size_t get_BAR_space_size(DeviceIdentifier const& identifier, HeaderType0BaseReg
     VERIFY(to_underlying(pci_bar) < 6);
     u8 field = to_underlying(PCI::RegisterOffset::BAR0) + (to_underlying(pci_bar) << 2);
     u32 bar_reserved = read32_offsetted(identifier, field);
+    auto space_type = get_BAR_space_type(bar_reserved);
+
+    if (space_type == BARSpaceType::Memory64BitSpace && pci_bar != HeaderType0BaseRegister::BAR5) {
+        u32 next_bar_reserved = read32_offsetted(identifier, field + 4);
+        write32_offsetted(identifier, field, 0xFFFFFFFF);
+        write32_offsetted(identifier, field + 4, 0xFFFFFFFF);
+        u64 space_size = read32_offsetted(identifier, field);
+        space_size |= static_cast<u64>(read32_offsetted(identifier, field + 4)) << 32;
+        write32_offsetted(identifier, field, bar_reserved);
+        write32_offsetted(identifier, field + 4, next_bar_reserved);
+        space_size &= BAR_ADDRESS_MASK;
+        if (space_size == 0)
+            return 0;
+        return (~space_size) + 1;
+    }
+
     write32_offsetted(identifier, field, 0xFFFFFFFF);
     u32 space_size = read32_offsetted(identifier, field);
     write32_offsetted(identifier, field, bar_reserved);
-    space_size &= BAR_ADDRESS_MASK;
+    if (space_type == BARSpaceType::IOSpace) {
+        space_size &= BAR_IO_ADDRESS_MASK;
+        if (space_size == 0)
+            return 0;
+        if ((space_size & 0xFFFF0000) == 0)
+            space_size |= 0xFFFF0000;
+    } else {
+        space_size &= BAR_ADDRESS_MASK;
+        if (space_size == 0)
+            return 0;
+    }
     space_size = (~space_size) + 1;
     return space_size;
 }
