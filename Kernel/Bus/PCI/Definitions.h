@@ -106,6 +106,7 @@ static constexpr u8 MSI_MMC_FORMAT_MASK = 0xe;
 static constexpr u16 MSIX_CONTROL_TABLE_MASK = 0x07ff;
 static constexpr u8 MSIX_TABLE_BIR_MASK = 0x7;
 static constexpr u32 MSIX_TABLE_OFFSET_MASK = 0xffff'fff8;
+static constexpr u16 MSIX_CONTROL_FUNCTION_MASK = 0x4000;
 static constexpr u16 MSIX_CONTROL_ENABLE = 0x8000;
 static constexpr u8 MSIX_CONTROL_OFFSET = 2;
 static constexpr u8 MSIX_TABLE_OFFSET_OFFSET = 4;
@@ -553,6 +554,7 @@ public:
 
     void initialize();
     bool is_msix_capable() const { return m_msix_info.table_size > 0; }
+    u16 get_msix_table_size() const { return m_msix_info.table_size; }
     u8 get_msix_table_bar() const { return m_msix_info.table_bar; }
     u32 get_msix_table_offset() const { return m_msix_info.table_offset; }
 
