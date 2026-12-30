@@ -122,14 +122,39 @@ UNMAP_AFTER_INIT bool Access::find_and_register_pci_host_bridges_from_acpi_mcfg_
         return false;
     auto& mcfg = *(ACPI::Structures::MCFG*)mcfg_region_or_error.value()->vaddr().offset(mcfg_table.offset_in_page()).as_ptr();
     dbgln_if(PCI_DEBUG, "PCI: Checking MCFG @ {}, {}", VirtualAddress(&mcfg), mcfg_table);
+    struct MergedDomain {
+        u16 segment_group;
+        u64 base_addr;
+        u8 start_bus;
+        u8 end_bus;
+    };
+    Vector<MergedDomain> merged_domains;
     for (u32 index = 0; index < ((mcfg.header.length - sizeof(ACPI::Structures::MCFG)) / sizeof(ACPI::Structures::PCI_MMIO_Descriptor)); index++) {
+        u16 seg_group = mcfg.descriptors[index].seg_group_number;
         u8 start_bus = mcfg.descriptors[index].start_pci_bus;
         u8 end_bus = mcfg.descriptors[index].end_pci_bus;
-        u64 start_addr = mcfg.descriptors[index].base_addr;
+        u64 base_addr = mcfg.descriptors[index].base_addr;
 
-        Domain pci_domain { index, start_bus, end_bus };
-        dmesgln("PCI: New PCI domain @ {}, PCI buses ({}-{})", PhysicalAddress { start_addr }, start_bus, end_bus);
-        auto host_bridge = MemoryBackedHostBridge::must_create(pci_domain, PhysicalAddress { start_addr });
+        bool merged = false;
+        for (auto& existing : merged_domains) {
+            if (existing.segment_group == seg_group && existing.base_addr == base_addr) {
+                existing.start_bus = min(existing.start_bus, start_bus);
+                existing.end_bus = max(existing.end_bus, end_bus);
+                merged = true;
+                break;
+            }
+        }
+        if (!merged && merged_domains.try_append({ seg_group, base_addr, start_bus, end_bus }).is_error())
+            return false;
+    }
+
+    for (auto const& domain_info : merged_domains) {
+        Domain pci_domain { domain_info.segment_group, domain_info.start_bus, domain_info.end_bus };
+        // Per PCI Firmware Specification 4.1.2, MCFG base_addr always corresponds to bus 0
+        // of the segment group, whereas MemoryBackedHostBridge expects the base address for start_bus.
+        auto start_bus_addr = PhysicalAddress { domain_info.base_addr }.offset(MEMORY_RANGE_PER_BUS * static_cast<size_t>(domain_info.start_bus));
+        dmesgln("PCI: New PCI domain {} @ {}, PCI buses ({}-{})", domain_info.segment_group, start_bus_addr, domain_info.start_bus, domain_info.end_bus);
+        auto host_bridge = MemoryBackedHostBridge::must_create(pci_domain, start_bus_addr);
         add_host_controller(move(host_bridge));
     }
 
