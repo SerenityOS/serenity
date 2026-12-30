@@ -93,9 +93,11 @@ static constexpr u16 MAX_INFLIGHT_PACKETS = 128;
 
 UNMAP_AFTER_INIT ErrorOr<bool> VirtIONetworkAdapter::probe(PCI::DeviceIdentifier const& pci_device_identifier)
 {
-    if (pci_device_identifier.hardware_id().vendor_id != PCI::VendorID::VirtIO)
+    auto hardware_id = pci_device_identifier.hardware_id();
+    if (hardware_id.vendor_id != PCI::VendorID::VirtIO)
         return false;
-    if (pci_device_identifier.hardware_id().device_id != PCI::DeviceID::VirtIONetAdapter)
+    if (hardware_id.device_id != PCI::DeviceID::VirtIONetAdapter
+        && hardware_id.device_id != PCI::DeviceID::VirtIONetAdapterModern)
         return false;
     return true;
 }
