@@ -77,6 +77,7 @@ PCIeTransportLink::PCIeTransportLink(PCI::DeviceIdentifier const& pci_identifier
 ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtIO::Device>, VirtIO::Device& parent_device)
 {
     TRY(create_interrupt_handler(parent_device));
+    PCI::enable_memory_space(device_identifier());
     PCI::enable_bus_mastering(device_identifier());
 
     for (auto const& capability : device_identifier().capabilities()) {
@@ -99,8 +100,8 @@ ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtI
             if (raw_config_type == static_cast<u8>(ConfigurationType::PCICapabilitiesAccess))
                 continue;
             if (raw_config_type < static_cast<u8>(ConfigurationType::Common) || raw_config_type > static_cast<u8>(ConfigurationType::PCICapabilitiesAccess)) {
-                dbgln("{}: Unknown capability configuration type: {}", device_name(), raw_config_type);
-                return Error::from_errno(ENXIO);
+                dbgln_if(VIRTIO_DEBUG, "{}: Ignoring unknown capability configuration type: {}", device_name(), raw_config_type);
+                continue;
             }
             config.cfg_type = static_cast<ConfigurationType>(raw_config_type);
             auto cap_length = capability.read8(0x2);
@@ -136,6 +137,8 @@ ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtI
 
     if (m_use_mmio.was_set()) {
         for (auto& cfg : m_configs) {
+            if (m_register_bases[cfg.resource_index])
+                continue;
             auto mapping_io_window = TRY(IOWindow::create_for_pci_device_bar(device_identifier(), static_cast<PCI::HeaderType0BaseRegister>(cfg.resource_index)));
             m_register_bases[cfg.resource_index] = move(mapping_io_window);
         }
