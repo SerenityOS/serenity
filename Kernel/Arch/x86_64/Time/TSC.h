@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <AK/Optional.h>
 #include <AK/Types.h>
 #include <Kernel/Library/NonnullLockRefPtr.h>
 #include <Kernel/Time/TimeSource.h>
@@ -26,6 +27,9 @@ public:
     virtual u64 frequency() const override { return m_frequency; }
 
 private:
+    explicit TSC(u64 frequency);
+    static Optional<u64> query_frequency_from_cpuid();
+
     u64 m_frequency { 0 };
 };
 
