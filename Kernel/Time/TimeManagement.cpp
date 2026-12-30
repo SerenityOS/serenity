@@ -247,8 +247,6 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
     auto periodic_timers = scan_and_initialize_periodic_timers();
     auto non_periodic_timers = scan_for_non_periodic_timers();
 
-    VERIFY(periodic_timers.size() + non_periodic_timers.size() > 0);
-
     size_t taken_periodic_timers_count = 0;
     size_t taken_non_periodic_timers_count = 0;
 
@@ -260,18 +258,24 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
         taken_non_periodic_timers_count += 1;
     }
 
-    // Use the HPET main counter frequency for time purposes. This is likely
-    // a much higher frequency than the interrupt itself and allows us to
-    // keep a more accurate time
-    m_time_source = HPET::the();
+    if (HPET::initialized()) {
+        // Use the HPET main counter frequency for time purposes. This is likely
+        // a much higher frequency than the interrupt itself and allows us to
+        // keep a more accurate time.
+        m_time_source = HPET::the();
+    }
 
-    MUST(m_system_timer->try_to_set_frequency(m_system_timer->calculate_nearest_possible_frequency(OPTIMAL_TICKS_PER_SECOND_RATE)));
+    if (m_system_timer)
+        MUST(m_system_timer->try_to_set_frequency(m_system_timer->calculate_nearest_possible_frequency(OPTIMAL_TICKS_PER_SECOND_RATE)));
 
     if (TSC::is_supported_and_invariant()) {
-        auto tsc = TSC::create(*m_time_source).release_value_but_fixme_should_propagate_errors();
-        register_time_source(tsc).release_value_but_fixme_should_propagate_errors();
+        auto tsc_or_error = m_time_source ? TSC::create(*m_time_source) : TSC::create_from_cpuid();
+        if (!tsc_or_error.is_error()) {
+            auto tsc = tsc_or_error.release_value();
+            register_time_source(tsc).release_value_but_fixme_should_propagate_errors();
 
-        m_time_source = tsc;
+            m_time_source = tsc;
+        }
     }
 
     if (periodic_timers.size() > taken_periodic_timers_count) {
@@ -287,12 +291,15 @@ UNMAP_AFTER_INIT void TimeManagement::probe_and_set_x86_hardware_timers()
         MUST(m_profile_timer->try_to_set_frequency(m_profile_timer->calculate_nearest_possible_frequency(1)));
     }
 
-    if (APIC::initialized()) {
+    if (APIC::initialized() && m_time_source) {
         if (auto* apic_timer = APIC::the().initialize_timers(*m_time_source)) {
             dmesgln("Duration: Using APIC timer as system timer");
             m_system_timer = apic_timer;
         }
     }
+
+    if (!m_system_timer || !m_time_source)
+        PANIC("TimeManagement: No supported timer or time source was found");
 }
 #elif ARCH(AARCH64)
 UNMAP_AFTER_INIT void TimeManagement::probe_and_set_aarch64_hardware_timers()
