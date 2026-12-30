@@ -85,7 +85,7 @@ void Device::enable_extended_message_signalled_interrupts()
 {
     for (auto& capability : m_pci_identifier->capabilities()) {
         if (capability.id().value() == PCI::Capabilities::ID::MSIX)
-            capability.write16(MSI_CONTROL_OFFSET, capability.read16(MSI_CONTROL_OFFSET) | MSIX_CONTROL_ENABLE);
+            capability.write16(MSIX_CONTROL_OFFSET, (capability.read16(MSIX_CONTROL_OFFSET) | MSIX_CONTROL_ENABLE) & ~(MSIX_CONTROL_FUNCTION_MASK));
     }
 }
 
@@ -93,7 +93,7 @@ void Device::disable_extended_message_signalled_interrupts()
 {
     for (auto& capability : m_pci_identifier->capabilities()) {
         if (capability.id().value() == PCI::Capabilities::ID::MSIX)
-            capability.write16(MSI_CONTROL_OFFSET, capability.read16(MSI_CONTROL_OFFSET) & ~(MSIX_CONTROL_ENABLE));
+            capability.write16(MSIX_CONTROL_OFFSET, capability.read16(MSIX_CONTROL_OFFSET) & ~(MSIX_CONTROL_ENABLE));
     }
 }
 
@@ -108,7 +108,8 @@ PCI::InterruptType Device::get_interrupt_type()
 ErrorOr<InterruptType> Device::reserve_irqs(size_t number_of_irqs, AllowedInterruptTypes allowed_interrupt_types)
 {
     // Let us not allow partial allocation of IRQs for MSIx.
-    if (has_flag(allowed_interrupt_types, AllowedInterruptTypes::MSIX) && is_msix_capable()) {
+    if (has_flag(allowed_interrupt_types, AllowedInterruptTypes::MSIX) && is_msix_capable()
+        && number_of_irqs <= m_pci_identifier->get_msix_table_size()) {
         m_interrupt_range.m_start_irq = TRY(InterruptManagement::the().reserve_interrupt_handlers(number_of_irqs));
         m_interrupt_range.m_irq_count = number_of_irqs;
         m_interrupt_range.m_type = InterruptType::MSIX;
