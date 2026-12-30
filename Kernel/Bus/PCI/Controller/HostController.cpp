@@ -195,28 +195,14 @@ UNMAP_AFTER_INIT void HostController::enumerate_attached_devices(Function<void(E
     VERIFY(Access::the().access_lock().is_locked());
     VERIFY(Access::the().scan_lock().is_locked());
     m_enumerated_buses.fill(false);
-    // First scan bus 0. Find any device on that bus, and if it's a PCI-to-PCI
-    // bridge, recursively scan it too.
-    m_enumerated_buses.set(m_domain.start_bus(), true);
-    enumerate_bus(callback, post_bridge_callback, m_domain.start_bus(), true);
-
-    // Handle Multiple PCI host bridges on bus 0, device 0, functions 1-7 (function 0
-    // is the main host bridge).
-    // If we happen to miss some PCI buses because they are not reachable through
-    // recursive PCI-to-PCI bridges starting from bus 0, we might find them here.
-    if ((read8_field(0, 0, 0, PCI::RegisterOffset::HEADER_TYPE) & 0x80) != 0) {
-        for (int bus_as_function_number = 1; bus_as_function_number < 8; ++bus_as_function_number) {
-            if (read16_field(0, 0, bus_as_function_number, PCI::RegisterOffset::VENDOR_ID) == PCI::NONE_VALUE)
-                continue;
-            if (read8_field(0, 0, bus_as_function_number, PCI::RegisterOffset::CLASS) != to_underlying(PCI::ClassID::Bridge))
-                continue;
-            if (Checked<u8>::addition_would_overflow(m_domain.start_bus(), bus_as_function_number))
-                break;
-            if (m_enumerated_buses.get(m_domain.start_bus() + bus_as_function_number))
-                continue;
-            enumerate_bus(callback, post_bridge_callback, m_domain.start_bus() + bus_as_function_number, false);
-            m_enumerated_buses.set(m_domain.start_bus() + bus_as_function_number, true);
-        }
+    // Scan every bus in the domain that has not already been reached through a
+    // PCI-to-PCI bridge. Systems with multiple PCIe root complexes can place
+    // root bridges on non-zero buses even when bus 0 has no devices.
+    for (u16 bus = m_domain.start_bus(); bus <= m_domain.end_bus(); ++bus) {
+        if (m_enumerated_buses.get(bus))
+            continue;
+        m_enumerated_buses.set(bus, true);
+        enumerate_bus(callback, post_bridge_callback, bus, true);
     }
 }
 
