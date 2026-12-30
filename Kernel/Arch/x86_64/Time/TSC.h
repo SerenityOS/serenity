@@ -16,6 +16,7 @@ namespace Kernel {
 class TSC : public TimeSource {
 public:
     static ErrorOr<NonnullLockRefPtr<TSC>> create(TimeSource& calibration_reference);
+    static ErrorOr<NonnullLockRefPtr<TSC>> create_from_cpuid();
     static bool is_supported_and_invariant();
 
     TSC(TimeSource& calibration_reference);

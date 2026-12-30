@@ -19,6 +19,14 @@ ErrorOr<NonnullLockRefPtr<TSC>> TSC::create(TimeSource& calibration_reference)
     return adopt_nonnull_lock_ref_or_enomem(new (nothrow) TSC(calibration_reference));
 }
 
+ErrorOr<NonnullLockRefPtr<TSC>> TSC::create_from_cpuid()
+{
+    auto frequency = query_frequency_from_cpuid();
+    if (!frequency.has_value())
+        return Error::from_errno(ENOTSUP);
+    return adopt_nonnull_lock_ref_or_enomem(new (nothrow) TSC(frequency.value()));
+}
+
 Optional<u64> TSC::query_frequency_from_cpuid()
 {
     // Check the standard hypervisor timing leaf (0x40000010) first.
