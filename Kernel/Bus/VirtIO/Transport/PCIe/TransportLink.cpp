@@ -64,7 +64,7 @@ StringView PCIeTransportLink::determine_device_class_name() const
     }
 }
 
-ErrorOr<void> PCIeTransportLink::create_interrupt_handler(VirtIO::Device& parent_device)
+ErrorOr<void> PCIeTransportLink::setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device& parent_device, u16)
 {
     VERIFY(m_irq_handlers.is_empty());
     TRY(reserve_irqs(1, PCI::AllowedInterruptTypes::Pin));
@@ -79,12 +79,8 @@ PCIeTransportLink::PCIeTransportLink(PCI::DeviceIdentifier const& pci_identifier
     dbgln("{}: Found @ {}", determine_device_class_name(), device_identifier().address());
 }
 
-ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtIO::Device>, VirtIO::Device& parent_device)
+ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtIO::Device>)
 {
-    TRY(create_interrupt_handler(parent_device));
-    PCI::enable_memory_space(device_identifier());
-    PCI::enable_bus_mastering(device_identifier());
-
     for (auto const& capability : device_identifier().capabilities()) {
         if (capability.id().value() == PCI::Capabilities::ID::VendorSpecific) {
             // We have a virtio_pci_cap
@@ -154,6 +150,9 @@ ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtI
         auto mapping_io_window = TRY(IOWindow::create_for_pci_device_bar(device_identifier(), PCI::HeaderType0BaseRegister::BAR0));
         m_register_bases[0] = move(mapping_io_window);
     }
+
+    PCI::enable_memory_space(device_identifier());
+    PCI::enable_bus_mastering(device_identifier());
     return {};
 }
 
