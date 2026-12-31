@@ -130,16 +130,6 @@ UNMAP_AFTER_INIT void StorageManagement::enumerate_pci_controllers(bool nvme_pol
                     m_controllers.try_append(controller.release_value()).release_value_but_fixme_should_propagate_errors();
                 }
             }
-            if (VirtIOBlockController::is_handled(device_identifier)) {
-                if (virtio_controller.is_null()) {
-                    auto controller = make_ref_counted<VirtIOBlockController>();
-                    m_controllers.try_append(controller).release_value_but_fixme_should_propagate_errors();
-                    virtio_controller = controller;
-                }
-                if (auto res = virtio_controller->add_device(device_identifier); res.is_error()) {
-                    dmesgln("Unable to initialize VirtIO block device: {}", res.error());
-                }
-            }
         };
 
         auto const& handle_base_device = [&](PCI::DeviceIdentifier const& device_identifier) {
@@ -158,6 +148,20 @@ UNMAP_AFTER_INIT void StorageManagement::enumerate_pci_controllers(bool nvme_pol
         };
 
         MUST(PCI::enumerate([&](PCI::DeviceIdentifier const& device_identifier) -> void {
+            if (VirtIOBlockController::is_handled(device_identifier)) {
+                if (virtio_controller.is_null()) {
+                    auto controller = make_ref_counted<VirtIOBlockController>();
+                    if (auto res = m_controllers.try_append(controller); res.is_error()) {
+                        dmesgln("Unable to register VirtIO block controller: {}", res.error());
+                        return;
+                    }
+                    virtio_controller = controller;
+                }
+                if (auto res = virtio_controller->add_device(device_identifier); res.is_error()) {
+                    dmesgln("Unable to initialize VirtIO block device: {}", res.error());
+                }
+                return;
+            }
             auto class_code = device_identifier.class_code();
             if (class_code == PCI::ClassID::MassStorage) {
                 handle_mass_storage_device(device_identifier);
