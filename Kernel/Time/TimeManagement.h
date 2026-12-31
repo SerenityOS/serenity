@@ -52,7 +52,7 @@ public:
 
     UnixDateTime epoch_time(TimePrecision = TimePrecision::Precise) const;
     void set_epoch_time(UnixDateTime);
-    time_t ticks_per_second() const;
+    size_t ticks_per_second() const;
     UnixDateTime boot_time();
     Duration clock_resolution() const;
 
