@@ -7,6 +7,7 @@
 #include <AK/Singleton.h>
 #include <Kernel/Boot/CommandLine.h>
 #include <Kernel/Bus/PCI/API.h>
+#include <Kernel/Bus/PCI/IDs.h>
 #include <Kernel/Library/KString.h>
 #include <Kernel/Memory/AnonymousVMObject.h>
 #include <Kernel/Net/Intel/E1000NetworkAdapter.h>
@@ -106,7 +107,7 @@ RefPtr<NetworkAdapter> NetworkingManagement::lookup_by_name(StringView name) con
 
 ErrorOr<FixedStringBuffer<IFNAMSIZ>> NetworkingManagement::generate_interface_name_from_pci_address(PCI::DeviceIdentifier const& device_identifier)
 {
-    VERIFY(device_identifier.class_code().value() == 0x2);
+    VERIFY(device_identifier.class_code().value() == 0x2 || device_identifier.hardware_id().vendor_id == PCI::VendorID::VirtIO);
     // Note: This stands for e - "Ethernet", p - "Port" as for PCI bus, "s" for slot as for PCI slot
     auto name = TRY(FixedStringBuffer<IFNAMSIZ>::formatted("ep{}s{}", device_identifier.address().bus(), device_identifier.address().device()));
     VERIFY(!NetworkingManagement::the().lookup_by_name(name.representable_view()));
@@ -147,8 +148,12 @@ bool NetworkingManagement::initialize()
 {
     if (!kernel_command_line().is_physical_networking_disabled() && !PCI::Access::is_disabled()) {
         MUST(PCI::enumerate([&](PCI::DeviceIdentifier const& device_identifier) {
-            // Note: PCI class 2 is the class of Network devices
-            if (device_identifier.class_code().value() != 0x02)
+            // Note: PCI class 2 is the class of Network devices. Modern VirtIO
+            // network devices are identified by PCI vendor and device ID and
+            // are not required by the VirtIO specification to use class 2.
+            auto virtio_probe = VirtIONetworkAdapter::probe(device_identifier);
+            bool is_virtio_net = !virtio_probe.is_error() && virtio_probe.value();
+            if (device_identifier.class_code().value() != 0x02 && !is_virtio_net)
                 return;
             auto result = determine_network_device(device_identifier);
             if (result.is_error()) {
