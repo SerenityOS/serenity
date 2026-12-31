@@ -1093,7 +1093,7 @@ char* getpass(char const* prompt)
 // https://pubs.opengroup.org/onlinepubs/9699919799/functions/sysconf.html
 long sysconf(int name)
 {
-    int rc = syscall(SC_sysconf, name);
+    auto rc = static_cast<intptr_t>(syscall(SC_sysconf, name));
     __RETURN_WITH_ERRNO(rc, rc, -1);
 }
 
