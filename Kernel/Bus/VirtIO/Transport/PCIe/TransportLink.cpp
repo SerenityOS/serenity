@@ -66,9 +66,10 @@ StringView PCIeTransportLink::determine_device_class_name() const
 
 ErrorOr<void> PCIeTransportLink::create_interrupt_handler(VirtIO::Device& parent_device)
 {
+    VERIFY(m_irq_handlers.is_empty());
     TRY(reserve_irqs(1, PCI::AllowedInterruptTypes::Pin));
-    auto irq = MUST(allocate_irq(0));
-    m_irq_handler = TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq));
+    auto irq = TRY(allocate_irq(0));
+    TRY(m_irq_handlers.try_append(TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq))));
     return {};
 }
 
@@ -159,12 +160,14 @@ ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtI
 void PCIeTransportLink::disable_interrupts(Badge<VirtIO::Device>)
 {
     disable_pin_based_interrupts();
-    m_irq_handler->disable_irq();
+    for (auto& handler : m_irq_handlers)
+        handler->disable_irq();
 }
 
 void PCIeTransportLink::enable_interrupts(Badge<VirtIO::Device>)
 {
-    m_irq_handler->enable_irq();
+    for (auto& handler : m_irq_handlers)
+        handler->enable_irq();
     enable_pin_based_interrupts();
 }
 
