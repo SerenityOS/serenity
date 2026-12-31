@@ -98,7 +98,7 @@ ErrorOr<void> Device::setup_queues(u16 requested_queue_count)
         if (requested_queue_count == 0) {
             m_queue_count = maximum_queue_count;
         } else if (requested_queue_count > maximum_queue_count) {
-            dbgln("{}: {} queues requested but only {} available!", m_class_name, m_queue_count, maximum_queue_count);
+            dbgln("{}: {} queues requested but only {} available!", m_class_name, requested_queue_count, maximum_queue_count);
             return Error::from_errno(ENXIO);
         } else {
             m_queue_count = requested_queue_count;
