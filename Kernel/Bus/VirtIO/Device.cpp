@@ -11,11 +11,7 @@ namespace Kernel::VirtIO {
 
 UNMAP_AFTER_INIT ErrorOr<void> Device::initialize_virtio_resources()
 {
-    TRY(m_transport_entity->locate_configurations_and_resources({}, *this));
-    // NOTE: We enable interrupts at least after the m_register_bases[0] ptr is
-    // assigned with an IOWindow, to ensure that in case of getting an interrupt
-    // we can access registers from that IO window range.
-    m_transport_entity->enable_interrupts({});
+    TRY(m_transport_entity->locate_configurations_and_resources({}));
 
     // NOTE: Status bits should be set to 0 to keep them in sync, because
     // we reset the device shortly afterwards.
@@ -108,6 +104,8 @@ ErrorOr<void> Device::setup_queues(u16 requested_queue_count)
         dbgln("{}: device's available queue count could not be determined!", m_class_name);
     }
 
+    TRY(m_transport_entity->setup_interrupts({}, *this, m_queue_count));
+
     dbgln_if(VIRTIO_DEBUG, "{}: Setting up {} queues", m_class_name, m_queue_count);
     for (u16 i = 0; i < m_queue_count; i++)
         TRY(setup_queue(i));
@@ -115,6 +113,8 @@ ErrorOr<void> Device::setup_queues(u16 requested_queue_count)
     // NOTE: Queues can only be activated *after* all others queues were also configured
     for (u16 i = 0; i < m_queue_count; i++)
         TRY(m_transport_entity->activate_queue({}, i));
+
+    m_transport_entity->enable_interrupts({});
     return {};
 }
 

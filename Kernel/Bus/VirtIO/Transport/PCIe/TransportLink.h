@@ -28,11 +28,10 @@ private:
     explicit PCIeTransportLink(PCI::DeviceIdentifier const& pci_identifier);
 
     // ^TransportEntity
-    virtual ErrorOr<void> locate_configurations_and_resources(Badge<VirtIO::Device>, VirtIO::Device&) override;
+    virtual ErrorOr<void> locate_configurations_and_resources(Badge<VirtIO::Device>) override;
+    virtual ErrorOr<void> setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device&, u16 queue_count) override;
     virtual void disable_interrupts(Badge<VirtIO::Device>) override;
     virtual void enable_interrupts(Badge<VirtIO::Device>) override;
-
-    ErrorOr<void> create_interrupt_handler(VirtIO::Device&);
 
     // FIXME: There could be multiple IRQ (MSI-X) handlers for a VirtIO device.
     // Find a way to use all of them.

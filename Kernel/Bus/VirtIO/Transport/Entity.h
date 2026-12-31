@@ -18,7 +18,8 @@ class TransportEntity {
 public:
     virtual ~TransportEntity() = default;
 
-    virtual ErrorOr<void> locate_configurations_and_resources(Badge<VirtIO::Device>, VirtIO::Device&) = 0;
+    virtual ErrorOr<void> locate_configurations_and_resources(Badge<VirtIO::Device>) = 0;
+    virtual ErrorOr<void> setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device&, u16 queue_count) = 0;
     virtual void disable_interrupts(Badge<VirtIO::Device>) = 0;
     virtual void enable_interrupts(Badge<VirtIO::Device>) = 0;
 
