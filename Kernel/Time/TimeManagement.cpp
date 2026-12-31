@@ -192,7 +192,7 @@ UNMAP_AFTER_INIT void TimeManagement::initialize()
     m_initialized = true;
 }
 
-time_t TimeManagement::ticks_per_second() const
+size_t TimeManagement::ticks_per_second() const
 {
     return m_time_source->frequency();
 }
