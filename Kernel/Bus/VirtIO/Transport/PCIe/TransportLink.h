@@ -6,7 +6,9 @@
 
 #pragma once
 
+#include <AK/NonnullOwnPtr.h>
 #include <AK/Types.h>
+#include <AK/Vector.h>
 #include <Kernel/Bus/PCI/Device.h>
 #include <Kernel/Bus/VirtIO/Transport/Entity.h>
 #include <Kernel/Interrupts/PCIIRQHandler.h>
@@ -34,7 +36,7 @@ private:
 
     // FIXME: There could be multiple IRQ (MSI-X) handlers for a VirtIO device.
     // Find a way to use all of them.
-    OwnPtr<PCI::IRQHandler> m_irq_handler;
+    Vector<NonnullOwnPtr<PCI::IRQHandler>> m_irq_handlers;
 };
 
 };
