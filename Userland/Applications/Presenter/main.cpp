@@ -6,6 +6,7 @@
  */
 
 #include "PresenterWidget.h"
+#include <LibConfig/Client.h>
 #include <LibCore/ArgsParser.h>
 #include <LibCore/System.h>
 #include <LibDesktop/Launcher.h>
@@ -25,6 +26,8 @@ ErrorOr<int> serenity_main(Main::Arguments arguments)
     argument_parser.parse(arguments);
 
     auto app = TRY(GUI::Application::create(arguments));
+    Config::pledge_domain("Presenter");
+    app->set_config_domain("Presenter"_string);
 
     TRY(Desktop::Launcher::add_allowed_handler_with_only_specific_urls("/bin/Help", { URL::create_with_file_scheme("/usr/share/man/man1/Applications/Presenter.md") }));
     TRY(Desktop::Launcher::seal_allowlist());
