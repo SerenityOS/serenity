@@ -3,7 +3,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/common_compile_options.cmake)
 # The following options are sorted by the "base" name (the part excluding the initial Wno/fno or W/f).
 
 add_compile_options(-fno-delete-null-pointer-checks)
-add_compile_options(-ffile-prefix-map=${SerenityOS_SOURCE_DIR}=.)
+add_compile_options(-ffile-prefix-map=${SerenityOS_SOURCE_DIR}=/usr/src/serenity)
 add_compile_options(-fno-omit-frame-pointer)
 add_cxx_compile_options(-fsized-deallocation)
 add_compile_options(-fstack-clash-protection)
