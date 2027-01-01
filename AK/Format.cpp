@@ -5,6 +5,7 @@
  */
 
 #include <AK/CharacterTypes.h>
+#include <AK/Checked.h>
 #include <AK/Format.h>
 #include <AK/FormatParser.h>
 #include <AK/GenericLexer.h>
@@ -882,17 +883,15 @@ template<Integral T>
 ErrorOr<void> Formatter<T>::format(FormatBuilder& builder, T value)
 {
     if (m_mode == Mode::Character) {
-        m_mode = Mode::String;
+        VERIFY(is_within_range<u32>(value));
+        auto code_point = static_cast<u32>(value);
+        VERIFY(is_unicode_scalar_value(code_point));
+
+        StringBuilder encoded;
+        TRY(encoded.try_append_code_point(code_point));
 
         Formatter<StringView> formatter { *this };
-
-        // FIXME: We just support ASCII for now, in the future maybe unicode?
-        VERIFY(value >= 0 && value <= 127);
-
-        // Convert value to a single byte. This is important for big-endian systems, because the LSB is stored in the last byte.
-        char const c = (value & 0x7f);
-
-        return formatter.format(builder, StringView { &c, 1 });
+        return formatter.format(builder, encoded.string_view());
     }
 
     if (m_precision.has_value())
