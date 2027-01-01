@@ -85,9 +85,6 @@ static void load_vector_state(FPUState const& fpu_state)
     )" ::"r"(fpu_state.v)
         : "t0", "memory");
 
-    RISCV64::CSR::write<RISCV64::CSR::Address::VSTART_>(fpu_state.vstart);
-    RISCV64::CSR::write<RISCV64::CSR::Address::VCSR>(fpu_state.vcsr);
-
     asm volatile(R"(
     .option push
     .option arch, +v
@@ -95,6 +92,9 @@ static void load_vector_state(FPUState const& fpu_state)
     .option pop
     )" ::[vl] "r"(fpu_state.vl),
         [vtype] "r"(fpu_state.vtype));
+
+    RISCV64::CSR::write<RISCV64::CSR::Address::VCSR>(fpu_state.vcsr);
+    RISCV64::CSR::write<RISCV64::CSR::Address::VSTART_>(fpu_state.vstart);
 }
 
 void ProcessorBase::store_fpu_state(FPUState& fpu_state)
