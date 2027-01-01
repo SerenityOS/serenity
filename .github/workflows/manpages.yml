@@ -10,12 +10,14 @@ jobs:
   convert_using_pandoc:
     runs-on: ubuntu-24.04
     if: github.repository == 'SerenityOS/serenity' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read # the deploy step uses its own token
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-pandoc@v2.14.0
         with:
           pandoc-version: '2.13'
 

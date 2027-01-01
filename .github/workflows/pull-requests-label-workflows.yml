@@ -7,6 +7,9 @@ on:
 jobs:
   Coverage:
     if: github.repository == 'SerenityOS/serenity' && contains(github.event.pull_request.labels.*.name, '📑 pr-run-coverage-build')
+    permissions:
+      contents: read
+      actions: read # `gh cache list` in the cache-save and cache-restore actions
     uses: ./.github/workflows/serenity-template.yml
     with:
       toolchain: 'Clang'
