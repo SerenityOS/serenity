@@ -32,10 +32,20 @@ private:
     virtual ErrorOr<void> setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device&, u16 queue_count) override;
     virtual void disable_interrupts(Badge<VirtIO::Device>) override;
     virtual void enable_interrupts(Badge<VirtIO::Device>) override;
+    virtual ErrorOr<void> configure_queue_interrupt(u16 queue_index) override;
 
-    // FIXME: There could be multiple IRQ (MSI-X) handlers for a VirtIO device.
-    // Find a way to use all of them.
+    enum class MSIXMode {
+        None,
+        SingleShared, // 1 vector: config changes and all queues on vector 0
+        TwoVectors,   // 2 vectors: config changes on 0, all queues on 1
+        PerQueue,     // 1 + N vectors: config changes on 0, queue k on k + 1
+    };
+
+    ErrorOr<MSIXMode> reserve_msix_vectors(u16 queue_count);
+    ErrorOr<void> setup_msix_interrupts(VirtIO::Device&, u16 queue_count);
+
     Vector<NonnullOwnPtr<PCI::IRQHandler>> m_irq_handlers;
+    MSIXMode m_msix_mode { MSIXMode::None };
 };
 
 };
