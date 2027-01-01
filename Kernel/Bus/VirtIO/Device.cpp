@@ -105,6 +105,7 @@ ErrorOr<void> Device::setup_queues(u16 requested_queue_count)
     }
 
     TRY(m_transport_entity->setup_interrupts({}, *this, m_queue_count));
+    m_last_config_generation = m_transport_entity->read_config_generation();
 
     dbgln_if(VIRTIO_DEBUG, "{}: Setting up {} queues", m_class_name, m_queue_count);
     for (u16 i = 0; i < m_queue_count; i++)
@@ -128,6 +129,39 @@ void Device::finish_init()
     dbgln_if(VIRTIO_DEBUG, "{}: Finished initialization", m_class_name);
 }
 
+void Device::handle_config_change_interrupt()
+{
+    dbgln_if(VIRTIO_DEBUG, "{}: VirtIO Device config interrupt!", class_name());
+    m_last_config_generation = m_transport_entity->read_config_generation();
+    if (handle_device_config_change().is_error()) {
+        set_status_bit(DEVICE_STATUS_FAILED);
+        dbgln("{}: Failed to handle device config change!", class_name());
+    }
+}
+
+bool Device::handle_queue_interrupt(Optional<u16> queue_index)
+{
+    dbgln_if(VIRTIO_DEBUG, "{}: VirtIO Queue interrupt!", class_name());
+    if (queue_index.has_value()) {
+        if (queue_index.value() < m_queues.size() && get_queue(queue_index.value()).new_data_available()) {
+            handle_queue_update(queue_index.value());
+            return true;
+        }
+        return false;
+    }
+
+    bool handled_any_queue = false;
+    for (size_t i = 0; i < m_queues.size(); i++) {
+        if (get_queue(i).new_data_available()) {
+            handle_queue_update(i);
+            handled_any_queue = true;
+        }
+    }
+    if (!handled_any_queue)
+        dbgln_if(VIRTIO_DEBUG, "{}: Got queue interrupt but all queues are up to date!", class_name());
+    return handled_any_queue;
+}
+
 bool Device::handle_irq(Badge<TransportInterruptHandler>)
 {
     u8 isr_type = m_transport_entity->isr_status();
@@ -135,25 +169,31 @@ bool Device::handle_irq(Badge<TransportInterruptHandler>)
         dbgln_if(VIRTIO_DEBUG, "{}: Handling interrupt with unknown type: {}", class_name(), isr_type);
         return false;
     }
-    if (isr_type & DEVICE_CONFIG_INTERRUPT) {
-        dbgln_if(VIRTIO_DEBUG, "{}: VirtIO Device config interrupt!", class_name());
-        if (handle_device_config_change().is_error()) {
-            set_status_bit(DEVICE_STATUS_FAILED);
-            dbgln("{}: Failed to handle device config change!", class_name());
-        }
-    }
-    if (isr_type & QUEUE_INTERRUPT) {
-        dbgln_if(VIRTIO_DEBUG, "{}: VirtIO Queue interrupt!", class_name());
-        bool handled_any_queue = false;
-        for (size_t i = 0; i < m_queues.size(); i++) {
-            if (get_queue(i).new_data_available()) {
-                handle_queue_update(i);
-                handled_any_queue = true;
-            }
-        }
-        if (!handled_any_queue)
-            dbgln_if(VIRTIO_DEBUG, "{}: Got queue interrupt but all queues are up to date!", class_name());
-    }
+    if (isr_type & DEVICE_CONFIG_INTERRUPT)
+        handle_config_change_interrupt();
+    if (isr_type & QUEUE_INTERRUPT)
+        handle_queue_interrupt({});
+    return true;
+}
+
+bool Device::handle_config_irq(Badge<TransportInterruptHandler>)
+{
+    handle_config_change_interrupt();
+    return true;
+}
+
+bool Device::handle_queue_irq(Badge<TransportInterruptHandler>, Optional<u16> queue_index)
+{
+    handle_queue_interrupt(queue_index);
+    return true;
+}
+
+bool Device::handle_shared_msix_irq(Badge<TransportInterruptHandler>)
+{
+    auto current_generation = m_transport_entity->read_config_generation();
+    if (current_generation.has_value() && current_generation != m_last_config_generation)
+        handle_config_change_interrupt();
+    handle_queue_interrupt({});
     return true;
 }
 
