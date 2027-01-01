@@ -26,6 +26,9 @@ public:
     virtual ErrorOr<void> initialize_virtio_resources();
 
     bool handle_irq(Badge<TransportInterruptHandler>);
+    bool handle_config_irq(Badge<TransportInterruptHandler>);
+    bool handle_queue_irq(Badge<TransportInterruptHandler>, Optional<u16> queue_index);
+    bool handle_shared_msix_irq(Badge<TransportInterruptHandler>);
 
 protected:
     virtual StringView class_name() const { return "VirtIO::Device"sv; }
@@ -82,6 +85,8 @@ private:
     ErrorOr<void> setup_queue(u16 queue_index);
     ErrorOr<void> activate_queue(u16 queue_index);
     void notify_queue(u16 queue_index);
+    void handle_config_change_interrupt();
+    bool handle_queue_interrupt(Optional<u16> queue_index);
 
     Vector<NonnullOwnPtr<Queue>> m_queues;
 
@@ -89,6 +94,7 @@ private:
 
     u16 m_queue_count { 0 };
     u8 m_status { 0 };
+    Optional<u8> m_last_config_generation;
     u64 m_accepted_features { 0 };
     SetOnce m_did_accept_features;
     SetOnce m_did_setup_queues;
