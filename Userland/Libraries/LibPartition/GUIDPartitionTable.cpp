@@ -84,6 +84,15 @@ bool GUIDPartitionTable::initialize()
         return false;
     }
 
+    // SizeOfPartitionEntry comes straight off the disk, and is used below as a divisor
+    // and to index one block worth of partition entries, so reject any value that does
+    // not describe entries which fit inside a block. The UEFI specification requires it
+    // to be 128 * 2^n.
+    if (header().partition_entry_size < sizeof(GPTPartitionEntry) || header().partition_entry_size > block_size()) {
+        dbgln("GUIDPartitionTable: bad partition entry size {}", header().partition_entry_size);
+        return false;
+    }
+
     auto entries_buffer_result = ByteBuffer::create_zeroed(block_size());
     if (entries_buffer_result.is_error()) {
         dbgln("GUIDPartitionTable: not enough memory for entries buffer");
