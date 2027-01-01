@@ -19,4 +19,19 @@ bool TransportInterruptHandler::notify_parent_device_on_interrupt()
     return m_parent_device.handle_irq({});
 }
 
+bool TransportInterruptHandler::notify_parent_device_on_config_interrupt()
+{
+    return m_parent_device.handle_config_irq({});
+}
+
+bool TransportInterruptHandler::notify_parent_device_on_queue_interrupt(Optional<u16> queue_index)
+{
+    return m_parent_device.handle_queue_irq({}, queue_index);
+}
+
+bool TransportInterruptHandler::notify_parent_device_on_shared_msix_interrupt()
+{
+    return m_parent_device.handle_shared_msix_irq({});
+}
+
 }
