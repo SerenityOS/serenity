@@ -178,7 +178,12 @@ static MACAddress multicast_ethernet_address(IPv4Address const& address)
     return MACAddress { 0x01, 0x00, 0x5e, (u8)(address[1] & 0x7f), address[2], address[3] };
 }
 
-RoutingDecision route_to(IPv4Address const& target, IPv4Address const& source, RefPtr<NetworkAdapter> const through, AllowBroadcast allow_broadcast, AllowUsingGateway allow_using_gateway)
+enum class ResolveNextHop {
+    Yes,
+    No,
+};
+
+static RoutingDecision route_to_impl(IPv4Address const& target, IPv4Address const& source, RefPtr<NetworkAdapter> const through, AllowBroadcast allow_broadcast, AllowUsingGateway allow_using_gateway, ResolveNextHop resolve_next_hop)
 {
     auto matches = [&](auto& adapter) {
         if (!through)
@@ -303,6 +308,10 @@ RoutingDecision route_to(IPv4Address const& target, IPv4Address const& source, R
     if ((target_addr & (IPv4Address { 240, 0, 0, 0 }.to_u32())) == IPv4Address { 224, 0, 0, 0 }.to_u32())
         return { adapter, multicast_ethernet_address(target) };
 
+    // The caller only wants to know which adapter the packet would leave through.
+    if (resolve_next_hop == ResolveNextHop::No)
+        return { adapter, {} };
+
     {
         auto addr = arp_table().with([&](auto const& table) -> auto {
             return table.get(next_hop_ip);
@@ -343,6 +352,16 @@ RoutingDecision route_to(IPv4Address const& target, IPv4Address const& source, R
 
     dbgln_if(ROUTING_DEBUG, "Routing: Couldn't find route using adapter {} for {}", adapter->name(), target);
     return { nullptr, {} };
+}
+
+RoutingDecision route_to(IPv4Address const& target, IPv4Address const& source, RefPtr<NetworkAdapter> const through, AllowBroadcast allow_broadcast, AllowUsingGateway allow_using_gateway)
+{
+    return route_to_impl(target, source, through, allow_broadcast, allow_using_gateway, ResolveNextHop::Yes);
+}
+
+RefPtr<NetworkAdapter> adapter_for_route_to(IPv4Address const& target, IPv4Address const& source, RefPtr<NetworkAdapter> const through, AllowBroadcast allow_broadcast)
+{
+    return route_to_impl(target, source, through, allow_broadcast, AllowUsingGateway::Yes, ResolveNextHop::No).adapter;
 }
 
 }
