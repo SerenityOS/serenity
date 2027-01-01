@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <AK/EnumBits.h>
 #include <Kernel/Locking/Spinlock.h>
 #include <Kernel/Memory/MemoryManager.h>
 
@@ -14,16 +15,21 @@ namespace Kernel::VirtIO {
 class Device;
 class QueueChain;
 
-#define VIRTQ_DESC_F_NEXT 1
-#define VIRTQ_DESC_F_INDIRECT 4
+enum class DescFlag : u16 { // VIRTQ_DESC_F_*
+    NEXT = 1,
+    WRITE = 2, // This marks a buffer as device write-only (otherwise device read-only).
+    INDIRECT = 4,
+
+    // Aliases for convenience
+    DeviceReadable = 0,
+    DeviceWritable = WRITE,
+
+};
+AK_ENUM_BITWISE_OPERATORS(DescFlag);
+using BufferType = DescFlag;
 
 #define VIRTQ_AVAIL_F_NO_INTERRUPT 1
 #define VIRTQ_USED_F_NO_NOTIFY 1
-
-enum class BufferType {
-    DeviceReadable = 0,
-    DeviceWritable = 2
-};
 
 class Queue {
 public:
@@ -65,7 +71,7 @@ private:
     struct QueueDescriptor {
         u64 address;
         u32 length;
-        u16 flags;
+        DescFlag flags;
         u16 next;
     };
     static_assert(AssertSize<QueueDescriptor, 16>());

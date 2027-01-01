@@ -84,7 +84,7 @@ QueueChain Queue::pop_used_buffer_chain(size_t& used)
     auto descriptor_index = m_device->rings[m_used_tail % m_queue_size].index;
     size_t length_of_chain = 1;
     auto last_index = descriptor_index;
-    while (m_descriptors[last_index].flags & VIRTQ_DESC_F_NEXT) {
+    while (has_flag(m_descriptors[last_index].flags, DescFlag::NEXT)) {
         ++length_of_chain;
         last_index = m_descriptors[last_index].next;
     }
@@ -156,7 +156,7 @@ bool QueueChain::add_buffer_to_chain(PhysicalAddress buffer_start, size_t buffer
         m_start_of_chain_index = descriptor_index.value();
     } else {
         // Link from previous element in QueueChain
-        m_queue.m_descriptors[m_end_of_chain_index.value()].flags |= VIRTQ_DESC_F_NEXT;
+        m_queue.m_descriptors[m_end_of_chain_index.value()].flags |= DescFlag::NEXT;
         m_queue.m_descriptors[m_end_of_chain_index.value()].next = descriptor_index.value();
     }
 
@@ -167,7 +167,7 @@ bool QueueChain::add_buffer_to_chain(PhysicalAddress buffer_start, size_t buffer
     // Populate buffer info
     VERIFY(buffer_length <= NumericLimits<size_t>::max());
     m_queue.m_descriptors[descriptor_index.value()].address = static_cast<u64>(buffer_start.get());
-    m_queue.m_descriptors[descriptor_index.value()].flags = static_cast<u16>(buffer_type);
+    m_queue.m_descriptors[descriptor_index.value()].flags = buffer_type;
     m_queue.m_descriptors[descriptor_index.value()].length = static_cast<u32>(buffer_length);
 
     return true;
