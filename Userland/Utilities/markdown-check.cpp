@@ -35,9 +35,7 @@ static bool is_missing_file_acceptable(ByteString const& filename)
         // FIXME: Please write these manpages!
         "/usr/share/man/man2/exec.md"sv,
         "/usr/share/man/man2/fcntl.md"sv,
-        "/usr/share/man/man2/fork.md"sv,
         "/usr/share/man/man2/ioctl.md"sv,
-        "/usr/share/man/man2/listen.md"sv,
         "/usr/share/man/man2/mmap.md"sv,
         "/usr/share/man/man2/mprotect.md"sv,
         "/usr/share/man/man2/open.md"sv,
