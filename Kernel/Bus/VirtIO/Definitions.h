@@ -58,6 +58,8 @@ namespace Kernel::VirtIO {
 #define QUEUE_INTERRUPT 0x1
 #define DEVICE_CONFIG_INTERRUPT 0x2
 
+#define VIRTIO_MSI_NO_VECTOR 0xffff
+
 enum class ConfigurationType : u8 {
     Common = 1,
     Notify = 2,

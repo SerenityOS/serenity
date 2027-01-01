@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <AK/Array.h>
 #include <Kernel/Bus/PCI/API.h>
 #include <Kernel/Bus/PCI/IDs.h>
 #include <Kernel/Bus/VirtIO/Transport/PCIe/InterruptHandler.h>
@@ -64,15 +65,129 @@ StringView PCIeTransportLink::determine_device_class_name() const
     }
 }
 
-ErrorOr<void> PCIeTransportLink::setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device& parent_device, u16)
+ErrorOr<PCIeTransportLink::MSIXMode> PCIeTransportLink::reserve_msix_vectors(u16 queue_count)
+{
+    u16 table_size = device_identifier().get_msix_table_size();
+    if (table_size == 0)
+        return Error::from_errno(ENOTSUP);
+
+    struct Candidate {
+        MSIXMode mode;
+        size_t vectors;
+    };
+    Array<Candidate, 3> candidates { {
+        { MSIXMode::PerQueue, static_cast<size_t>(1) + queue_count },
+        { MSIXMode::TwoVectors, 2 },
+        { MSIXMode::SingleShared, 1 },
+    } };
+
+    Error last_error = Error::from_errno(ENOTSUP);
+    for (auto candidate : candidates) {
+        if (candidate.vectors > table_size)
+            continue;
+        // Skip TwoVectors when PerQueue already uses at most 2 vectors.
+        if (candidate.mode == MSIXMode::TwoVectors && queue_count <= 1)
+            continue;
+        auto result = reserve_irqs(candidate.vectors, PCI::AllowedInterruptTypes::MSIX);
+        if (!result.is_error())
+            return candidate.mode;
+        last_error = result.release_error();
+    }
+
+    return last_error;
+}
+
+ErrorOr<void> PCIeTransportLink::setup_msix_interrupts(VirtIO::Device& parent_device, u16 queue_count)
+{
+    VERIFY(m_common_cfg);
+    using InterruptType = PCIeTransportInterruptHandler::InterruptType;
+
+    m_msix_mode = TRY(reserve_msix_vectors(queue_count));
+
+    auto add_handler = [&](size_t vector_index, InterruptType type, Optional<u16> queue_index = {}) -> ErrorOr<void> {
+        auto irq = TRY(allocate_irq(vector_index));
+        auto handler = TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq, type, queue_index));
+        return m_irq_handlers.try_append(move(handler));
+    };
+
+    switch (m_msix_mode) {
+    case MSIXMode::PerQueue:
+        TRY(add_handler(0, InterruptType::MSIXConfig));
+        for (u16 queue_index = 0; queue_index < queue_count; ++queue_index)
+            TRY(add_handler(queue_index + 1, InterruptType::MSIXQueue, queue_index));
+        break;
+    case MSIXMode::TwoVectors:
+        TRY(add_handler(0, InterruptType::MSIXConfig));
+        TRY(add_handler(1, InterruptType::MSIXAllQueues));
+        break;
+    case MSIXMode::SingleShared:
+        TRY(add_handler(0, InterruptType::MSIXShared));
+        break;
+    case MSIXMode::None:
+        VERIFY_NOT_REACHED();
+    }
+
+    config_write16(*m_common_cfg, COMMON_CFG_MSIX_CONFIG, 0);
+    if (config_read16(*m_common_cfg, COMMON_CFG_MSIX_CONFIG) == VIRTIO_MSI_NO_VECTOR) {
+        dbgln("{}: Failed to configure MSI-X config vector", device_name());
+        return Error::from_errno(EIO);
+    }
+
+    return {};
+}
+
+ErrorOr<void> PCIeTransportLink::setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device& parent_device, u16 queue_count)
 {
     VERIFY(m_irq_handlers.is_empty());
+
+    if (m_common_cfg && is_msix_capable()) {
+        auto msix_result = setup_msix_interrupts(parent_device, queue_count);
+        if (!msix_result.is_error())
+            return {};
+        if (device_identifier().interrupt_pin().value() == 0)
+            return msix_result.release_error();
+        dbgln("{}: MSI-X setup failed ({}), falling back to pin interrupts", device_name(), msix_result.error());
+        m_irq_handlers.clear();
+        m_msix_mode = MSIXMode::None;
+        disable_extended_message_signalled_interrupts();
+    }
+
     if (device_identifier().interrupt_pin().value() == 0)
         return Error::from_errno(ENOTSUP);
 
     TRY(reserve_irqs(1, PCI::AllowedInterruptTypes::Pin));
     auto irq = TRY(allocate_irq(0));
     TRY(m_irq_handlers.try_append(TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq, PCIeTransportInterruptHandler::InterruptType::LegacyPin))));
+    return {};
+}
+
+ErrorOr<void> PCIeTransportLink::configure_queue_interrupt(u16 queue_index)
+{
+    if (m_msix_mode == MSIXMode::None)
+        return {};
+
+    VERIFY(m_common_cfg);
+    u16 vector = 0;
+    switch (m_msix_mode) {
+    case MSIXMode::PerQueue:
+        vector = queue_index + 1;
+        break;
+    case MSIXMode::TwoVectors:
+        vector = 1;
+        break;
+    case MSIXMode::SingleShared:
+        vector = 0;
+        break;
+    case MSIXMode::None:
+        VERIFY_NOT_REACHED();
+    }
+
+    config_write16(*m_common_cfg, COMMON_CFG_QUEUE_MSIX_VECTOR, vector);
+    if (config_read16(*m_common_cfg, COMMON_CFG_QUEUE_MSIX_VECTOR) == VIRTIO_MSI_NO_VECTOR) {
+        dbgln("{}: Failed to configure MSI-X vector {} for queue {}", device_name(), vector, queue_index);
+        return Error::from_errno(EIO);
+    }
+
     return {};
 }
 
