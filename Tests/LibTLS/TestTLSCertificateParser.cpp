@@ -15,6 +15,37 @@ TEST_CASE(certificate_with_malformed_tbscertificate_should_fail_gracefully)
     EXPECT(parse_result.is_error());
 }
 
+TEST_CASE(certificate_with_wrongly_sized_ip_address_subject_alternative_name_should_fail)
+{
+    // A self-issued certificate whose subjectAltName is an iPAddress of two octets (1.2),
+    // followed by the dNSName "example.com".
+    constexpr auto certificate_der = "MIHLMH+gAwIBAgIBATAFBgMrZW4wADAeFw0yNTAxMDEwMDAwMDBaFw0zNTAxMDEw"
+                                     "MDAwMDBaMAAwKjAFBgMrZW4DIQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                     "AAAAAKMeMBwwGgYDVR0RBBMwEYcCAQKCC2V4YW1wbGUuY29tMAUGAytlbgNBAAAA"
+                                     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                     "AAAAAAAAAAAAAAAAAAA="sv;
+
+    auto decoded_certificate = TRY_OR_FAIL(decode_base64(certificate_der));
+    auto parse_result = TLS::Certificate::parse_certificate(decoded_certificate);
+    EXPECT(parse_result.is_error());
+}
+
+TEST_CASE(certificate_with_ipv6_subject_alternative_name)
+{
+    // A self-issued certificate whose subjectAltName is the iPAddress 2606:4700:4700::1111.
+    constexpr auto certificate_der = "MIHNMIGAoAMCAQICAQEwBQYDK2VuMAAwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAx"
+                                     "MDAwMDAwWjAAMCowBQYDK2VuAyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                     "AAAAAACjHzAdMBsGA1UdEQQUMBKHECYGRwBHAAAAAAAAAAAAEREwBQYDK2VuA0EA"
+                                     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                     "AAAAAAAAAAAAAAAAAAAAAA=="sv;
+
+    auto decoded_certificate = TRY_OR_FAIL(decode_base64(certificate_der));
+    auto certificate = TRY_OR_FAIL(TLS::Certificate::parse_certificate(decoded_certificate));
+
+    EXPECT_EQ(certificate.SAN.size(), 1u);
+    EXPECT_EQ(certificate.SAN[0], "2606:4700:4700::1111"sv);
+}
+
 TEST_CASE(test_private_key_info_decode)
 {
     constexpr auto keyder = "MIIBVQIBADANBgkqhkiG9w0BAQEFAASCAT8wggE7AgEAAkEA5HMXMnY+RhEcYXsa"

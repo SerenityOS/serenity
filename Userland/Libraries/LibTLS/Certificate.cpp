@@ -8,6 +8,7 @@
 #include "Certificate.h"
 #include <AK/Debug.h>
 #include <AK/IPv4Address.h>
+#include <AK/IPv6Address.h>
 #include <LibCrypto/ASN1/ASN1.h>
 #include <LibCrypto/ASN1/DER.h>
 #include <LibCrypto/ASN1/PEM.h>
@@ -541,9 +542,25 @@ static ErrorOr<String> parse_general_name(Crypto::ASN1::Decoder& decoder, Vector
     case 7: {
         PUSH_SCOPE("iPAddress"sv);
         READ_OBJECT(OctetString, StringView, ip_addr_sv);
-        IPv4Address ip_addr { ip_addr_sv.bytes().data() };
-        POP_SCOPE();
-        return ip_addr.to_string();
+        auto const ip_addr_bytes = ip_addr_sv.bytes();
+
+        // RFC5280 section 4.2.1.6: For IP version 4 "the octet string MUST contain exactly four octets",
+        // and for IP version 6 "the octet string MUST contain exactly sixteen octets".
+        if (ip_addr_bytes.size() == 4) {
+            IPv4Address ip_addr { ip_addr_bytes.data() };
+            POP_SCOPE();
+            return ip_addr.to_string();
+        }
+
+        if (ip_addr_bytes.size() == 16) {
+            IPv6Address::in6_addr_t raw_ip_addr {};
+            ip_addr_bytes.copy_to({ raw_ip_addr, sizeof(raw_ip_addr) });
+            IPv6Address ip_addr { raw_ip_addr };
+            POP_SCOPE();
+            return ip_addr.to_string();
+        }
+
+        ERROR_WITH_SCOPE(TRY(String::formatted("iPAddress is {} octets long, expected four or sixteen", ip_addr_bytes.size())));
     }
     case 8: {
         PUSH_SCOPE("registeredID"sv);
