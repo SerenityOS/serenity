@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:26:39 +0100
+Subject: [PATCH] Allow java.prefs to compile on SerenityOS
+
+---
+ make/modules/java.prefs/Lib.gmk                             | 1 +
+ src/java.prefs/unix/native/libprefs/FileSystemPreferences.c | 6 +++---
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/make/modules/java.prefs/Lib.gmk b/make/modules/java.prefs/Lib.gmk
+index 74144cff24ec790570e7bf05eb2977329ca2ff8f..327dd58393d954d07a634568e8c14f60c97725c5 100644
+--- a/make/modules/java.prefs/Lib.gmk
++++ b/make/modules/java.prefs/Lib.gmk
+@@ -41,6 +41,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBPREFS, \
+         $(call SET_SHARED_LIBRARY_ORIGIN), \
+     LIBS_unix := -ljvm, \
+     LIBS_linux := -ljava, \
++    LIBS_serenity := -ljava, \
+     LIBS_aix := -ljava, \
+     LIBS_macosx := -framework CoreFoundation -framework Foundation, \
+     LIBS_windows := advapi32.lib jvm.lib $(WIN_JAVA_LIB), \
+diff --git a/src/java.prefs/unix/native/libprefs/FileSystemPreferences.c b/src/java.prefs/unix/native/libprefs/FileSystemPreferences.c
+index 9276f597031a705015c6fc88adb3163b0d920397..a6f5e02b3e7622b5c202a4465b2cbfbec43a014a 100644
+--- a/src/java.prefs/unix/native/libprefs/FileSystemPreferences.c
++++ b/src/java.prefs/unix/native/libprefs/FileSystemPreferences.c
+@@ -55,7 +55,7 @@ Java_java_util_prefs_FileSystemPreferences_chmod(JNIEnv *env,
+     return (jint) result;
+ }
+ 
+-#if defined(_ALLBSD_SOURCE)
++#if defined(_ALLBSD_SOURCE) || defined(__serenity__)
+ typedef struct flock FLOCK;
+ #else
+ typedef struct flock64 FLOCK;
+@@ -102,7 +102,7 @@ Java_java_util_prefs_FileSystemPreferences_lockFile0(JNIEnv *env,
+     if (fd < 0) {
+         result[0] = 0;
+     } else {
+-#if defined(_ALLBSD_SOURCE)
++#if defined(_ALLBSD_SOURCE) || defined(__serenity__)
+         rc = fcntl(fd, F_SETLK, &fl);
+ #else
+         rc = fcntl(fd, F_SETLK64, &fl);
+@@ -137,7 +137,7 @@ Java_java_util_prefs_FileSystemPreferences_unlockFile0(JNIEnv *env,
+     fl.l_start = 0;
+     fl.l_type = F_UNLCK;
+ 
+-#if defined(_ALLBSD_SOURCE)
++#if defined(_ALLBSD_SOURCE) || defined(__serenity__)
+     rc = fcntl(fd, F_SETLK, &fl);
+ #else
+     rc = fcntl(fd, F_SETLK64, &fl);

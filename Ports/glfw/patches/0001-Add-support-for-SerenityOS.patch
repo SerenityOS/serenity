@@ -1,0 +1,1208 @@
+From ba034a8b1595f53428b2e77b63bf524a874386fa Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 20:37:41 +0100
+Subject: [PATCH] Add support for SerenityOS
+
+---
+ CMakeLists.txt            |  10 +-
+ include/GLFW/glfw3.h      |   2 +-
+ src/CMakeLists.txt        |  15 +-
+ src/platform.c            |   9 +-
+ src/platform.h            |  12 +-
+ src/serenity_platform.cpp | 960 ++++++++++++++++++++++++++++++++++++++
+ src/serenity_platform.h   |  37 ++
+ 7 files changed, 1037 insertions(+), 8 deletions(-)
+ create mode 100644 src/serenity_platform.cpp
+ create mode 100644 src/serenity_platform.h
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cbc12be8..e0a4f92e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -26,8 +26,9 @@ endif()
+ 
+ cmake_dependent_option(GLFW_BUILD_WIN32 "Build support for Win32" ON "WIN32" OFF)
+ cmake_dependent_option(GLFW_BUILD_COCOA "Build support for Cocoa" ON "APPLE" OFF)
+-cmake_dependent_option(GLFW_BUILD_X11 "Build support for X11" ON "UNIX;NOT APPLE" OFF)
+-cmake_dependent_option(GLFW_BUILD_WAYLAND "Build support for Wayland" ON "UNIX;NOT APPLE" OFF)
++cmake_dependent_option(GLFW_BUILD_X11 "Build support for X11" ON "UNIX;NOT (APPLE OR SERENITYOS)" OFF)
++cmake_dependent_option(GLFW_BUILD_WAYLAND "Build support for Wayland" ON "UNIX;NOT (APPLE OR SERENITYOS)" OFF)
++cmake_dependent_option(GLFW_BUILD_SERENITY "Build support for Serenity" ON "SERENITYOS" OFF)
+ 
+ cmake_dependent_option(GLFW_USE_HYBRID_HPG "Force use of high-performance GPU on hybrid systems" OFF
+                        "WIN32" OFF)
+@@ -62,6 +63,10 @@ endif()
+ if (GLFW_BUILD_X11)
+     message(STATUS "Including X11 support")
+ endif()
++if (GLFW_BUILD_SERENITY)
++    message(STATUS "Including Serenity support")
++    enable_language(CXX)
++endif()
+ 
+ #--------------------------------------------------------------------
+ # Apply Microsoft C runtime library option
+@@ -133,4 +138,3 @@ if (GLFW_INSTALL)
+         set_target_properties(uninstall PROPERTIES FOLDER "GLFW3")
+     endif()
+ endif()
+-
+diff --git a/include/GLFW/glfw3.h b/include/GLFW/glfw3.h
+index abc1c8cf..d494f9a6 100644
+--- a/include/GLFW/glfw3.h
++++ b/include/GLFW/glfw3.h
+@@ -1353,6 +1353,7 @@ extern "C" {
+ #define GLFW_PLATFORM_WAYLAND       0x00060003
+ #define GLFW_PLATFORM_X11           0x00060004
+ #define GLFW_PLATFORM_NULL          0x00060005
++#define GLFW_PLATFORM_SERENITY      0x00060006
+ /*! @} */
+ 
+ /* Reserved platform define for external Emscripten ports: 0x00060006
+@@ -6899,4 +6900,3 @@ GLFWAPI VkResult glfwCreateWindowSurface(VkInstance instance, GLFWwindow* window
+ #endif
+ 
+ #endif /* _glfw3_h_ */
+-
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index bcd3871d..a0dea27f 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -57,6 +57,18 @@ if (GLFW_BUILD_WAYLAND)
+                                 wl_monitor.c wl_window.c)
+ endif()
+ 
++if (GLFW_BUILD_SERENITY)
++    target_compile_definitions(glfw PRIVATE _GLFW_SERENITY)
++    target_sources(glfw PRIVATE serenity_platform.cpp)
++
++    target_compile_features(glfw PRIVATE cxx_std_23)
++    target_compile_options(glfw PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>)
++    target_link_libraries(glfw PRIVATE gui gl gfx core corebasic keyboard ipc coreminimal)
++    list(APPEND glfw_PKG_LIBS "-lgui" "-lgl" "-lgfx" "-lcore" "-lcorebasic" "-lkeyboard" "-lipc" "-lcoreminimal")
++    # FIXME: This is needed because LibGUI uses WindowServer headers
++    target_include_directories(glfw PRIVATE "${CMAKE_SYSROOT}/usr/include/Services" "${CMAKE_SYSROOT}/usr/include/Userland/Services")
++endif()
++
+ if (GLFW_BUILD_X11 OR GLFW_BUILD_WAYLAND)
+     if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+         target_sources(glfw PRIVATE linux_joystick.h linux_joystick.c)
+@@ -215,7 +227,7 @@ if (GLFW_BUILD_X11)
+     target_include_directories(glfw PRIVATE "${X11_Xshape_INCLUDE_PATH}")
+ endif()
+ 
+-if (UNIX AND NOT APPLE)
++if (UNIX AND NOT APPLE AND NOT SERENITYOS)
+     find_library(RT_LIBRARY rt)
+     mark_as_advanced(RT_LIBRARY)
+     if (RT_LIBRARY)
+@@ -345,4 +357,3 @@ if (GLFW_INSTALL)
+             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+             LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+ endif()
+-
+diff --git a/src/platform.c b/src/platform.c
+index 95b8d0b5..73724a40 100644
+--- a/src/platform.c
++++ b/src/platform.c
+@@ -56,6 +56,9 @@ static const struct
+ #if defined(_GLFW_X11)
+     { GLFW_PLATFORM_X11, _glfwConnectX11 },
+ #endif
++#if defined(_GLFW_SERENITY)
++    { GLFW_PLATFORM_SERENITY, _glfwConnectSerenity },
++#endif
+ };
+ 
+ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+@@ -68,6 +71,7 @@ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+         desiredID != GLFW_PLATFORM_COCOA &&
+         desiredID != GLFW_PLATFORM_WAYLAND &&
+         desiredID != GLFW_PLATFORM_X11 &&
++        desiredID != GLFW_PLATFORM_SERENITY &&
+         desiredID != GLFW_PLATFORM_NULL)
+     {
+         _glfwInputError(GLFW_INVALID_ENUM, "Invalid platform ID 0x%08X", desiredID);
+@@ -147,6 +151,7 @@ GLFWAPI int glfwPlatformSupported(int platformID)
+         platformID != GLFW_PLATFORM_COCOA &&
+         platformID != GLFW_PLATFORM_WAYLAND &&
+         platformID != GLFW_PLATFORM_X11 &&
++        platformID != GLFW_PLATFORM_SERENITY &&
+         platformID != GLFW_PLATFORM_NULL)
+     {
+         _glfwInputError(GLFW_INVALID_ENUM, "Invalid platform ID 0x%08X", platformID);
+@@ -181,6 +186,9 @@ GLFWAPI const char* glfwGetVersionString(void)
+ #endif
+ #if defined(_GLFW_X11)
+         " X11 GLX"
++#endif
++#if defined(_GLFW_SERENITY)
++        " SerenityOS"
+ #endif
+         " Null"
+         " EGL"
+@@ -207,4 +215,3 @@ GLFWAPI const char* glfwGetVersionString(void)
+ #endif
+         ;
+ }
+-
+diff --git a/src/platform.h b/src/platform.h
+index 398f463f..50836742 100644
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -90,6 +90,14 @@
+  #define GLFW_GLX_LIBRARY_CONTEXT_STATE
+ #endif
+ 
++#if defined(_GLFW_SERENITY)
++ #include "serenity_platform.h"
++#else
++ #define GLFW_SERENITY_WINDOW_STATE
++ #define GLFW_SERENITY_CURSOR_STATE
++ #define GLFW_SERENITY_MONITOR_STATE
++#endif
++
+ #include "null_joystick.h"
+ 
+ #if defined(_GLFW_WIN32)
+@@ -122,6 +130,7 @@
+         GLFW_COCOA_WINDOW_STATE \
+         GLFW_WAYLAND_WINDOW_STATE \
+         GLFW_X11_WINDOW_STATE \
++        GLFW_SERENITY_WINDOW_STATE \
+         GLFW_NULL_WINDOW_STATE \
+ 
+ #define GLFW_PLATFORM_MONITOR_STATE \
+@@ -129,6 +138,7 @@
+         GLFW_COCOA_MONITOR_STATE \
+         GLFW_WAYLAND_MONITOR_STATE \
+         GLFW_X11_MONITOR_STATE \
++        GLFW_SERENITY_MONITOR_STATE \
+         GLFW_NULL_MONITOR_STATE \
+ 
+ #define GLFW_PLATFORM_CURSOR_STATE \
+@@ -136,6 +146,7 @@
+         GLFW_COCOA_CURSOR_STATE \
+         GLFW_WAYLAND_CURSOR_STATE \
+         GLFW_X11_CURSOR_STATE \
++        GLFW_SERENITY_CURSOR_STATE \
+         GLFW_NULL_CURSOR_STATE \
+ 
+ #define GLFW_PLATFORM_JOYSTICK_STATE \
+@@ -210,4 +221,3 @@
+  #include "posix_poll.h"
+  #define GLFW_BUILD_POSIX_POLL
+ #endif
+-
+diff --git a/src/serenity_platform.cpp b/src/serenity_platform.cpp
+new file mode 100644
+index 00000000..c3ad3ea3
+--- /dev/null
++++ b/src/serenity_platform.cpp
+@@ -0,0 +1,960 @@
++#define AK_DONT_REPLACE_STD
++
++extern "C" {
++#include "internal.h"
++}
++
++#undef GL_VERSION
++#undef GL_EXTENSIONS
++
++#include <LibGUI/Application.h>
++#include <LibGUI/Desktop.h>
++#include <LibGUI/Event.h>
++#include <LibGUI/Painter.h>
++#include <LibGUI/Widget.h>
++#include <LibGUI/Window.h>
++#include <LibCore/Timer.h>
++#include <LibGL/GLContext.h>
++#include <LibGUI/Clipboard.h>
++#include <LibGUI/ConnectionToWindowServer.h>
++#include <LibKeyboard/CharacterMap.h>
++#include <dlfcn.h>
++#include <limits.h>
++#include <math.h>
++#include <pthread.h>
++
++static RefPtr<GUI::Application> s_application;
++static ByteString s_clipboard;
++
++struct PrintableKey {
++    int scancode;
++    int key;
++};
++
++static constexpr PrintableKey s_printable_keys[] = {
++    { 0x02, GLFW_KEY_1 },
++    { 0x03, GLFW_KEY_2 },
++    { 0x04, GLFW_KEY_3 },
++    { 0x05, GLFW_KEY_4 },
++    { 0x06, GLFW_KEY_5 },
++    { 0x07, GLFW_KEY_6 },
++    { 0x08, GLFW_KEY_7 },
++    { 0x09, GLFW_KEY_8 },
++    { 0x0a, GLFW_KEY_9 },
++    { 0x0b, GLFW_KEY_0 },
++    { 0x0c, GLFW_KEY_MINUS },
++    { 0x0d, GLFW_KEY_EQUAL },
++    { 0x10, GLFW_KEY_Q },
++    { 0x11, GLFW_KEY_W },
++    { 0x12, GLFW_KEY_E },
++    { 0x13, GLFW_KEY_R },
++    { 0x14, GLFW_KEY_T },
++    { 0x15, GLFW_KEY_Y },
++    { 0x16, GLFW_KEY_U },
++    { 0x17, GLFW_KEY_I },
++    { 0x18, GLFW_KEY_O },
++    { 0x19, GLFW_KEY_P },
++    { 0x1a, GLFW_KEY_LEFT_BRACKET },
++    { 0x1b, GLFW_KEY_RIGHT_BRACKET },
++    { 0x1e, GLFW_KEY_A },
++    { 0x1f, GLFW_KEY_S },
++    { 0x20, GLFW_KEY_D },
++    { 0x21, GLFW_KEY_F },
++    { 0x22, GLFW_KEY_G },
++    { 0x23, GLFW_KEY_H },
++    { 0x24, GLFW_KEY_J },
++    { 0x25, GLFW_KEY_K },
++    { 0x26, GLFW_KEY_L },
++    { 0x27, GLFW_KEY_SEMICOLON },
++    { 0x28, GLFW_KEY_APOSTROPHE },
++    { 0x29, GLFW_KEY_GRAVE_ACCENT },
++    { 0x2b, GLFW_KEY_BACKSLASH },
++    { 0x2c, GLFW_KEY_Z },
++    { 0x2d, GLFW_KEY_X },
++    { 0x2e, GLFW_KEY_C },
++    { 0x2f, GLFW_KEY_V },
++    { 0x30, GLFW_KEY_B },
++    { 0x31, GLFW_KEY_N },
++    { 0x32, GLFW_KEY_M },
++    { 0x33, GLFW_KEY_COMMA },
++    { 0x34, GLFW_KEY_PERIOD },
++    { 0x35, GLFW_KEY_SLASH },
++    { 0x39, GLFW_KEY_SPACE },
++    { 0x56, GLFW_KEY_WORLD_1 },
++};
++
++static int to_glfw_modifiers(KeyModifier modifiers)
++{
++    int glfw_modifiers = 0;
++
++    if (has_flag(modifiers, Mod_Shift))
++        glfw_modifiers |= GLFW_MOD_SHIFT;
++    if (has_flag(modifiers, Mod_Ctrl))
++        glfw_modifiers |= GLFW_MOD_CONTROL;
++    if (has_flag(modifiers, Mod_Alt) || has_flag(modifiers, Mod_AltGr))
++        glfw_modifiers |= GLFW_MOD_ALT;
++    if (has_flag(modifiers, Mod_Super))
++        glfw_modifiers |= GLFW_MOD_SUPER;
++
++    return glfw_modifiers;
++}
++
++static int translate_key(KeyCode key)
++{
++    if (key >= Key_A && key <= Key_Z)
++        return GLFW_KEY_A + key - Key_A;
++    if (key >= Key_0 && key <= Key_9)
++        return GLFW_KEY_0 + key - Key_0;
++    if (key >= Key_F1 && key <= Key_F12)
++        return GLFW_KEY_F1 + key - Key_F1;
++
++#define MAP_KEY(name, glfw_name) \
++    case Key_##name:             \
++        return GLFW_KEY_##glfw_name
++    switch (key) {
++        MAP_KEY(Space, SPACE);
++        MAP_KEY(Apostrophe, APOSTROPHE);
++        MAP_KEY(Comma, COMMA);
++        MAP_KEY(Minus, MINUS);
++        MAP_KEY(Period, PERIOD);
++        MAP_KEY(Slash, SLASH);
++        MAP_KEY(Semicolon, SEMICOLON);
++        MAP_KEY(Equal, EQUAL);
++        MAP_KEY(LeftBracket, LEFT_BRACKET);
++        MAP_KEY(Backslash, BACKSLASH);
++        MAP_KEY(RightBracket, RIGHT_BRACKET);
++        MAP_KEY(Backtick, GRAVE_ACCENT);
++        MAP_KEY(Escape, ESCAPE);
++        MAP_KEY(Return, ENTER);
++        MAP_KEY(Tab, TAB);
++        MAP_KEY(Backspace, BACKSPACE);
++        MAP_KEY(Insert, INSERT);
++        MAP_KEY(Delete, DELETE);
++        MAP_KEY(Right, RIGHT);
++        MAP_KEY(Left, LEFT);
++        MAP_KEY(Down, DOWN);
++        MAP_KEY(Up, UP);
++        MAP_KEY(PageUp, PAGE_UP);
++        MAP_KEY(PageDown, PAGE_DOWN);
++        MAP_KEY(Home, HOME);
++        MAP_KEY(End, END);
++        MAP_KEY(CapsLock, CAPS_LOCK);
++        MAP_KEY(ScrollLock, SCROLL_LOCK);
++        MAP_KEY(NumLock, NUM_LOCK);
++        MAP_KEY(PrintScreen, PRINT_SCREEN);
++        MAP_KEY(PauseBreak, PAUSE);
++        MAP_KEY(LeftShift, LEFT_SHIFT);
++        MAP_KEY(RightShift, RIGHT_SHIFT);
++        MAP_KEY(LeftControl, LEFT_CONTROL);
++        MAP_KEY(RightControl, RIGHT_CONTROL);
++        MAP_KEY(LeftAlt, LEFT_ALT);
++        MAP_KEY(RightAlt, RIGHT_ALT);
++        MAP_KEY(AltGr, RIGHT_ALT);
++        MAP_KEY(LeftSuper, LEFT_SUPER);
++        MAP_KEY(RightSuper, RIGHT_SUPER);
++        MAP_KEY(LeftGUI, LEFT_SUPER);
++        MAP_KEY(RightGUI, RIGHT_SUPER);
++        MAP_KEY(Menu, MENU);
++    default:
++        return GLFW_KEY_UNKNOWN;
++    }
++#undef MAP_KEY
++}
++
++static int keypad_key(KeyCode key)
++{
++    switch (key) {
++    case Key_0:
++    case Key_Insert:
++        return GLFW_KEY_KP_0;
++    case Key_1:
++    case Key_End:
++        return GLFW_KEY_KP_1;
++    case Key_2:
++    case Key_Down:
++        return GLFW_KEY_KP_2;
++    case Key_3:
++    case Key_PageDown:
++        return GLFW_KEY_KP_3;
++    case Key_4:
++    case Key_Left:
++        return GLFW_KEY_KP_4;
++    case Key_5:
++        return GLFW_KEY_KP_5;
++    case Key_6:
++    case Key_Right:
++        return GLFW_KEY_KP_6;
++    case Key_7:
++    case Key_Home:
++        return GLFW_KEY_KP_7;
++    case Key_8:
++    case Key_Up:
++        return GLFW_KEY_KP_8;
++    case Key_9:
++    case Key_PageUp:
++        return GLFW_KEY_KP_9;
++    case Key_Period:
++    case Key_Delete:
++        return GLFW_KEY_KP_DECIMAL;
++    case Key_Slash:
++        return GLFW_KEY_KP_DIVIDE;
++    case Key_Asterisk:
++        return GLFW_KEY_KP_MULTIPLY;
++    case Key_Minus:
++        return GLFW_KEY_KP_SUBTRACT;
++    case Key_Plus:
++        return GLFW_KEY_KP_ADD;
++    case Key_Return:
++        return GLFW_KEY_KP_ENTER;
++    case Key_Equal:
++        return GLFW_KEY_KP_EQUAL;
++    default:
++        return GLFW_KEY_UNKNOWN;
++    }
++}
++
++static int key_from_scancode(int scancode)
++{
++    if (scancode >= 0x200)
++        return scancode - 0x200;
++    if (scancode >= 0x100 && scancode < 0x100 + static_cast<int>(key_code_count))
++        return translate_key(static_cast<KeyCode>(scancode - 0x100));
++    for (auto const& entry : s_printable_keys) {
++        if (entry.scancode == scancode)
++            return entry.key;
++    }
++    return GLFW_KEY_UNKNOWN;
++}
++
++static int event_scancode(GUI::KeyEvent const& event)
++{
++    if (event.modifiers() & Mod_Keypad) {
++        int key = keypad_key(event.key());
++        if (key != GLFW_KEY_UNKNOWN)
++            return 0x200 + key;
++    }
++
++    int translated = translate_key(event.key());
++    if (translated >= GLFW_KEY_ESCAPE)
++        return 0x100 + event.key();
++
++    int scancode = event.map_entry_index();
++    if (key_from_scancode(scancode) != GLFW_KEY_UNKNOWN)
++        return scancode;
++
++    return 0x100 + event.key();
++}
++
++static int mouse_button(GUI::MouseButton button)
++{
++    switch (button) {
++    case GUI::MouseButton::Primary:
++        return GLFW_MOUSE_BUTTON_LEFT;
++    case GUI::MouseButton::Secondary:
++        return GLFW_MOUSE_BUTTON_RIGHT;
++    case GUI::MouseButton::Middle:
++        return GLFW_MOUSE_BUTTON_MIDDLE;
++    case GUI::MouseButton::Backward:
++        return GLFW_MOUSE_BUTTON_4;
++    case GUI::MouseButton::Forward:
++        return GLFW_MOUSE_BUTTON_5;
++    default:
++        return -1;
++    }
++}
++
++class GLFWWidget final : public GUI::Widget {
++    C_OBJECT(GLFWWidget)
++public:
++    explicit GLFWWidget(_GLFWwindow* window)
++        : m_window(window)
++    {
++        set_fill_with_background_color(false);
++        set_focus_policy(GUI::FocusPolicy::StrongFocus);
++    }
++
++    RefPtr<Gfx::Bitmap> bitmap;
++    OwnPtr<GL::GLContext> context;
++    Gfx::IntSize desired_size;
++    bool frame_pending { false };
++    bool hovered { false };
++    HashMap<u32, int> pressed_scancodes;
++
++    void resize_framebuffer_if_needed()
++    {
++        bool failed = false;
++        auto size = desired_size;
++        if (context && size.width() > 0 && size.height() > 0 && context->frontbuffer()->size() != size) {
++            auto result = Gfx::Bitmap::create(Gfx::BitmapFormat::BGRx8888, size);
++            if (result.is_error())
++                failed = true;
++            else
++                context->set_frontbuffer(*result.value());
++        }
++        if (failed)
++            _glfwInputError(GLFW_OUT_OF_MEMORY, "Serenity: Failed to resize framebuffer");
++    }
++
++private:
++    virtual void paint_event(GUI::PaintEvent& event) override
++    {
++        if (bitmap) {
++            GUI::Painter painter(*this);
++            painter.add_clip_rect(event.rect());
++            painter.blit(event.rect().location(), *bitmap, event.rect());
++        }
++    }
++
++    virtual void resize_event(GUI::ResizeEvent& event) override
++    {
++        auto size = event.size();
++        desired_size = size;
++        if (_glfwPlatformGetTls(&_glfw.contextSlot) == m_window)
++            resize_framebuffer_if_needed();
++        _glfwInputFramebufferSize(m_window, size.width(), size.height());
++        _glfwInputWindowSize(m_window, size.width(), size.height());
++    }
++
++    virtual void keydown_event(GUI::KeyEvent& event) override
++    {
++        int modifiers = to_glfw_modifiers(static_cast<KeyModifier>(event.modifiers()));
++        int scancode = pressed_scancodes.get(event.scancode()).value_or(event_scancode(event));
++        pressed_scancodes.set(event.scancode(), scancode);
++        _glfwInputKey(m_window, key_from_scancode(scancode), scancode, GLFW_PRESS, modifiers);
++        if (event.code_point())
++            _glfwInputChar(m_window, event.code_point(), modifiers, !(modifiers & (GLFW_MOD_CONTROL | GLFW_MOD_ALT)));
++    }
++
++    virtual void keyup_event(GUI::KeyEvent& event) override
++    {
++        int scancode = pressed_scancodes.take(event.scancode()).value_or(event_scancode(event));
++        _glfwInputKey(m_window, key_from_scancode(scancode), scancode, GLFW_RELEASE, to_glfw_modifiers(static_cast<KeyModifier>(event.modifiers())));
++    }
++
++    virtual void mousemove_event(GUI::MouseEvent& event) override
++    {
++        _glfwInputCursorPos(m_window, event.x(), event.y());
++    }
++
++    virtual void mousedown_event(GUI::MouseEvent& event) override
++    {
++        int button = mouse_button(event.button());
++        if (button >= 0)
++            _glfwInputMouseClick(m_window, button, GLFW_PRESS, to_glfw_modifiers(static_cast<KeyModifier>(event.modifiers())));
++    }
++
++    virtual void mouseup_event(GUI::MouseEvent& event) override
++    {
++        int button = mouse_button(event.button());
++        if (button >= 0)
++            _glfwInputMouseClick(m_window, button, GLFW_RELEASE, to_glfw_modifiers(static_cast<KeyModifier>(event.modifiers())));
++    }
++
++    virtual void mousewheel_event(GUI::MouseEvent& event) override
++    {
++        _glfwInputScroll(m_window, event.wheel_raw_delta_x(), -event.wheel_raw_delta_y());
++    }
++
++    virtual void enter_event(Core::Event&) override
++    {
++        hovered = true;
++        _glfwInputCursorEnter(m_window, GLFW_TRUE);
++    }
++
++    virtual void leave_event(Core::Event&) override
++    {
++        hovered = false;
++        _glfwInputCursorEnter(m_window, GLFW_FALSE);
++    }
++
++    _GLFWwindow* m_window;
++};
++
++class GLFWWindow final : public GUI::Window {
++    C_OBJECT(GLFWWindow)
++public:
++    explicit GLFWWindow(_GLFWwindow* window)
++        : m_window(window)
++    {
++    }
++
++    virtual void event(Core::Event& event) override
++    {
++        GUI::Window::event(event);
++        if (event.type() == GUI::Event::Move) {
++            auto position = static_cast<GUI::MoveEvent&>(event).position();
++            _glfwInputWindowPos(m_window, position.x(), position.y());
++        }
++    }
++
++private:
++    _GLFWwindow* m_window;
++};
++
++struct SerenityWindow {
++    NonnullRefPtr<GLFWWindow> window;
++    NonnullRefPtr<GLFWWidget> widget;
++    bool focused { false };
++    bool preempted { false };
++    bool minimized { false };
++    bool maximized { false };
++};
++
++static void make_current(_GLFWwindow* window)
++{
++    GL::make_context_current(window ? window->serenity->widget->context.ptr() : nullptr);
++    _glfwPlatformSetTls(&_glfw.contextSlot, window);
++    if (window)
++        window->serenity->widget->resize_framebuffer_if_needed();
++}
++
++static void swap_buffers(_GLFWwindow* window)
++{
++    auto& widget = *window->serenity->widget;
++    widget.context->present();
++    widget.bitmap = widget.context->frontbuffer();
++    widget.frame_pending = true;
++
++    widget.resize_framebuffer_if_needed();
++    widget.frame_pending = false;
++    widget.repaint();
++}
++
++static GLFWbool init_serenity()
++{
++    if (GUI::Application::the()) {
++        s_application = GUI::Application::the();
++    } else {
++        auto result = GUI::Application::create(Main::Arguments {});
++        if (result.is_error()) {
++            _glfwInputError(GLFW_PLATFORM_ERROR, "Serenity: Failed to create application");
++            return GLFW_FALSE;
++        }
++        s_application = result.release_value();
++        s_application->set_quit_when_last_window_deleted(false);
++    }
++
++    auto& desktop = GUI::Desktop::the();
++    for (size_t i = 0; i < desktop.rects().size(); ++i) {
++        auto* monitor = _glfwAllocMonitor("Display", 0, 0);
++        if (!monitor)
++            return GLFW_FALSE;
++
++        monitor->serenity_index = i;
++        _glfwInputMonitor(monitor, GLFW_CONNECTED, i == desktop.main_screen_index() ? _GLFW_INSERT_FIRST : _GLFW_INSERT_LAST);
++    }
++    return GLFW_TRUE;
++}
++
++static void terminate_serenity()
++{
++    s_clipboard = {};
++    s_application = nullptr;
++}
++
++static GLFWbool create_window(_GLFWwindow* window, _GLFWwndconfig const* config, _GLFWctxconfig const* ctx, _GLFWfbconfig const*)
++{
++    if (window->monitor && window->monitor->serenity_index != GUI::Desktop::the().main_screen_index()) {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Fullscreen is only supported on the primary display");
++        return GLFW_FALSE;
++    }
++
++    if (ctx->client != GLFW_NO_API && (ctx->client != GLFW_OPENGL_API || ctx->source != GLFW_NATIVE_CONTEXT_API || ctx->share)) {
++        _glfwInputError(GLFW_API_UNAVAILABLE, "Serenity: Requested context type or sharing is not supported");
++        return GLFW_FALSE;
++    }
++
++    auto gui_window = GLFWWindow::try_create(window);
++    auto widget = GLFWWidget::try_create(window);
++    if (gui_window.is_error() || widget.is_error()) {
++        _glfwInputError(GLFW_OUT_OF_MEMORY, "Serenity: Failed to create window");
++        return GLFW_FALSE;
++    }
++
++    auto* state = new (nothrow) SerenityWindow { gui_window.release_value(), widget.release_value() };
++    if (!state) {
++        _glfwInputError(GLFW_OUT_OF_MEMORY, "Serenity: Failed to create window state");
++        return GLFW_FALSE;
++    }
++
++    window->serenity = state;
++    state->window->set_title(window->title);
++    state->window->resize(config->width, config->height);
++    state->window->set_resizable(config->resizable);
++    state->window->set_obey_widget_min_size(false);
++    state->window->set_frameless(!config->decorated);
++    state->window->set_always_on_top(config->floating);
++    state->window->set_main_widget(state->widget);
++
++    state->window->on_close_request = [window] {
++        _glfwInputWindowCloseRequest(window);
++        return GUI::Window::CloseRequestDecision::StayOpen;
++    };
++
++    state->window->on_active_window_change = [window](bool active) {
++        bool focused = active && !window->serenity->preempted;
++        if (window->serenity->focused != focused) {
++            window->serenity->focused = focused;
++            if (!focused)
++                window->serenity->widget->pressed_scancodes.clear();
++            _glfwInputWindowFocus(window, focused);
++        }
++    };
++
++    state->window->on_input_preemption_change = [window](bool preempted) {
++        window->serenity->preempted = preempted;
++        bool focused = window->serenity->window->is_active() && !preempted;
++        if (window->serenity->focused != focused) {
++            window->serenity->focused = focused;
++            if (!focused)
++                window->serenity->widget->pressed_scancodes.clear();
++            _glfwInputWindowFocus(window, focused);
++        }
++    };
++
++    if (ctx->client != GLFW_NO_API) {
++        auto bitmap = Gfx::Bitmap::create(Gfx::BitmapFormat::BGRx8888, { config->width, config->height });
++        if (bitmap.is_error()) {
++            _glfwInputError(GLFW_OUT_OF_MEMORY, "Serenity: Failed to create framebuffer");
++            return GLFW_FALSE;
++        }
++
++        state->widget->bitmap = bitmap.release_value();
++        state->widget->desired_size = { config->width, config->height };
++
++        auto context = GL::create_context(*state->widget->bitmap);
++        if (context.is_error()) {
++            _glfwInputError(GLFW_PLATFORM_ERROR, "Serenity: Failed to create OpenGL context");
++            return GLFW_FALSE;
++        }
++
++        state->widget->context = context.release_value();
++
++        window->context.makeCurrent = make_current;
++        window->context.swapBuffers = swap_buffers;
++        window->context.swapInterval = [](int interval) {
++            if (interval != 0)
++                _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Swap interval is not supported");
++        };
++        window->context.extensionSupported = [](char const*) { return GLFW_FALSE; };
++        window->context.getProcAddress = [](char const* name) { return reinterpret_cast<GLFWglproc>(dlsym(RTLD_DEFAULT, name)); };
++        window->context.destroy = [](_GLFWwindow* window) { window->serenity->widget->context = nullptr; };
++
++        if (!_glfwRefreshContextAttribs(window, ctx))
++            return GLFW_FALSE;
++    }
++
++    if (window->monitor) {
++        state->window->set_fullscreen(true);
++        _glfwInputMonitorWindow(window->monitor, window);
++    }
++
++    if (config->xpos != static_cast<int>(GLFW_ANY_POSITION) && config->ypos != static_cast<int>(GLFW_ANY_POSITION))
++        state->window->move_to(config->xpos, config->ypos);
++
++    if (config->maximized)
++        state->window->set_maximized(true);
++    if (config->visible)
++        state->window->show();
++
++    return GLFW_TRUE;
++}
++
++static void destroy_window(_GLFWwindow* window)
++{
++    if (!window->serenity)
++        return;
++
++    if (window->monitor && window->monitor->window == window)
++        _glfwInputMonitorWindow(window->monitor, nullptr);
++
++    if (window->context.destroy)
++        window->context.destroy(window);
++
++    delete window->serenity;
++    window->serenity = nullptr;
++}
++
++static Gfx::IntRect screen_rect(_GLFWmonitor* monitor)
++{
++    auto& desktop = GUI::Desktop::the();
++    if (monitor->serenity_index >= desktop.rects().size()) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "Serenity: Display is no longer available");
++        return {};
++    }
++    return desktop.rects().at(monitor->serenity_index);
++}
++
++static GLFWbool video_mode(_GLFWmonitor* monitor, GLFWvidmode* mode)
++{
++    auto rect = screen_rect(monitor);
++    if (rect.is_empty())
++        return GLFW_FALSE;
++    *mode = { rect.width(), rect.height(), 8, 8, 8, 60 };
++    return GLFW_TRUE;
++}
++
++static GLFWvidmode* video_modes(_GLFWmonitor* monitor, int* count)
++{
++    auto* mode = static_cast<GLFWvidmode*>(_glfw_calloc(1, sizeof(GLFWvidmode)));
++    if (!mode)
++        return nullptr;
++
++    if (!video_mode(monitor, mode)) {
++        _glfw_free(mode);
++        return nullptr;
++    }
++
++    *count = 1;
++    return mode;
++}
++
++static void monitor_pos(_GLFWmonitor* monitor, int* x, int* y)
++{
++    auto rect = screen_rect(monitor);
++    if (x)
++        *x = rect.x();
++    if (y)
++        *y = rect.y();
++}
++
++static void monitor_workarea(_GLFWmonitor* monitor, int* x, int* y, int* width, int* height)
++{
++    auto rect = screen_rect(monitor);
++    if (x)
++        *x = rect.x();
++    if (y)
++        *y = rect.y();
++    if (width)
++        *width = rect.width();
++    if (height)
++        *height = rect.height() - (monitor->serenity_index == GUI::Desktop::the().main_screen_index() ? GUI::Desktop::the().taskbar_height() : 0);
++}
++
++static void present_pending_frames()
++{
++    for (auto* window = _glfw.windowListHead; window; window = window->next) {
++        bool minimized = window->serenity->window->is_minimized();
++        bool maximized = window->serenity->window->is_maximized();
++
++        if (window->serenity->minimized != minimized) {
++            window->serenity->minimized = minimized;
++            _glfwInputWindowIconify(window, minimized);
++        }
++        if (window->serenity->maximized != maximized) {
++            window->serenity->maximized = maximized;
++            _glfwInputWindowMaximize(window, maximized);
++        }
++
++        auto& widget = *window->serenity->widget;
++        bool pending = widget.frame_pending;
++        widget.frame_pending = false;
++        if (pending)
++            widget.repaint();
++    }
++}
++
++static void poll_events()
++{
++    auto start = _glfwPlatformGetTimerValue();
++    auto max_ticks = _glfwPlatformGetTimerFrequency() / 10;
++    while (s_application->event_loop().pump(Core::EventLoop::WaitMode::PollForEvents) > 0) {
++        if (_glfwPlatformGetTimerValue() - start >= max_ticks)
++            break;
++    }
++    present_pending_frames();
++}
++static void wait_events()
++{
++    s_application->event_loop().pump(Core::EventLoop::WaitMode::WaitForEvents);
++    present_pending_frames();
++}
++static void wait_events_timeout(double seconds)
++{
++    int milliseconds = static_cast<int>(fmin(ceil(seconds * 1000), INT_MAX));
++    auto timer = Core::Timer::create_single_shot(milliseconds, [] { });
++    timer->start();
++    wait_events();
++}
++
++static void set_window_monitor(_GLFWwindow* window, _GLFWmonitor* monitor, int x, int y, int width, int height, int)
++{
++    if (monitor && monitor->serenity_index != GUI::Desktop::the().main_screen_index()) {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Fullscreen is only supported on the primary display");
++        return;
++    }
++    auto& gui = *window->serenity->window;
++    if (window->monitor)
++        _glfwInputMonitorWindow(window->monitor, nullptr);
++    _glfwInputWindowMonitor(window, monitor);
++    gui.set_fullscreen(monitor != nullptr);
++    if (monitor)
++        _glfwInputMonitorWindow(monitor, window);
++    else
++        gui.set_rect(x, y, width, height);
++}
++
++static void set_size_limits(_GLFWwindow* window, int minwidth, int minheight, int maxwidth, int maxheight)
++{
++    if (maxwidth != GLFW_DONT_CARE || maxheight != GLFW_DONT_CARE)
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Maximum window size is not supported");
++    window->serenity->window->set_minimum_size(minwidth == GLFW_DONT_CARE ? 0 : minwidth, minheight == GLFW_DONT_CARE ? 0 : minheight);
++}
++
++static void set_aspect_ratio(_GLFWwindow* window, int width, int height)
++{
++    if (width == GLFW_DONT_CARE || height == GLFW_DONT_CARE)
++        window->serenity->window->set_no_resize_aspect_ratio();
++    else
++        window->serenity->window->set_resize_aspect_ratio(width, height);
++}
++
++static void set_window_icon(_GLFWwindow* window, int count, GLFWimage const* images)
++{
++    if (!count) {
++        window->serenity->window->set_icon(nullptr);
++        return;
++    }
++
++    auto& image = images[0];
++    auto result = Gfx::Bitmap::create(Gfx::BitmapFormat::BGRA8888, { image.width, image.height });
++    if (result.is_error()) {
++        _glfwInputError(GLFW_OUT_OF_MEMORY, "Serenity: Failed to create window icon");
++        return;
++    }
++    auto bitmap = result.release_value();
++    for (int y = 0; y < image.height; ++y) {
++        for (int x = 0; x < image.width; ++x) {
++            auto* rgba = image.pixels + 4 * (y * image.width + x);
++            bitmap->set_pixel(x, y, Gfx::Color(rgba[0], rgba[1], rgba[2], rgba[3]));
++        }
++    }
++    window->serenity->window->set_icon(bitmap);
++}
++
++static void set_clipboard(char const* value)
++{
++    GUI::Clipboard::the().set_plain_text(StringView(value, strlen(value)));
++}
++
++static char const* get_clipboard()
++{
++    auto data = GUI::Clipboard::the().fetch_data_and_type();
++    if (data.mime_type != "text/plain") {
++        _glfwInputError(GLFW_FORMAT_UNAVAILABLE, "Serenity: Clipboard does not contain text");
++        return nullptr;
++    }
++    s_clipboard = ByteString(reinterpret_cast<char const*>(data.data.data()), data.data.size());
++    return s_clipboard.characters();
++}
++
++static int key_scancode(int key)
++{
++    for (auto const& entry : s_printable_keys) {
++        if (entry.key == key)
++            return entry.scancode;
++    }
++    if (key >= GLFW_KEY_KP_0 && key <= GLFW_KEY_KP_EQUAL)
++        return 0x200 + key;
++    for (int i = 0; i < static_cast<int>(key_code_count); ++i) {
++        if (translate_key(static_cast<KeyCode>(i)) == key)
++            return 0x100 + i;
++    }
++    return -1;
++}
++
++static char const* scancode_name(int scancode)
++{
++    if (scancode < 0 || scancode >= CHAR_MAP_SIZE || key_from_scancode(scancode) == GLFW_KEY_UNKNOWN)
++        return nullptr;
++    auto character_map = Keyboard::CharacterMap::fetch_system_map();
++    if (character_map.is_error()) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "Serenity: Failed to read keyboard layout");
++        return nullptr;
++    }
++    auto codepoint = character_map.value().character_map_data().map[scancode];
++    if (codepoint < 0x20 || codepoint == 0x7f)
++        return nullptr;
++    static char name[5];
++    auto count = _glfwEncodeUTF8(name, codepoint);
++    if (!count)
++        return nullptr;
++    name[count] = '\0';
++    return name;
++}
++
++static void set_cursor(_GLFWwindow* window, _GLFWcursor* cursor)
++{
++    auto shape = cursor ? static_cast<Gfx::StandardCursor>(cursor->serenity) : Gfx::StandardCursor::Arrow;
++    if (window->cursorMode == GLFW_CURSOR_HIDDEN || window->cursorMode == GLFW_CURSOR_DISABLED)
++        shape = Gfx::StandardCursor::Hidden;
++    window->serenity->widget->set_override_cursor(shape);
++}
++
++static GLFWbool create_standard_cursor(_GLFWcursor* cursor, int shape)
++{
++    Gfx::StandardCursor native_shape;
++    switch (shape) {
++    case GLFW_ARROW_CURSOR:
++        native_shape = Gfx::StandardCursor::Arrow;
++        break;
++    case GLFW_IBEAM_CURSOR:
++        native_shape = Gfx::StandardCursor::IBeam;
++        break;
++    case GLFW_CROSSHAIR_CURSOR:
++        native_shape = Gfx::StandardCursor::Crosshair;
++        break;
++    case GLFW_POINTING_HAND_CURSOR:
++        native_shape = Gfx::StandardCursor::Hand;
++        break;
++    case GLFW_RESIZE_EW_CURSOR:
++        native_shape = Gfx::StandardCursor::ResizeHorizontal;
++        break;
++    case GLFW_RESIZE_NS_CURSOR:
++        native_shape = Gfx::StandardCursor::ResizeVertical;
++        break;
++    case GLFW_RESIZE_NWSE_CURSOR:
++        native_shape = Gfx::StandardCursor::ResizeDiagonalTLBR;
++        break;
++    case GLFW_RESIZE_NESW_CURSOR:
++        native_shape = Gfx::StandardCursor::ResizeDiagonalBLTR;
++        break;
++    case GLFW_RESIZE_ALL_CURSOR:
++        native_shape = Gfx::StandardCursor::Move;
++        break;
++    case GLFW_NOT_ALLOWED_CURSOR:
++        native_shape = Gfx::StandardCursor::Disallowed;
++        break;
++    default:
++        _glfwInputError(GLFW_CURSOR_UNAVAILABLE, "Serenity: Cursor shape is not supported");
++        return GLFW_FALSE;
++    }
++    cursor->serenity = static_cast<int>(native_shape);
++    return GLFW_TRUE;
++}
++
++static void get_cursor_pos(_GLFWwindow* window, double* x, double* y)
++{
++    auto position = GUI::ConnectionToWindowServer::the().get_global_cursor_position() - window->serenity->window->position();
++    if (x)
++        *x = position.x();
++    if (y)
++        *y = position.y();
++}
++
++static void set_cursor_pos(_GLFWwindow* window, double x, double y)
++{
++    auto position = window->serenity->window->position() + Gfx::IntPoint(static_cast<int>(x), static_cast<int>(y));
++    GUI::ConnectionToWindowServer::the().async_set_global_cursor_position(position);
++}
++
++static void set_cursor_mode(_GLFWwindow* window, int mode)
++{
++    if (mode == GLFW_CURSOR_DISABLED || mode == GLFW_CURSOR_CAPTURED) {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Cursor capture is not supported");
++        window->cursorMode = GLFW_CURSOR_NORMAL;
++    }
++    set_cursor(window, window->cursor);
++}
++
++extern "C" GLFWbool _glfwConnectSerenity(int, _GLFWplatform* platform)
++{
++    platform->platformID = GLFW_PLATFORM_SERENITY;
++
++    platform->init = init_serenity;
++    platform->terminate = terminate_serenity;
++    platform->createWindow = create_window;
++    platform->destroyWindow = destroy_window;
++    platform->getMonitorPos = monitor_pos;
++    platform->getMonitorWorkarea = monitor_workarea;
++    platform->getVideoMode = video_mode;
++    platform->getVideoModes = video_modes;
++    platform->getScancodeName = scancode_name;
++    platform->getKeyScancode = key_scancode;
++    platform->getCursorPos = get_cursor_pos;
++    platform->setCursorPos = set_cursor_pos;
++    platform->setCursorMode = set_cursor_mode;
++    platform->rawMouseMotionSupported = []() -> GLFWbool { return GLFW_FALSE; };
++    platform->createStandardCursor = create_standard_cursor;
++    platform->createCursor = [](_GLFWcursor*, GLFWimage const*, int, int) -> GLFWbool {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Custom cursors are not supported");
++        return GLFW_FALSE;
++    };
++    platform->setCursor = set_cursor;
++    platform->setWindowMousePassthrough = [](_GLFWwindow*, GLFWbool) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Mouse passthrough is not supported"); };
++    platform->requestWindowAttention = [](_GLFWwindow*) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Requesting attention is not supported"); };
++    platform->setWindowOpacity = [](_GLFWwindow*, float) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Window opacity is not supported"); };
++    platform->getWindowOpacity = [](_GLFWwindow*) -> float { return 1.f; };
++    platform->framebufferTransparent = [](_GLFWwindow*) -> GLFWbool { return GLFW_FALSE; };
++    platform->getGammaRamp = [](_GLFWmonitor*, GLFWgammaramp*) -> GLFWbool {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Monitor gamma is not supported");
++        return GLFW_FALSE;
++    };
++    platform->setGammaRamp = [](_GLFWmonitor*, GLFWgammaramp const*) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Monitor gamma is not supported"); };
++    platform->setClipboardString = set_clipboard;
++    platform->getClipboardString = get_clipboard;
++    platform->setWindowTitle = [](_GLFWwindow* w, char const* title) { w->serenity->window->set_title(title); };
++    platform->setWindowIcon = set_window_icon;
++    platform->getWindowPos = [](_GLFWwindow* w, int* x, int* y) {
++        auto pos = w->serenity->window->position();
++        if (x)
++            *x = pos.x();
++        if (y)
++            *y = pos.y();
++    };
++    platform->setWindowPos = [](_GLFWwindow* w, int x, int y) { w->serenity->window->move_to(x, y); };
++    platform->getWindowSize = [](_GLFWwindow* w, int* width, int* height) {
++        auto size = w->serenity->window->size();
++        if (width)
++            *width = size.width();
++        if (height)
++            *height = size.height();
++    };
++    platform->getWindowFrameSize = [](_GLFWwindow* w, int* left, int* top, int* right, int* bottom) {
++        if (left)
++            *left = 0;
++        if (top)
++            *top = 0;
++        if (right)
++            *right = 0;
++        if (bottom)
++            *bottom = 0;
++        if (!w->serenity->window->is_frameless() && !w->monitor)
++            _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Window frame size is not supported");
++    };
++    platform->getFramebufferSize = platform->getWindowSize;
++    platform->setWindowSize = [](_GLFWwindow* w, int width, int height) { w->serenity->window->resize(width, height); };
++    platform->setWindowSizeLimits = set_size_limits;
++    platform->setWindowAspectRatio = set_aspect_ratio;
++    platform->setWindowMonitor = set_window_monitor;
++    platform->showWindow = [](_GLFWwindow* w) { w->serenity->window->show(); };
++    platform->hideWindow = [](_GLFWwindow* w) { w->serenity->window->hide(); };
++    platform->focusWindow = [](_GLFWwindow* w) { w->serenity->window->move_to_front(); };
++    platform->iconifyWindow = [](_GLFWwindow* w) { w->serenity->window->set_minimized(true); };
++    platform->maximizeWindow = [](_GLFWwindow* w) { w->serenity->window->set_maximized(true); };
++    platform->restoreWindow = [](_GLFWwindow* w) {
++        w->serenity->window->set_minimized(false);
++        w->serenity->window->set_maximized(false);
++    };
++    platform->windowFocused = [](_GLFWwindow* w) -> GLFWbool { return w->serenity->focused; };
++    platform->windowVisible = [](_GLFWwindow* w) -> GLFWbool { return w->serenity->window->is_visible(); };
++    platform->windowIconified = [](_GLFWwindow* w) -> GLFWbool { return w->serenity->window->is_minimized(); };
++    platform->windowMaximized = [](_GLFWwindow* w) -> GLFWbool { return w->serenity->window->is_maximized(); };
++    platform->windowHovered = [](_GLFWwindow* w) -> GLFWbool { return w->serenity->widget->hovered; };
++    platform->setWindowResizable = [](_GLFWwindow* w, GLFWbool enabled) { w->serenity->window->set_resizable(enabled); };
++    platform->setWindowDecorated = [](_GLFWwindow* w, GLFWbool enabled) { w->serenity->window->set_frameless(!enabled); };
++    platform->setWindowFloating = [](_GLFWwindow* w, GLFWbool enabled) { w->serenity->window->set_always_on_top(enabled); };
++    platform->pollEvents = poll_events;
++    platform->waitEvents = wait_events;
++    platform->waitEventsTimeout = wait_events_timeout;
++    platform->postEmptyEvent = []() { s_application->event_loop().wake(); };
++    platform->updatePreeditCursorRectangle = [](_GLFWwindow*) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Input API is not supported"); };
++    platform->resetPreeditText = [](_GLFWwindow*) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Input API is not supported"); };
++    platform->setTextInputFocus = [](_GLFWwindow*, GLFWbool) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Input API is not supported"); };
++    platform->setIMEStatus = [](_GLFWwindow*, int) { _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Input API is not supported"); };
++    platform->getIMEStatus = [](_GLFWwindow*) -> int {
++        _glfwInputError(GLFW_FEATURE_UNAVAILABLE, "Serenity: Input API is not supported");
++        return GLFW_FALSE;
++    };
++    return GLFW_TRUE;
++}
+diff --git a/src/serenity_platform.h b/src/serenity_platform.h
+new file mode 100644
+index 00000000..b76343a5
+--- /dev/null
++++ b/src/serenity_platform.h
+@@ -0,0 +1,37 @@
++//========================================================================
++// GLFW 3.5 Win32 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2002-2006 Marcus Geelnard
++// Copyright (c) 2006-2019 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#ifdef __cplusplus
++struct SerenityWindow;
++#define GLFW_SERENITY_WINDOW_STATE SerenityWindow* serenity;
++#else
++#define GLFW_SERENITY_WINDOW_STATE void* serenity;
++#endif
++#define GLFW_SERENITY_CURSOR_STATE int serenity;
++#define GLFW_SERENITY_MONITOR_STATE size_t serenity_index;
++
++GLFWbool _glfwConnectSerenity(int platformID, _GLFWplatform* platform);
+-- 
+2.53.0
+

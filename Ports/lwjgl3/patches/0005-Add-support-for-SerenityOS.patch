@@ -1,0 +1,412 @@
+From 5c540cb48f911d087dedb1ab570de03ddddfe59a Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:04:49 +0100
+Subject: [PATCH 5/5] Add support for SerenityOS
+
+---
+ config/build-definitions.xml                  |   6 +
+ config/serenity/build.xml                     | 134 ++++++++++++++++++
+ config/serenity/version.script                |   9 ++
+ modules/lwjgl/core/src/main/c/common_tools.h  |   3 +
+ .../core/src/main/c/serenity/SerenityConfig.h |  19 +++
+ .../org_lwjgl_system_SerenityLibrary.c        |  30 ++++
+ .../main/java/org/lwjgl/system/APIUtil.java   |   2 +
+ .../java/org/lwjgl/system/Configuration.java  |   2 +
+ .../main/java/org/lwjgl/system/Platform.java  |  14 ++
+ .../system/serenity/SerenityLibrary.java      |  55 +++++++
+ .../src/main/java/org/lwjgl/openal/ALC.java   |   1 +
+ 11 files changed, 275 insertions(+)
+ create mode 100644 config/serenity/build.xml
+ create mode 100644 config/serenity/version.script
+ create mode 100644 modules/lwjgl/core/src/main/c/serenity/SerenityConfig.h
+ create mode 100644 modules/lwjgl/core/src/main/c/serenity/org_lwjgl_system_SerenityLibrary.c
+ create mode 100644 modules/lwjgl/core/src/main/java/org/lwjgl/system/serenity/SerenityLibrary.java
+
+diff --git a/config/build-definitions.xml b/config/build-definitions.xml
+index f279a42ad..380cf1c6f 100644
+--- a/config/build-definitions.xml
++++ b/config/build-definitions.xml
+@@ -161,6 +161,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     <condition property="platform" value="macos">
+         <os name="Mac OS X"/>
+     </condition>
++    <condition property="platform" value="serenity">
++        <os name="Serenity"/>
++    </condition>
+     <condition property="platform" value="windows">
+         <os family="Windows"/>
+     </condition>
+@@ -175,6 +178,9 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+     <condition property="platform.macos">
+         <equals arg1="${platform}" arg2="macos"/>
+     </condition>
++    <condition property="platform.serenity">
++        <equals arg1="${platform}" arg2="serenity"/>
++    </condition>
+     <condition property="platform.windows">
+         <equals arg1="${platform}" arg2="windows"/>
+     </condition>
+diff --git a/config/serenity/build.xml b/config/serenity/build.xml
+new file mode 100644
+index 000000000..909972c7a
+--- /dev/null
++++ b/config/serenity/build.xml
+@@ -0,0 +1,134 @@
++<!--
++  ~ Copyright LWJGL. All rights reserved.
++  ~ License terms: https://www.lwjgl.org/license
++  -->
++<project name="native-serenity" basedir="../.." xmlns:if="ant:if" xmlns:unless="ant:unless">
++    <import file="../build-definitions.xml"/>
++
++    <property name="module.lwjgl.rel" value="../../../../${module.lwjgl}"/>
++
++    <macrodef name="compile">
++        <attribute name="dest" default="${dest}"/>
++        <attribute name="simple" default="false"/>
++        <attribute name="relative" default="true"/>
++
++        <element name="source" implicit="true" optional="true"/>
++
++        <sequential>
++            <mkdir dir="@{dest}"/>
++            <apply dir="@{dest}" executable="${serenity.cc}" dest="@{dest}" skipemptyfilesets="true" failonerror="true" parallel="true" taskname="Compiler">
++                <arg line="-c -std=c11 -O3 -flto=auto -fPIC -pthread -DNDEBUG -DLWJGL_SERENITY -DLWJGL_${build.arch}"/>
++
++                <arg value="-I${jni.headers}"/>
++                <arg value="-I${jni.headers}/bsd"/>
++
++                <arg value="-I${module.lwjgl.rel}/core/src/main/c"/>
++                <arg value="-I${module.lwjgl.rel}/core/src/main/c/${platform}"/>
++
++                <arg value="-I${src.main.rel}" if:true="@{simple}"/>
++
++                <source/>
++                <fileset dir="." includes="${src.generated}/*" if:true="@{simple}"/>
++
++                <regexpmapper from="([\w\-]+)\.(?:c|cc|cpp|S)$" to="\1.o"/>
++            </apply>
++        </sequential>
++    </macrodef>
++
++    <macrodef name="build">
++        <attribute name="module"/>
++        <attribute name="suffix" default=""/>
++        <attribute name="linker" default="clang"/>
++        <attribute name="simple" default="false"/>
++
++        <element name="source" optional="true"/>
++        <element name="link" optional="true"/>
++
++        <sequential>
++            <local name="src.main"/>
++            <local name="src.main.rel"/>
++            <local name="src.generated"/>
++            <property name="src.main" location="${module.lwjgl}/@{module}/src/main/c" relative="true"/>
++            <property name="src.main.rel" value="${module.lwjgl.rel}/@{module}/src/main/c"/>
++            <property name="src.generated" location="${module.lwjgl}/@{module}/src/generated/c" relative="true"/>
++
++            <local name="name"/>
++            <condition property="name" value="lwjgl" else="lwjgl_@{module}@{suffix}">
++                <equals arg1="@{module}" arg2="core"/>
++            </condition>
++
++            <local name="dest"/>
++            <property name="dest" value="${bin.native}/@{module}@{suffix}"/>
++
++            <compile simple="@{simple}">
++                <source/>
++            </compile>
++
++            <local name="lib.arch"/>
++            <property name="lib.arch" value="${lib.native}/${module.@{module}.path}"/>
++
++            <local name="version.script"/>
++            <property name="version.script" location="config/${platform}/version.script"/>
++
++            <echo message="Linking ${name}" taskname="${serenity.cc}" unless:set="lib-uptodate"/>
++            <mkdir dir="${lib.arch}" unless:set="lib-uptodate"/>
++            
++            <apply executable="${serenity.cc}" failonerror="true" parallel="true" taskname="Linker" unless:set="lib-uptodate">
++                <srcfile/>
++                <arg line="-shared -z noexecstack -O3 -flto=auto -fPIC -pthread"/>
++                <arg line="-o ${lib.arch}/lib${name}.so"/>
++
++                <arg line="-Wl,--no-undefined"/>
++                <arg line="-Wl,--version-script,${version.script}"/>
++                <fileset dir="${dest}" includes="*.o"/>
++                <link/>
++            </apply>
++
++            <apply executable="${serenity.strip}" failonerror="true" taskname="Symbol strip" unless:set="lib-uptodate">
++                <filelist dir="${lib.arch}" files="lib${name}.so"/>
++            </apply>
++        </sequential>
++    </macrodef>
++
++    <target name="compile-native-platform">
++        <parallel threadsPerProcessor="2">
++
++        <!-- CORE -->
++        <build module="core">
++            <source>
++                <arg value="-I/usr/local/include"/>
++                <arg value="-I${src.main.rel}/libffi"/>
++
++                <arg value="-I${src.main.rel}/libffi/aarch64" if:set="build.arch.arm64"/>
++                <arg value="-I${src.main.rel}/libffi/riscv64" if:set="build.arch.riscv64"/>
++                <arg value="-I${src.main.rel}/libffi/x86" if:set="build.arch.x64"/>
++
++                <!-- for libffi/x86/ffitarget.h -->
++                <arg value="-DX86_64" if:set="build.arch.x64"/>
++
++                <fileset dir=".">
++                    <include name="${src.main}/*.c"/>
++                    <include name="${src.main}/${platform}/*.c"/>
++                    <include name="${src.generated}/*.c"/>
++                    <include name="${src.generated}/${platform}/*.c"/>
++                </fileset>
++            </source>
++            <link>
++                <arg value="-lffi"/>
++            </link>
++        </build>
++
++        <!-- OpenGL -->
++        <build module="opengl">
++            <source>
++                <arg value="-I${src.main.rel}"/>
++                <fileset dir="." includes="${src.generated}/*" excludes="${src.generated}/org_lwjgl_opengl_WGL.c"/>
++            </source>
++        </build>
++
++        <!-- stb -->
++        <build module="stb" simple="true" if:true="${binding.stb}"/>
++
++        </parallel>
++    </target>
++</project>
+diff --git a/config/serenity/version.script b/config/serenity/version.script
+new file mode 100644
+index 000000000..10108e141
+--- /dev/null
++++ b/config/serenity/version.script
+@@ -0,0 +1,9 @@
++LWJGL {
++    # Expose symbols required by the JVM
++    global:
++        *org_lwjgl_*;
++        JNI_On*;
++
++    # Hide everything else
++    local: *;
++};
+diff --git a/modules/lwjgl/core/src/main/c/common_tools.h b/modules/lwjgl/core/src/main/c/common_tools.h
+index c6a5bc64a..0b5e5300d 100644
+--- a/modules/lwjgl/core/src/main/c/common_tools.h
++++ b/modules/lwjgl/core/src/main/c/common_tools.h
+@@ -13,6 +13,9 @@
+ #ifdef LWJGL_MACOS
+     #include "macOSConfig.h"
+ #endif
++#ifdef LWJGL_SERENITY
++    #include "SerenityConfig.h"
++#endif
+ #ifdef LWJGL_WINDOWS
+     #include "WindowsConfig.h"
+ #endif
+diff --git a/modules/lwjgl/core/src/main/c/serenity/SerenityConfig.h b/modules/lwjgl/core/src/main/c/serenity/SerenityConfig.h
+new file mode 100644
+index 000000000..9f99ab2de
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/c/serenity/SerenityConfig.h
+@@ -0,0 +1,19 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++
++#include <stddef.h>
++#include <stdint.h>
++
++#define DISABLE_WARNINGS() \
++    _Pragma("GCC diagnostic push") \
++    _Pragma("GCC diagnostic ignored \"-Wall\"") \
++    _Pragma("GCC diagnostic ignored \"-Wextra\"")
++
++#define ENABLE_WARNINGS() \
++    _Pragma("GCC diagnostic pop")
++
++// JNIEXPORT_CRITICAL & CRITICAL are used as a workaround for JDK-8167409 on applicable functions.
++#define JNIEXPORT_CRITICAL static
++#define CRITICAL(function) _JavaCritical_##function
+diff --git a/modules/lwjgl/core/src/main/c/serenity/org_lwjgl_system_SerenityLibrary.c b/modules/lwjgl/core/src/main/c/serenity/org_lwjgl_system_SerenityLibrary.c
+new file mode 100644
+index 000000000..eefae724f
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/c/serenity/org_lwjgl_system_SerenityLibrary.c
+@@ -0,0 +1,30 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++#include "common_tools.h"
++#include <dlfcn.h>
++
++EXTERN_C_ENTER
++
++JNIEXPORT jlong JNICALL Java_org_lwjgl_system_SerenityLibrary_ndlopen(JNIEnv *env, jclass clazz, jlong name) {
++    UNUSED_PARAMS(env, clazz)
++    return (jlong)(uintptr_t)dlopen((const char *)(uintptr_t)name, RTLD_LAZY | RTLD_LOCAL);
++}
++
++JNIEXPORT jlong JNICALL Java_org_lwjgl_system_SerenityLibrary_ndlerror(JNIEnv *env, jclass clazz) {
++    UNUSED_PARAMS(env, clazz)
++    return (jlong)(uintptr_t)dlerror();
++}
++
++JNIEXPORT jlong JNICALL Java_org_lwjgl_system_SerenityLibrary_ndlsym(JNIEnv *env, jclass clazz, jlong handle, jlong name) {
++    UNUSED_PARAMS(env, clazz)
++    return (jlong)(uintptr_t)dlsym((void *)(uintptr_t)handle, (const char *)(uintptr_t)name);
++}
++
++JNIEXPORT jint JNICALL Java_org_lwjgl_system_SerenityLibrary_ndlclose(JNIEnv *env, jclass clazz, jlong handle) {
++    UNUSED_PARAMS(env, clazz)
++    return dlclose((void *)(uintptr_t)handle);
++}
++
++EXTERN_C_EXIT
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
+index 3debbc6c6..9593bd742 100644
+--- a/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/APIUtil.java
+@@ -128,6 +128,8 @@ public final class APIUtil {
+                 return new LinuxLibrary(name);
+             case MACOSX:
+                 return MacOSXLibrary.create(name);
++            case SERENITY:
++                return new SerenityLibrary(name);
+             case WINDOWS:
+                 return new WindowsLibrary(name);
+             default:
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Configuration.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Configuration.java
+index 19e11f634..9e4aeb8df 100644
+--- a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Configuration.java
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Configuration.java
+@@ -593,6 +593,8 @@ public class Configuration<T> {
+     /** Returns the default OpenGL library names for the current platform. */
+     public static String[] OPENGL_LIBRARY_NAME_DEFAULTS() {
+         switch (Platform.get()) {
++            case SERENITY:
++                return new String[] {"gl"};
+             case FREEBSD:
+             case LINUX:
+                 return new String[] {"libGLX.so.0", "libGL.so.1", "libGL.so"};
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
+index a2113c94c..6446691bb 100644
+--- a/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/Platform.java
+@@ -51,6 +51,18 @@ public enum Platform {
+             return System.mapLibraryName(name);
+         }
+     },
++    SERENITY("SerenityOS", "serenity") {
++        private final Pattern DYLIB = Pattern.compile("(?:^|/)lib\\w+(?:[.]\\d+)*[.]dylib$");
++
++        @Override
++        String mapLibraryName(String name) {
++            if (DYLIB.matcher(name).find()) {
++                return name;
++            }
++
++            return System.mapLibraryName(name);
++        }
++    },
+     WINDOWS("Windows", "windows") {
+         @Override
+         String mapLibraryName(String name) {
+@@ -116,6 +128,8 @@ public enum Platform {
+             current = LINUX;
+         } else if (osName.startsWith("Mac OS X") || osName.startsWith("Darwin")) {
+             current = MACOSX;
++        } else if (osName.startsWith("SerenityOS")) {
++            current = SERENITY;
+         } else {
+             throw new LinkageError("Unknown platform: " + osName);
+         }
+diff --git a/modules/lwjgl/core/src/main/java/org/lwjgl/system/serenity/SerenityLibrary.java b/modules/lwjgl/core/src/main/java/org/lwjgl/system/serenity/SerenityLibrary.java
+new file mode 100644
+index 000000000..f75efc785
+--- /dev/null
++++ b/modules/lwjgl/core/src/main/java/org/lwjgl/system/serenity/SerenityLibrary.java
+@@ -0,0 +1,55 @@
++/*
++ * Copyright LWJGL. All rights reserved.
++ * License terms: https://www.lwjgl.org/license
++ */
++package org.lwjgl.system;
++
++import org.jspecify.annotations.*;
++import java.nio.*;
++
++import static org.lwjgl.system.MemoryStack.*;
++import static org.lwjgl.system.MemoryUtil.*;
++
++/** Implements a {@link SharedLibrary} on SerenityOS. */
++public class SerenityLibrary extends SharedLibrary.Default {
++
++    public SerenityLibrary(String name) {
++        this(name, loadLibrary(name));
++    }
++
++    public SerenityLibrary(String name, long handle) {
++        super(name, handle);
++    }
++
++    private static long loadLibrary(String name) {
++        long handle;
++        try (MemoryStack stack = stackPush()) {
++            handle = ndlopen(memAddress(stack.UTF8(name)));
++        }
++        if (handle == NULL) {
++            throw new UnsatisfiedLinkError("Failed to dynamically load library: " + name + "(error = " + memUTF8Safe(ndlerror()) + ")");
++        }
++        return handle;
++    }
++
++    @Override
++    public @Nullable String getPath() {
++        return SharedLibraryUtil.getLibraryPath(address());
++    }
++
++    @Override
++    public long getFunctionAddress(ByteBuffer functionName) {
++        return ndlsym(address(), memAddress(functionName));
++    }
++
++    @Override
++    public void free() {
++        ndlclose(address());
++    }
++
++    private static native long ndlopen(long name);
++    private static native long ndlerror();
++    private static native long ndlsym(long handle, long name);
++    private static native int ndlclose(long handle);
++
++}
+diff --git a/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java b/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
+index 3d8cc298b..1688510cc 100644
+--- a/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
++++ b/modules/lwjgl/openal/src/main/java/org/lwjgl/openal/ALC.java
+@@ -62,6 +62,7 @@ public final class ALC {
+             case FREEBSD:
+             case LINUX:
+             case MACOSX:
++            case SERENITY:
+                 libName = "openal";
+                 break;
+             case WINDOWS:
+-- 
+2.53.0
+

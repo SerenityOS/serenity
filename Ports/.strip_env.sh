@@ -12,6 +12,7 @@ environment_variables=(
 keep_environment_variables=(
     'EDITOR'
     'IN_SERENITY_PORT_DEV'
+    'JAVA8_HOME'
     'MAKEJOBS'
     'PKG_CONFIG_PATH'
     'SERENITY_ARCH'

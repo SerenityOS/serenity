@@ -101,7 +101,7 @@ index 6aa26a04f77a9085f7fda850c006f503d44f9005..35cff6b4005e596cc1cd3224e87b94d6
  #define JLI_Lseek                       lseek
  #endif
 diff --git a/src/java.base/share/native/libzip/zip_util.c b/src/java.base/share/native/libzip/zip_util.c
-index fbbd9d850fcc7d4ccc7a55a22c8a5fe84affe6f9..eef30b9e4dedbe96dfd615444f10adf8b5732f16 100644
+index 52c2e50441016fcb3f0a300d713dc0cbc0c5e7ec..352e7baa096720b4a00a05af7e5a32183842ce2f 100644
 --- a/src/java.base/share/native/libzip/zip_util.c
 +++ b/src/java.base/share/native/libzip/zip_util.c
 @@ -46,7 +46,7 @@
@@ -223,7 +223,7 @@ index d60283d24aafd83854c2506de5b5a88d2e13ac5f..cc953ba3a89456c70d5bf98225fdaaea
  #else
      // not supported (dummy values will not be used at runtime).
 diff --git a/src/java.base/unix/native/libjava/ProcessHandleImpl_unix.c b/src/java.base/unix/native/libjava/ProcessHandleImpl_unix.c
-index d53e88764c5892996bd7bb5a611b6cb7ebc48c2e..eddb5f169d149bb62cc9a317c691675c9cb34ecc 100644
+index 8b900dcf6f64f22f88bfc7af0ff881290e06705e..d47b34351390ea45947cd115f2c71481c7ed1665 100644
 --- a/src/java.base/unix/native/libjava/ProcessHandleImpl_unix.c
 +++ b/src/java.base/unix/native/libjava/ProcessHandleImpl_unix.c
 @@ -488,7 +488,7 @@ void unix_getUserInfo(JNIEnv* env, jobject jinfo, uid_t uid) {
@@ -236,7 +236,7 @@ index d53e88764c5892996bd7bb5a611b6cb7ebc48c2e..eddb5f169d149bb62cc9a317c691675c
  /*
   * Returns the children of the requested pid and optionally each parent and
 diff --git a/src/java.base/unix/native/libjava/TimeZone_md.c b/src/java.base/unix/native/libjava/TimeZone_md.c
-index 660665392c12db9879a535f8d30a0262d4ba3b92..c4aebe381330ea77084b674acf2f7a25cef79be3 100644
+index ed65c5b72bdeb0b92c142fe429af772692a5c6d1..bb0c1d5eea32c0162222cb5db6c10e60fb7640e5 100644
 --- a/src/java.base/unix/native/libjava/TimeZone_md.c
 +++ b/src/java.base/unix/native/libjava/TimeZone_md.c
 @@ -53,7 +53,7 @@ static char *isFileIdentical(char* buf, size_t size, char *pathname);
@@ -248,7 +248,7 @@ index 660665392c12db9879a535f8d30a0262d4ba3b92..c4aebe381330ea77084b674acf2f7a25
  #define stat64 stat
  #define lstat64 lstat
  #define fstat64 fstat
-@@ -75,7 +75,7 @@ static const char popularZones[][4] = {"UTC", "GMT"};
+@@ -74,7 +74,7 @@ static const char popularZones[][4] = {"UTC", "GMT"};
  static const char *ETC_ENVIRONMENT_FILE = "/etc/environment";
  #endif
  
@@ -295,7 +295,7 @@ index 3dccf64f41f7bc2cecada62d428514afcb94ef10..3e9e7d3b09e07866eb02f3c40e60ce09
   * On Solaris, the handle field is unused
   */
 diff --git a/src/java.base/unix/native/libjsig/jsig.c b/src/java.base/unix/native/libjsig/jsig.c
-index 1108b2f9ce5a37efd0e404d2ebb4f9415730e2b0..d891aab931ba6e12c8e861db7ac04584de69104d 100644
+index 409b9399e8d9987e542380b12a98f9f7fe07fdb7..8ce34123bf11bb43f6320d78ef812fb4bbe66fe3 100644
 --- a/src/java.base/unix/native/libjsig/jsig.c
 +++ b/src/java.base/unix/native/libjsig/jsig.c
 @@ -100,6 +100,10 @@ static sa_handler_t call_os_signal(int sig, sa_handler_t disp,
@@ -308,12 +308,12 @@ index 1108b2f9ce5a37efd0e404d2ebb4f9415730e2b0..d891aab931ba6e12c8e861db7ac04584
 +
    if (os_signal == NULL) {
      // Deprecation warning first time through
-     printf(HOTSPOT_VM_DISTRO " VM warning: the use of signal() and sigset() "
+     fprintf(stderr, HOTSPOT_VM_DISTRO " VM warning: the use of signal() and sigset() "
 diff --git a/src/java.base/unix/native/libnet/Inet4AddressImpl.c b/src/java.base/unix/native/libnet/Inet4AddressImpl.c
-index b165be7cea1f60836c354772b5adfd6c5119ade4..a4cd7000329ab444bf1937c833bab8df6a33fbd7 100644
+index 5b8f38b452324083d5c71c501eb6013a5eacd3c0..fa90e9d94fdd22e3128f28f4fc280cc433858d01 100644
 --- a/src/java.base/unix/native/libnet/Inet4AddressImpl.c
 +++ b/src/java.base/unix/native/libnet/Inet4AddressImpl.c
-@@ -335,6 +335,7 @@ static jboolean
+@@ -339,6 +339,7 @@ static jboolean
  ping4(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
        jint timeout, jint ttl)
  {
@@ -321,7 +321,7 @@ index b165be7cea1f60836c354772b5adfd6c5119ade4..a4cd7000329ab444bf1937c833bab8df
      jint n, size = 60 * 1024, hlen, tmout2, seq = 1;
      socklen_t len;
      unsigned char sendbuf[1500], recvbuf[1500];
-@@ -438,6 +439,8 @@ ping4(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
+@@ -450,6 +451,8 @@ ping4(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
          timeout -= 1000;
      } while (timeout > 0);
      close(fd);
@@ -331,7 +331,7 @@ index b165be7cea1f60836c354772b5adfd6c5119ade4..a4cd7000329ab444bf1937c833bab8df
  }
  
 diff --git a/src/java.base/unix/native/libnet/Inet6AddressImpl.c b/src/java.base/unix/native/libnet/Inet6AddressImpl.c
-index 058f3d3a7e47d09e20d1851a38c0a696e8cab1fd..61460fda89f1b54d36744dac69ea5726e9fedbe3 100644
+index e9e7adb192b29b38f3700e45dd763eece668ad05..463fd65b0156ce883a377eab49e88fe864d8e574 100644
 --- a/src/java.base/unix/native/libnet/Inet6AddressImpl.c
 +++ b/src/java.base/unix/native/libnet/Inet6AddressImpl.c
 @@ -29,7 +29,9 @@
@@ -344,7 +344,7 @@ index 058f3d3a7e47d09e20d1851a38c0a696e8cab1fd..61460fda89f1b54d36744dac69ea5726
  
  #if defined(_ALLBSD_SOURCE)
  #include <ifaddrs.h>
-@@ -539,6 +541,7 @@ static jboolean
+@@ -543,6 +545,7 @@ static jboolean
  ping6(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
        jint timeout, jint ttl)
  {
@@ -352,7 +352,7 @@ index 058f3d3a7e47d09e20d1851a38c0a696e8cab1fd..61460fda89f1b54d36744dac69ea5726
      jint n, size = 60 * 1024, tmout2, seq = 1;
      socklen_t len;
      unsigned char sendbuf[1500], recvbuf[1500];
-@@ -643,6 +646,7 @@ ping6(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
+@@ -655,6 +658,7 @@ ping6(JNIEnv *env, jint fd, SOCKETADDRESS *sa, SOCKETADDRESS *netif,
          timeout -= 1000;
      } while (timeout > 0);
      close(fd);
@@ -361,7 +361,7 @@ index 058f3d3a7e47d09e20d1851a38c0a696e8cab1fd..61460fda89f1b54d36744dac69ea5726
  }
  
 diff --git a/src/java.base/unix/native/libnet/NetworkInterface.c b/src/java.base/unix/native/libnet/NetworkInterface.c
-index 990bc1bcc5101185803c16164ee414ddd946c6f1..fdeff2bf67a34d9765f4c7c24df60d884dcc7352 100644
+index 6dbef972e4c2a113ec9d9989d29357314ff57c76..aa240a5256df3222c067ed6a6b159807592f0720 100644
 --- a/src/java.base/unix/native/libnet/NetworkInterface.c
 +++ b/src/java.base/unix/native/libnet/NetworkInterface.c
 @@ -43,6 +43,10 @@
@@ -426,7 +426,7 @@ index 68835987b64008df1c7e02b17d8b302fac289d22..f99b112077eb95081c2c61ae7e3cd466
   * Macros and constants
   */
 diff --git a/src/java.base/unix/native/libnio/MappedMemoryUtils.c b/src/java.base/unix/native/libnio/MappedMemoryUtils.c
-index e90acd2863fa1e96564456a616ea0cb65971bf4b..34787fff4b7fd1af6f38bd3330dd7d92984c9cf1 100644
+index 4c9b72e51ad3d0c0eb1c60799cd185a40482f5e2..122c3cfc3cbe3939a52cec899e680535a10dffee 100644
 --- a/src/java.base/unix/native/libnio/MappedMemoryUtils.c
 +++ b/src/java.base/unix/native/libnio/MappedMemoryUtils.c
 @@ -58,6 +58,7 @@ JNIEXPORT jboolean JNICALL
@@ -500,7 +500,7 @@ index bdb42a6324b685400fd2a6893b80f7504cea56b6..a433cdf013471f584b06dcd6592ffc4d
  
  #define fstat64 fstat
 diff --git a/src/java.base/unix/native/libnio/ch/NativeThread.c b/src/java.base/unix/native/libnio/ch/NativeThread.c
-index 92dcb9e569c81bb69e149279b29f074872faf185..4bf09d03b90afefb297cbe073ccb344eea953516 100644
+index d9ccb1a7aa32a3eac95c90a55a4703a0fca0c9a5..b9d25154c2baf5d1d96df141161395ff9a6a51a3 100644
 --- a/src/java.base/unix/native/libnio/ch/NativeThread.c
 +++ b/src/java.base/unix/native/libnio/ch/NativeThread.c
 @@ -40,7 +40,7 @@
@@ -513,10 +513,10 @@ index 92dcb9e569c81bb69e149279b29f074872faf185..4bf09d03b90afefb297cbe073ccb344e
    #define INTERRUPT_SIGNAL SIGIO
  #else
 diff --git a/src/java.base/unix/native/libnio/ch/Net.c b/src/java.base/unix/native/libnio/ch/Net.c
-index 42a07359dde3e2daa8b5dfb3b34e1184bae37d94..ca14018610dd531c5efdf46da76d79e415ca9734 100644
+index 563d337006b82c8d63c689f1bfadd7256cfee62f..222ee9aa4c9ea732767cdb028a34f209e191f424 100644
 --- a/src/java.base/unix/native/libnio/ch/Net.c
 +++ b/src/java.base/unix/native/libnio/ch/Net.c
-@@ -701,7 +701,7 @@ JNIEXPORT jint JNICALL
+@@ -751,7 +751,7 @@ JNIEXPORT jint JNICALL
  Java_sun_nio_ch_Net_blockOrUnblock6(JNIEnv *env, jobject this, jboolean block, jobject fdo,
                                      jbyteArray group, jint index, jbyteArray source)
  {
@@ -526,10 +526,10 @@ index 42a07359dde3e2daa8b5dfb3b34e1184bae37d94..ca14018610dd531c5efdf46da76d79e4
      return IOS_UNAVAILABLE;
  #else
 diff --git a/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c b/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
-index ad36e6a19b4716724b5366a9fd1b55ae4a12a5b5..f9135f951a673bcd1891d6678d658d1819c8d54b 100644
+index 60f1b2c41323b21784ebdcca813bf2f01a855b1e..f257b51da87aed72317d05c00b51cae31d20f370 100644
 --- a/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
 +++ b/src/java.base/unix/native/libnio/fs/UnixNativeDispatcher.c
-@@ -57,7 +57,7 @@
+@@ -58,7 +58,7 @@
  #include <string.h>
  #endif
  
@@ -538,7 +538,7 @@ index ad36e6a19b4716724b5366a9fd1b55ae4a12a5b5..f9135f951a673bcd1891d6678d658d18
  #include <string.h>
  
  #define stat64 stat
-@@ -1114,6 +1114,7 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrgid(JNIEnv* env, jclass this, jint gid
+@@ -1376,6 +1376,7 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrgid(JNIEnv* env, jclass this, jint gid
      int retry;
  
      /* initial size of buffer for group record */
@@ -546,7 +546,7 @@ index ad36e6a19b4716724b5366a9fd1b55ae4a12a5b5..f9135f951a673bcd1891d6678d658d18
      buflen = (int)sysconf(_SC_GETGR_R_SIZE_MAX);
      if (buflen == -1)
          buflen = ENT_BUF_SIZE;
-@@ -1156,6 +1157,24 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrgid(JNIEnv* env, jclass this, jint gid
+@@ -1418,6 +1419,24 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrgid(JNIEnv* env, jclass this, jint gid
  
      } while (retry);
  
@@ -571,7 +571,7 @@ index ad36e6a19b4716724b5366a9fd1b55ae4a12a5b5..f9135f951a673bcd1891d6678d658d18
      return result;
  }
  
-@@ -1204,6 +1223,7 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrnam0(JNIEnv* env, jclass this,
+@@ -1466,6 +1485,7 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrnam0(JNIEnv* env, jclass this,
      jlong nameAddress)
  {
      jint gid = -1;
@@ -579,7 +579,7 @@ index ad36e6a19b4716724b5366a9fd1b55ae4a12a5b5..f9135f951a673bcd1891d6678d658d18
      int buflen, retry;
  
      /* initial size of buffer for group record */
-@@ -1248,6 +1268,23 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrnam0(JNIEnv* env, jclass this,
+@@ -1510,6 +1530,23 @@ Java_sun_nio_fs_UnixNativeDispatcher_getgrnam0(JNIEnv* env, jclass this,
          free(grbuf);
  
      } while (retry);

@@ -1,0 +1,234 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:30:30 +0100
+Subject: [PATCH] Port java.desktop to SerenityOS
+
+---
+ make/modules/java.desktop/Java.gmk            |  2 +-
+ make/modules/java.desktop/Lib.gmk             |  2 +-
+ .../java.desktop/lib/Awt2dLibraries.gmk       | 21 ++++++++++++---
+ .../classes/sun/awt/PlatformGraphicsInfo.java | 26 +++++++++++++++++++
+ .../native/common/awt/medialib/mlib_sys.c     |  5 +++-
+ .../unix/native/common/awt/fontpath.c         |  2 +-
+ .../unix/native/common/awt/utility/rect.h     |  2 +-
+ .../unix/native/libawt/awt/awt_Mlib.c         |  9 +++++++
+ 8 files changed, 60 insertions(+), 9 deletions(-)
+ create mode 100644 src/java.desktop/serenity/classes/sun/awt/PlatformGraphicsInfo.java
+
+diff --git a/make/modules/java.desktop/Java.gmk b/make/modules/java.desktop/Java.gmk
+index b7cf961a84768946559bc5036ea615b6387fbe3d..3171a1366742070071b315664ebf531063e9e8a7 100644
+--- a/make/modules/java.desktop/Java.gmk
++++ b/make/modules/java.desktop/Java.gmk
+@@ -64,7 +64,7 @@ EXCLUDE_FILES += \
+     .template \
+     #
+ 
+-ifeq ($(call isTargetOs, macosx), true)
++ifeq ($(call isTargetOs, serenity macosx), true)
+   # exclude all X11 on Mac.
+   EXCLUDES += \
+       sun/awt/screencast \
+diff --git a/make/modules/java.desktop/Lib.gmk b/make/modules/java.desktop/Lib.gmk
+index 22b07289adf7ac2fa5b2e037a70e77937111312f..e8760fb61893a03f26b7f17112f48567aa8567c6 100644
+--- a/make/modules/java.desktop/Lib.gmk
++++ b/make/modules/java.desktop/Lib.gmk
+@@ -40,7 +40,7 @@ include lib/Awt2dLibraries.gmk
+ ################################################################################
+ # Create the libjsound library
+ 
+-ifeq ($(call isTargetOs, aix), false)
++ifeq ($(call isTargetOs, aix serenity), false)
+ 
+   LIBJSOUND_CFLAGS := \
+       $(ALSA_CFLAGS) \
+diff --git a/make/modules/java.desktop/lib/Awt2dLibraries.gmk b/make/modules/java.desktop/lib/Awt2dLibraries.gmk
+index c4a1e5ad1a731a640937e7b21adb82606e114578..bcb6d7dd647670613606e640adcbea2c56a9fdf3 100644
+--- a/make/modules/java.desktop/lib/Awt2dLibraries.gmk
++++ b/make/modules/java.desktop/lib/Awt2dLibraries.gmk
+@@ -77,7 +77,7 @@ ifeq ($(call isTargetOs, windows), true)
+       #
+ endif
+ 
+-ifeq ($(call isTargetOs, linux macosx aix), true)
++ifeq ($(call isTargetOs, linux macosx aix serenity), true)
+   LIBAWT_EXFILES += awt_Font.c CUPSfuncs.c fontpath.c X11Color.c
+ endif
+ 
+@@ -111,6 +111,10 @@ LIBAWT_CFLAGS += -D__MEDIALIB_OLD_NAMES -D__USE_J2D_NAMES $(X_CFLAGS)
+ 
+ LIBAWT_CFLAGS += -DMLIB_NO_LIBSUNMATH
+ 
++ifeq ($(ENABLE_HEADLESS_ONLY), true)
++  LIBAWT_CFLAGS += -DHEADLESS
++endif
++
+ ifeq ($(call isTargetOs, windows), true)
+   LIBAWT_CFLAGS += -EHsc -DUNICODE -D_UNICODE
+   ifeq ($(call isTargetCpuBits, 64), true)
+@@ -371,6 +375,14 @@ ifeq ($(call isTargetOs, windows macosx), false)
+ 
+   LIBAWT_HEADLESS_EXCLUDES := medialib
+ 
++  ifeq ($(call isTargetOs, serenity), true)
++    LIBAWT_HEADLESS_EXFILES := CUPSfuncs.c GLXGraphicsConfig.c GLXSurfaceData.c \
++        X11PMBlitLoops.c X11Renderer.c X11SurfaceData.c X11TextRenderer.c
++    LIBAWT_HEADLESS_CUPS_CFLAGS :=
++  else
++    LIBAWT_HEADLESS_CUPS_CFLAGS := $(CUPS_CFLAGS)
++  endif
++
+   LIBAWT_HEADLESS_EXTRA_HEADER_DIRS := \
+       $(LIBAWT_DEFAULT_HEADER_DIRS) \
+       common/awt/debug \
+@@ -378,13 +390,14 @@ ifeq ($(call isTargetOs, windows macosx), false)
+       common/java2d/opengl \
+       #
+ 
+-  LIBAWT_HEADLESS_CFLAGS := $(CUPS_CFLAGS) $(FONTCONFIG_CFLAGS) $(X_CFLAGS) \
++  LIBAWT_HEADLESS_CFLAGS := $(LIBAWT_HEADLESS_CUPS_CFLAGS) $(FONTCONFIG_CFLAGS) $(X_CFLAGS) \
+       -DHEADLESS=true
+ 
+   $(eval $(call SetupJdkLibrary, BUILD_LIBAWT_HEADLESS, \
+       NAME := awt_headless, \
+       EXTRA_SRC := $(LIBAWT_HEADLESS_EXTRA_SRC), \
+       EXCLUDES := $(LIBAWT_HEADLESS_EXCLUDES), \
++      EXCLUDE_FILES := $(LIBAWT_HEADLESS_EXFILES), \
+       OPTIMIZATION := LOW, \
+       CFLAGS := $(CFLAGS_JDKLIB) \
+           $(LIBAWT_HEADLESS_CFLAGS), \
+@@ -520,7 +533,7 @@ ifeq ($(call isTargetOs, windows), true)
+   LIBFONTMANAGER_EXCLUDE_FILES += X11FontScaler.c \
+       X11TextRenderer.c
+   LIBFONTMANAGER_OPTIMIZATION := HIGHEST
+-else ifeq ($(call isTargetOs, macosx), true)
++else ifeq ($(call isTargetOs, macosx serenity), true)
+   LIBFONTMANAGER_EXCLUDE_FILES += X11FontScaler.c \
+       X11TextRenderer.c \
+       fontpath.c \
+@@ -634,7 +647,7 @@ else # not windows
+       JAWT_LIBS += -lawt_xawt
+     else
+       JAWT_LIBS += -lawt_headless
+-      ifeq ($(call isTargetOs, linux), true)
++      ifeq ($(call isTargetOs, linux serenity), true)
+         JAWT_CFLAGS += -DHEADLESS
+       endif
+       ifeq ($(call isTargetOs, aix), true)
+diff --git a/src/java.desktop/serenity/classes/sun/awt/PlatformGraphicsInfo.java b/src/java.desktop/serenity/classes/sun/awt/PlatformGraphicsInfo.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..390352912408246bb80e26519af3db1ffed8037c
+--- /dev/null
++++ b/src/java.desktop/serenity/classes/sun/awt/PlatformGraphicsInfo.java
+@@ -0,0 +1,26 @@
++package sun.awt;
++
++import java.awt.GraphicsEnvironment;
++import java.awt.Toolkit;
++
++/**
++ * Serenity has no native AWT toolkit; everything runs headless.
++ */
++public class PlatformGraphicsInfo {
++
++    public static GraphicsEnvironment createGE() {
++        throw new java.awt.AWTError("No graphics environment available on SerenityOS");
++    }
++
++    public static Toolkit createToolkit() {
++        throw new java.awt.AWTError("No toolkit available on SerenityOS");
++    }
++
++    public static boolean getDefaultHeadlessProperty() {
++        return true;
++    }
++
++    public static String getDefaultHeadlessMessage() {
++        return "\nAWT is not supported on SerenityOS.";
++    }
++}
+diff --git a/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c b/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
+index 856361eb65ba4a11bf9231110c8fcb03eb72c6aa..2114ef8844cc9b647269ec0e1c80f1fcc3576dac 100644
+--- a/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
++++ b/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
+@@ -29,7 +29,7 @@
+ #ifdef MACOSX
+ #include <unistd.h>
+ #include <sys/param.h>
+-#else
++#elif !defined(__serenity__)
+ #include <malloc.h>
+ #endif
+ #include <mlib_types.h>
+@@ -81,6 +81,9 @@ void *__mlib_malloc(mlib_u32 size)
+   return (void *) malloc(size);
+ #elif defined(MACOSX)
+   return valloc(size);
++#elif defined(__serenity__)
++  void *ptr = NULL;
++  return posix_memalign(&ptr, 8, size) == 0 ? ptr : NULL;
+ #else
+   return (void *) memalign(8, size);
+ #endif /* _MSC_VER */
+diff --git a/src/java.desktop/unix/native/common/awt/fontpath.c b/src/java.desktop/unix/native/common/awt/fontpath.c
+index df35e78e6e187c3452bf1b2e00223f7b9b580c6a..587657b9063586aacfb1351ce89e3bf26d964350 100644
+--- a/src/java.desktop/unix/native/common/awt/fontpath.c
++++ b/src/java.desktop/unix/native/common/awt/fontpath.c
+@@ -23,7 +23,7 @@
+  * questions.
+  */
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__serenity__)
+ #include <string.h>
+ #endif /* __linux__ */
+ #include <stdio.h>
+diff --git a/src/java.desktop/unix/native/common/awt/utility/rect.h b/src/java.desktop/unix/native/common/awt/utility/rect.h
+index ceea38f4349a77159d88416478edb4cf09b27c40..eeb29fc11268b25df765c8c2b408f2ff8dbd8938 100644
+--- a/src/java.desktop/unix/native/common/awt/utility/rect.h
++++ b/src/java.desktop/unix/native/common/awt/utility/rect.h
+@@ -28,7 +28,7 @@
+ #ifndef _AWT_RECT_H
+ #define _AWT_RECT_H
+ 
+-#ifndef MACOSX
++#if !defined(MACOSX) && !defined(__serenity__)
+ #include <X11/Xlib.h>
+ typedef XRectangle RECT_T;
+ #else
+diff --git a/src/java.desktop/unix/native/libawt/awt/awt_Mlib.c b/src/java.desktop/unix/native/libawt/awt/awt_Mlib.c
+index f87b51bb46a004e0f963059528c6977155bff2c1..5c6f9dffe827617d0a943742be5c4674f8ff2f9c 100644
+--- a/src/java.desktop/unix/native/libawt/awt/awt_Mlib.c
++++ b/src/java.desktop/unix/native/libawt/awt/awt_Mlib.c
+@@ -178,6 +178,9 @@ mlib_stop_timer awt_setMlibStopTimer() {
+ 
+ static void start_timer(int numsec)
+ {
++#ifdef __serenity__
++    (void) numsec;
++#else
+     struct itimerval interval;
+ 
+     interval.it_interval.tv_sec = numsec;
+@@ -185,11 +188,16 @@ static void start_timer(int numsec)
+     interval.it_value.tv_sec = numsec;
+     interval.it_value.tv_usec = 0;
+     setitimer(ITIMER_REAL, &interval, 0);
++#endif
+ }
+ 
+ 
+ static void stop_timer(int numsec, int ntimes)
+ {
++#ifdef __serenity__
++    (void) numsec;
++    (void) ntimes;
++#else
+     struct itimerval interval;
+     double sec;
+ 
+@@ -203,4 +211,5 @@ static void stop_timer(int numsec, int ntimes)
+     interval.it_value.tv_sec = 0;
+     interval.it_value.tv_usec = 0;
+     setitimer(ITIMER_PROF, &interval, 0);
++#endif
+ }

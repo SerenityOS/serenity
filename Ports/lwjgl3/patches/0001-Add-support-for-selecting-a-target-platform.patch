@@ -1,0 +1,59 @@
+From 714e7d7b2488d0f023801bf53f3246747cd64b4b Mon Sep 17 00:00:00 2001
+From: Undefine <undefine@undefine.pl>
+Date: Sat, 19 Dec 2026 22:01:59 +0100
+Subject: [PATCH 1/5] Add support for selecting a target platform
+
+---
+ config/build-definitions.xml | 26 +++++++++++++++++---------
+ 1 file changed, 17 insertions(+), 9 deletions(-)
+
+diff --git a/config/build-definitions.xml b/config/build-definitions.xml
+index 407195ff7..f279a42ad 100644
+--- a/config/build-definitions.xml
++++ b/config/build-definitions.xml
+@@ -152,25 +152,33 @@ This script is included in /build.xml and /config/update-dependencies.xml.
+         <isset property="env.LWJGL_BUILD_OFFLINE"/>
+     </condition>
+ 
+-    <condition property="platform.freebsd">
++    <condition property="platform" value="freebsd">
+         <os name="FreeBSD"/>
+     </condition>
+-    <condition property="platform.linux">
++    <condition property="platform" value="linux">
+         <os name="Linux"/>
+     </condition>
+-    <condition property="platform.macos">
++    <condition property="platform" value="macos">
+         <os name="Mac OS X"/>
+     </condition>
+-    <condition property="platform.windows">
++    <condition property="platform" value="windows">
+         <os family="Windows"/>
+     </condition>
+-
+-    <property name="platform" value="freebsd" if:set="platform.freebsd"/>
+-    <property name="platform" value="linux" if:set="platform.linux"/>
+-    <property name="platform" value="macos" if:set="platform.macos"/>
+-    <property name="platform" value="windows" if:set="platform.windows"/>
+     <fail message="Failed to detect a supported platform."><condition><not><isset property="platform"/></not></condition></fail>
+ 
++    <condition property="platform.freebsd">
++        <equals arg1="${platform}" arg2="freebsd"/>
++    </condition>
++    <condition property="platform.linux">
++        <equals arg1="${platform}" arg2="linux"/>
++    </condition>
++    <condition property="platform.macos">
++        <equals arg1="${platform}" arg2="macos"/>
++    </condition>
++    <condition property="platform.windows">
++        <equals arg1="${platform}" arg2="windows"/>
++    </condition>
++
+     <property name="platform.remote" value="macosx" if:set="platform.macos"/>
+     <property name="platform.remote" value="${platform}"/>
+ 
+-- 
+2.53.0
+

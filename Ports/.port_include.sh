@@ -94,6 +94,8 @@ config_sub_paths=("config.sub")
 config_guess_paths=("config.guess")
 use_fresh_config_sub=false
 use_fresh_config_guess=false
+archs=("x86_64" "aarch64" "riscv64")
+toolchains=("GNU" "Clang")
 depends=()
 patchlevel=1
 launcher_name=
@@ -205,6 +207,18 @@ ensure_build() {
         echo "- has not been built and/or installed yet"
         echo "- has been installed in an unexpected location"
         echo "The currently configured build directory is ${SERENITY_BUILD_DIR}. Resolve this issue and try again."
+        exit 1
+    fi
+}
+
+ensure_supported_configuration() {
+    if [[ ! " ${archs[*]} " == *" ${SERENITY_ARCH} "* ]]; then
+        echo "Unsupported architecture: $SERENITY_ARCH, only ${archs[*]} are supported"
+        exit 1
+    fi
+
+    if [[ ! " ${toolchains[*]} " == *" ${SERENITY_TOOLCHAIN} "* ]]; then
+        echo "Unsupported compiler: $SERENITY_TOOLCHAIN, only ${toolchains[*]} are supported"
         exit 1
     fi
 }
@@ -564,6 +578,7 @@ do_patch() {
     buildstep patch_internal
 }
 do_configure() {
+    ensure_supported_configuration
     ensure_build
     if [ "$useconfigure" = "true" ]; then
         buildstep_intro "Configuring $port..."
@@ -581,11 +596,13 @@ do_configure() {
     fi
 }
 do_build() {
+    ensure_supported_configuration
     ensure_build
     buildstep_intro "Building $port..."
     buildstep build
 }
 do_install() {
+    ensure_supported_configuration
     ensure_build
     buildstep pre_install
     buildstep_intro "Installing $port..."

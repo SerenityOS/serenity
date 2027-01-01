@@ -103,6 +103,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`gettext`](gettext/)                           | GNU gettext                                                   | 1.0                   | https://www.gnu.org/software/gettext/                                |
 | [`giflib`](giflib/)                             | GIFLib                                                        | 6.1.3                 | https://sourceforge.net/projects/giflib/                             |
 | [`git`](git/)                                   | Git                                                           | 2.56.1                | https://git-scm.com/                                                 |
+| [`glfw`](glfw/)                                 | GLFW                                                          | 3.5.1                 | https://www.glfw.org/                                                |
 | [`glib`](glib/)                                 | GLib                                                          | 2.90.1                | https://wiki.gnome.org/Projects/GLib                                 |
 | [`glm`](glm/)                                   | OpenGL Mathematics (GLM)                                      | 1.0.3                 | https://github.com/g-truc/glm                                        |
 | [`gltron`](gltron/)                             | GLTron                                                        | 0.70                  | http://gltron.org                                                    |
@@ -207,6 +208,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`luarocks`](luarocks/)                         | LuaRocks                                                      | 3.13.0                | https://luarocks.org/                                                |
 | [`lure`](lure/)                                 | Lure of the Temptress                                         | 1.1                   | https://www.scummvm.org/games/#games-lure                            |
 | [`luv`](luv/)                                   | Bare libuv bindings for lua                                   | 1.53.0-1              | https://github.com/luvit/luv                                         |
+| [`lwjgl3`](lwjgl3/)                             | Lightweight Java Game Library                                 | 3.3.6                 | https://www.lwjgl.org/                                               |
 | [`lxt`](lxt/)                                   | linuXtree - an XTree Gold clone                               | 1.3c                  | http://stahlke.org/dan/lxt/                                          |
 | [`lynx`](lynx/)                                 | Lynx web browser                                              | 2.9.3                 | https://lynx.invisible-island.net/                                   |
 | [`lz4`](lz4/)                                   | lz4 - Extremely Fast Compression algorithm                    | 1.11.1                | https://github.com/lz4/lz4                                           |
@@ -250,7 +252,7 @@ This list is also available at [ports.serenityos.net](https://ports.serenityos.n
 | [`oksh`](oksh/)                                 | oksh                                                          | 7.9                   | https://github.com/ibara/oksh                                        |
 | [`oniguruma`](oniguruma/)                       | oniguruma                                                     | 6.9.10                | https://github.com/kkos/oniguruma/                                   |
 | [`open-adventure`](open-adventure/)             | Open Adventure                                                | 1.22                  | https://gitlab.com/esr/open-adventure/                               |
-| [`OpenJDK`](OpenJDK/)                           | OpenJDK                                                       | 17.0.6                | https://openjdk.java.net/                                            |
+| [`OpenJDK`](OpenJDK/)                           | OpenJDK                                                       | 17.0.22               | https://openjdk.java.net/                                            |
 | [`openjpeg`](openjpeg/)                         | OpenJPEG                                                      | 2.5.4                 | https://www.openjpeg.org/                                            |
 | [`openrct2`](openrct2/)                         | OpenRCT2                                                      | 0.5.7                 | https://openrct2.org/                                                |
 | [`openssh`](openssh/)                           | OpenSSH                                                       | 10.6p2                | https://github.com/openssh/openssh-portable                          |
