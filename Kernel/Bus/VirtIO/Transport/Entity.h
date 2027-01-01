@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <AK/Optional.h>
 #include <AK/SetOnce.h>
 #include <AK/Types.h>
 #include <Kernel/Bus/VirtIO/Definitions.h>
@@ -38,6 +39,7 @@ public:
     void reset_device(Badge<VirtIO::Device>);
 
     u8 read_status_bits();
+    Optional<u8> read_config_generation();
     u8 isr_status();
     u64 get_device_features();
 
