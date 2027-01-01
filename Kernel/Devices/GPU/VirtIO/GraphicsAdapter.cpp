@@ -233,8 +233,8 @@ ErrorOr<void> VirtIOGraphicsAdapter::query_and_set_edid(u32 scanout_id, VirtIODi
         return Error::from_errno(ENOTSUP);
     }
 
-    if (response.size == 0) {
-        dmesgln("VirtIO::GraphicsAdapter: Failed to get EDID, empty buffer");
+    if (response.size == 0 || response.size > sizeof(response.edid)) {
+        dmesgln("VirtIO::GraphicsAdapter: Failed to get EDID, invalid size {}", response.size);
         return Error::from_errno(EIO);
     }
 
