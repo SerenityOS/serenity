@@ -29,3 +29,17 @@ TEST_CASE(strtok_r_delimiters_only)
     // The string to which `saved_str` initially points to shouldn't be modified.
     EXPECT_EQ(strcmp(dummy, "a;"), 0);
 }
+
+TEST_CASE(timingsafe_memcmp_orders_like_memcmp)
+{
+    EXPECT_EQ(timingsafe_memcmp("abc", "abc", 3), 0);
+    EXPECT_EQ(timingsafe_memcmp("abc", "abd", 0), 0);
+    EXPECT(timingsafe_memcmp("abc", "abd", 3) < 0);
+    EXPECT(timingsafe_memcmp("abd", "abc", 3) > 0);
+    // The first differing byte decides the result, not later ones.
+    EXPECT(timingsafe_memcmp("acb", "bca", 3) < 0);
+    EXPECT(timingsafe_memcmp("bac", "abz", 3) > 0);
+    // Bytes compare as unsigned char, like memcmp().
+    EXPECT(timingsafe_memcmp("\x80", "\x7f", 1) > 0);
+    EXPECT(timingsafe_memcmp("\x00\xff", "\x01\x00", 2) < 0);
+}
