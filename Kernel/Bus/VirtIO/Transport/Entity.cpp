@@ -165,4 +165,11 @@ u8 TransportEntity::read_status_bits()
     return config_read8(*m_common_cfg, COMMON_CFG_DEVICE_STATUS);
 }
 
+Optional<u8> TransportEntity::read_config_generation()
+{
+    if (!m_common_cfg)
+        return {};
+    return config_read8(*m_common_cfg, COMMON_CFG_CONFIG_GENERATION);
+}
+
 }
