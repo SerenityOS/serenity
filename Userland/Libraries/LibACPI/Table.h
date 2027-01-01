@@ -7,9 +7,10 @@
 #pragma once
 
 #include "Definitions.h"
+#include <AK/Span.h>
 
 namespace ACPI {
 
-bool validate_table(::ACPI::Structures::SDTHeader const& header);
+bool validate_table(ReadonlyBytes table);
 
 }

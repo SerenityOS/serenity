@@ -371,7 +371,7 @@ UNMAP_AFTER_INIT ErrorOr<void> Parser::initialize_main_system_description_table(
 
     auto sdt = TRY(Memory::map_typed<::ACPI::Structures::SDTHeader>(m_main_system_description_table, length));
 
-    dmesgln("ACPI: Main Description Table valid? {}", ::ACPI::validate_table(*sdt));
+    dmesgln("ACPI: Main Description Table valid? {}", ::ACPI::validate_table(ReadonlyBytes { sdt.ptr(), length }));
 
     if (m_xsdt_supported) {
         auto const* xsdt = reinterpret_cast<::ACPI::Structures::XSDT const*>(sdt.ptr());
