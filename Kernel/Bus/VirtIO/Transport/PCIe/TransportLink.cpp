@@ -67,9 +67,12 @@ StringView PCIeTransportLink::determine_device_class_name() const
 ErrorOr<void> PCIeTransportLink::setup_interrupts(Badge<VirtIO::Device>, VirtIO::Device& parent_device, u16)
 {
     VERIFY(m_irq_handlers.is_empty());
+    if (device_identifier().interrupt_pin().value() == 0)
+        return Error::from_errno(ENOTSUP);
+
     TRY(reserve_irqs(1, PCI::AllowedInterruptTypes::Pin));
     auto irq = TRY(allocate_irq(0));
-    TRY(m_irq_handlers.try_append(TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq))));
+    TRY(m_irq_handlers.try_append(TRY(PCIeTransportInterruptHandler::create(*this, parent_device, irq, PCIeTransportInterruptHandler::InterruptType::LegacyPin))));
     return {};
 }
 
@@ -158,7 +161,8 @@ ErrorOr<void> PCIeTransportLink::locate_configurations_and_resources(Badge<VirtI
 
 void PCIeTransportLink::disable_interrupts(Badge<VirtIO::Device>)
 {
-    disable_pin_based_interrupts();
+    if (get_interrupt_type() == PCI::InterruptType::PIN)
+        disable_pin_based_interrupts();
     for (auto& handler : m_irq_handlers)
         handler->disable_irq();
 }
@@ -167,7 +171,8 @@ void PCIeTransportLink::enable_interrupts(Badge<VirtIO::Device>)
 {
     for (auto& handler : m_irq_handlers)
         handler->enable_irq();
-    enable_pin_based_interrupts();
+    if (get_interrupt_type() == PCI::InterruptType::PIN)
+        enable_pin_based_interrupts();
 }
 
 }

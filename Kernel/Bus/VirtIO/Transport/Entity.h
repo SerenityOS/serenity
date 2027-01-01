@@ -83,6 +83,8 @@ public:
 protected:
     TransportEntity() = default;
 
+    virtual ErrorOr<void> configure_queue_interrupt(u16) { return {}; }
+
     auto mapping_for_resource_index(u8) -> IOWindow&;
 
     void set_status_bits(u8 status_bits);
