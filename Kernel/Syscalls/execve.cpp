@@ -586,6 +586,8 @@ ErrorOr<void> Process::do_exec(NonnullRefPtr<OpenFileDescription> main_program_d
         m_fds.with_exclusive([&](auto& fds) { fds[main_program_fd_allocation->fd].set(move(main_program_description), FD_CLOEXEC); });
     }
 
+    // FIXME: It would be nice to set the TID of the the new first thread
+    //        to the value of the PID.
     new_main_thread = nullptr;
     if (&current_thread->process() == this) {
         new_main_thread = current_thread;
@@ -647,9 +649,6 @@ ErrorOr<void> Process::do_exec(NonnullRefPtr<OpenFileDescription> main_program_d
         protected_data.has_execpromises = false;
 
         protected_data.signal_trampoline = signal_trampoline_region->vaddr();
-
-        // FIXME: PID/TID ISSUE
-        protected_data.pid = new_main_thread->tid().value();
     });
 
     new_main_thread->reset_fpu_state();
