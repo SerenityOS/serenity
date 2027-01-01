@@ -204,7 +204,7 @@ static UNMAP_AFTER_INIT void setup_kernel_page_directory(u64* root_table)
         "   j 1b \n"
         :
         : "r"(a0), [satp] "r"(satp), [offset] "r"(offset), [enable_paging_pte] "r"(enable_paging_pte)
-        : "t0");
+        : "t0", "memory");
 
     VERIFY_NOT_REACHED();
 }
